@@ -1,0 +1,248 @@
+import {
+  ScanError,
+  type PickScanRoot,
+  type ScanEvent,
+  type ScannerState,
+  type ScanRoot,
+} from '@/core/scanner/scan-types'
+import type { FileNode, FinishedScanStatus, ScanIssue } from '@/types'
+
+/** How often a running scan publishes its state, however many files it finds. */
+export const PUBLISH_INTERVAL_MS = 200
+
+/** Limits memory use when a large part of the tree is unreadable. */
+export const MAX_ISSUE_DETAILS = 200
+
+const UNEXPECTED_FAILURE = 'The scan stopped because of an unexpected problem. Try scanning again.'
+
+const INITIAL_STATE: ScannerState = {
+  progress: {
+    scanId: null,
+    status: 'idle',
+    startedAt: null,
+    elapsedMs: 0,
+    currentPath: null,
+    filesDiscovered: 0,
+    bytesDiscovered: 0,
+    filesSkipped: 0,
+    errorCount: 0,
+  },
+  root: null,
+  files: [],
+  issues: [],
+  failureMessage: null,
+  history: [],
+}
+
+/** Mutable working data of one running scan. Never exposed directly. */
+interface ActiveScan {
+  id: string
+  root: ScanRoot
+  controller: AbortController
+  startedAt: Date
+  startedTick: number
+  timer: ReturnType<typeof setInterval>
+  files: FileNode[]
+  issues: ScanIssue[]
+  currentPath: string
+  bytes: number
+  skipped: number
+  errors: number
+}
+
+/**
+ * Owns the scan lifecycle. Events only update the working data of the active
+ * scan; a timer turns that into published state, so subscribers are notified at
+ * a fixed rate instead of once per file.
+ */
+export class ScanManager {
+  readonly #pickRoot: PickScanRoot
+  readonly #listeners = new Set<() => void>()
+  #state: ScannerState = INITIAL_STATE
+  #root: ScanRoot | null = null
+  #active: ActiveScan | null = null
+
+  constructor(pickRoot: PickScanRoot) {
+    this.#pickRoot = pickRoot
+  }
+
+  readonly getState = (): ScannerState => this.#state
+
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.#listeners.add(listener)
+    return () => {
+      this.#listeners.delete(listener)
+    }
+  }
+
+  /** Asks for a folder and scans it. Dismissing the request restores the previous state. */
+  readonly selectAndScan = async (): Promise<void> => {
+    await this.#requestThenScan(this.#pickRoot)
+  }
+
+  /** Scans the current folder again. */
+  readonly rescan = async (): Promise<void> => {
+    const root = this.#root
+    if (!root) return
+    await this.#requestThenScan(async () => {
+      if (await root.ensureAccess()) return root
+      throw new ScanError(
+        `CipherSpan no longer has permission to read "${root.name}". Select the folder again to scan it.`,
+      )
+    })
+  }
+
+  /** Stops the scan at once and keeps the files found so far. */
+  readonly cancel = (): void => {
+    const scan = this.#active
+    if (!scan) return
+    scan.controller.abort()
+    this.#finish(scan, 'cancelled')
+  }
+
+  async #requestThenScan(getRoot: PickScanRoot): Promise<void> {
+    const before = this.#state
+    const { status } = before.progress
+    if (status === 'requesting-permission' || status === 'scanning') return
+
+    this.#publish({
+      ...before,
+      progress: { ...before.progress, status: 'requesting-permission' },
+    })
+
+    let root: ScanRoot | null
+    try {
+      root = await getRoot()
+    } catch (error) {
+      // An earlier scan's results stay valid, so its status is left alone.
+      const hasResults = before.progress.scanId !== null
+      this.#publish({
+        ...before,
+        progress: hasResults ? before.progress : { ...before.progress, status: 'failed' },
+        failureMessage: describeFailure(error),
+      })
+      return
+    }
+
+    if (!root) {
+      this.#publish(before)
+      return
+    }
+    await this.#run(root)
+  }
+
+  async #run(root: ScanRoot): Promise<void> {
+    const startedAt = new Date()
+    const scan: ActiveScan = {
+      id: crypto.randomUUID(),
+      root,
+      controller: new AbortController(),
+      startedAt,
+      startedTick: performance.now(),
+      timer: setInterval(() => this.#publishProgress(scan), PUBLISH_INTERVAL_MS),
+      files: [],
+      issues: [],
+      currentPath: root.name,
+      bytes: 0,
+      skipped: 0,
+      errors: 0,
+    }
+    this.#root = root
+    this.#active = scan
+    this.#state = {
+      ...INITIAL_STATE,
+      root: { name: root.name, grantedAt: startedAt.toISOString() },
+      history: this.#state.history,
+    }
+    this.#publishProgress(scan)
+
+    try {
+      const { signal } = scan.controller
+      for await (const event of root.scan({ scanId: scan.id, signal })) {
+        // After a cancel the scan is already finished; drop anything still in flight.
+        if (signal.aborted) return
+        recordEvent(scan, event)
+      }
+      this.#finish(scan, 'completed')
+    } catch (error) {
+      this.#finish(scan, 'failed', describeFailure(error))
+    }
+  }
+
+  #publishProgress(scan: ActiveScan): void {
+    this.#publish({ ...this.#state, progress: toProgress(scan, 'scanning') })
+  }
+
+  #finish(scan: ActiveScan, status: FinishedScanStatus, failureMessage: string | null = null): void {
+    if (this.#active !== scan) return
+    this.#active = null
+    clearInterval(scan.timer)
+
+    this.#publish({
+      ...this.#state,
+      progress: { ...toProgress(scan, status), currentPath: null },
+      files: scan.files,
+      issues: scan.issues,
+      failureMessage,
+      history: [
+        {
+          id: scan.id,
+          status,
+          rootName: scan.root.name,
+          startedAt: scan.startedAt.toISOString(),
+          finishedAt: new Date().toISOString(),
+          filesScanned: scan.files.length,
+          bytesScanned: scan.bytes,
+          duplicateGroups: null,
+          recoverableBytes: null,
+        },
+        ...this.#state.history,
+      ],
+    })
+  }
+
+  #publish(state: ScannerState): void {
+    this.#state = state
+    for (const listener of this.#listeners) listener()
+  }
+}
+
+function recordEvent(scan: ActiveScan, event: ScanEvent): void {
+  switch (event.type) {
+    case 'directory':
+      scan.currentPath = event.path
+      return
+    case 'file':
+      scan.currentPath = event.file.relativePath
+      scan.files.push(event.file)
+      scan.bytes += event.file.sizeBytes ?? 0
+      return
+    case 'issue': {
+      const { issue } = event
+      if (issue.entry === 'file') scan.skipped += 1
+      if (issue.reason !== 'unsupported-entry') scan.errors += 1
+      if (scan.issues.length < MAX_ISSUE_DETAILS) scan.issues.push(issue)
+    }
+  }
+}
+
+function toProgress(
+  scan: ActiveScan,
+  status: FinishedScanStatus | 'scanning',
+): ScannerState['progress'] {
+  return {
+    scanId: scan.id,
+    status,
+    startedAt: scan.startedAt.toISOString(),
+    elapsedMs: performance.now() - scan.startedTick,
+    currentPath: scan.currentPath,
+    filesDiscovered: scan.files.length,
+    bytesDiscovered: scan.bytes,
+    filesSkipped: scan.skipped,
+    errorCount: scan.errors,
+  }
+}
+
+function describeFailure(error: unknown): string {
+  return error instanceof ScanError ? error.message : UNEXPECTED_FAILURE
+}

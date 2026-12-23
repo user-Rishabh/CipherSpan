@@ -8,20 +8,26 @@ export interface ContentHash {
   value: string
 }
 
-/** Provider-specific details needed to locate the file again. */
+/** Provider-specific details needed to read the file later. */
 export type FileOrigin =
-  | { kind: 'local' }
+  /** The handle lives in memory only and is lost when the page is closed. */
+  | { kind: 'local'; handle: FileSystemFileHandle }
   | { kind: 'google-drive'; driveFileId: string; webViewLink: string | null }
 
 export interface FileNode {
   id: string
+  /** The scan session that found this file. */
+  scanId: string
   sourceId: string
   name: string
-  /** Folder names from the source root down to the file's parent. */
-  parentPath: readonly string[]
+  /** Path below the scanned root, separated by "/" and ending with the file name. */
+  relativePath: string
+  /** Lowercase, without the dot. Null when the name has no extension. */
+  extension: string | null
   /** Null when the provider reports no size, as with native Google Docs files. */
   sizeBytes: number | null
   mimeType: string | null
+  /** Null for local files: browsers do not expose the creation date. */
   createdAt: IsoDateString | null
   modifiedAt: IsoDateString | null
   /** Null until the file has been hashed. */

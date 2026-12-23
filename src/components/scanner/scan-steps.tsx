@@ -1,11 +1,12 @@
 const STEPS = [
   {
     title: 'Read',
-    description: 'CipherSpan lists the files in the sources you choose.',
+    description: 'CipherSpan lists the files in the folder you choose.',
   },
   {
     title: 'Compare',
-    description: 'Each file gets a fingerprint on your device. Matching fingerprints mean identical content.',
+    description:
+      'Each file gets a fingerprint on your device. Matching fingerprints mean identical content.',
   },
   {
     title: 'Review',
@@ -17,12 +18,17 @@ export function ScanSteps() {
   return (
     <section aria-labelledby="steps-heading">
       <h2 id="steps-heading" className="font-semibold">
-        How a scan will work
+        How CipherSpan finds duplicates
       </h2>
-      <ol className="mt-3 space-y-5">
+      <p className="mt-1 text-sm text-muted-foreground">
+        This version covers the first step. Comparing and reviewing aren't available yet.
+      </p>
+      <ol className="mt-5 grid gap-6 md:grid-cols-3">
         {STEPS.map((step, index) => (
           <li key={step.title} className="flex gap-3 text-sm">
-            <span className="w-3 shrink-0 font-semibold text-primary tabular-nums">{index + 1}</span>
+            <span className="w-3 shrink-0 font-semibold text-primary tabular-nums">
+              {index + 1}
+            </span>
             <div>
               <h3 className="font-medium">{step.title}</h3>
               <p className="mt-1 leading-relaxed text-muted-foreground">{step.description}</p>

@@ -1,47 +1,55 @@
-import { Info } from 'lucide-react'
-
 import { PageHeader } from '@/components/layout/page-header'
+import { FolderSelector } from '@/components/scanner/folder-selector'
+import { ScanProgress } from '@/components/scanner/scan-progress'
 import { ScanSteps } from '@/components/scanner/scan-steps'
-import { SourceItem } from '@/components/scanner/source-item'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { ScanSummary } from '@/components/scanner/scan-summary'
+import { ScannedFilesTable } from '@/components/scanner/scanned-files-table'
+import { UnsupportedBrowser } from '@/components/scanner/unsupported-browser'
 import { useFileSources } from '@/hooks/use-file-sources'
+import { useLocalScanner } from '@/hooks/use-local-scanner'
 
 export function ScanPage() {
-  const sources = useFileSources()
+  const { state, support, selectFolder, rescan, cancel } = useLocalScanner()
+  const localSource = useFileSources().find((source) => source.kind === 'local')
+  const { progress, root } = state
+  // Taken from history so results stay visible while the folder picker is open.
+  const outcome = state.history.find((scan) => scan.id === progress.scanId)?.status
 
   return (
     <>
       <PageHeader
         title="Scan Files"
-        description="Choose where to look for duplicates. Scanning only reads your files; it never moves or deletes them."
+        description="Choose a folder and CipherSpan lists every file inside it, including subfolders. Scanning only reads file details; it never moves, changes or uploads anything."
       />
 
-      <div className="mt-8 grid items-start gap-10 lg:grid-cols-[1fr_17rem]">
-        <section aria-labelledby="scan-sources-heading">
-          <h2 id="scan-sources-heading" className="font-semibold">
-            Sources
-          </h2>
-          <Card className="mt-3">
-            <ul className="divide-y">
-              {sources.map((source) => (
-                <li key={source.id}>
-                  <SourceItem source={source} className="p-5" />
-                </li>
-              ))}
-            </ul>
-            <div className="flex flex-col gap-4 rounded-b-lg border-t bg-muted/60 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <p id="scan-unavailable" className="flex gap-2.5 text-sm">
-                <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-                Connecting sources and scanning aren't available in this version yet.
-              </p>
-              <Button disabled aria-describedby="scan-unavailable">
-                Start scan
-              </Button>
-            </div>
-          </Card>
-        </section>
-        <ScanSteps />
+      <div className="mt-8 space-y-8">
+        {support.supported && localSource ? (
+          <FolderSelector
+            source={localSource}
+            status={progress.status}
+            failureMessage={state.failureMessage}
+            onSelect={selectFolder}
+            onRescan={rescan}
+          />
+        ) : (
+          !support.supported && <UnsupportedBrowser reason={support.reason} />
+        )}
+
+        {root && progress.status === 'scanning' && (
+          <ScanProgress progress={progress} rootName={root.name} onCancel={cancel} />
+        )}
+
+        {root && outcome && (
+          <>
+            <ScanSummary status={outcome} progress={progress} issues={state.issues} />
+            {/* After a failure, an empty list does not mean the folder is empty. */}
+            {(outcome === 'completed' || state.files.length > 0) && (
+              <ScannedFilesTable key={progress.scanId} files={state.files} rootName={root.name} />
+            )}
+          </>
+        )}
+
+        {!root && <ScanSteps />}
       </div>
     </>
   )

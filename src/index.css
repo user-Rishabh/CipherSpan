@@ -64,10 +64,19 @@
 
   --animate-sheet-in: sheet-in 180ms ease-out;
   --animate-fade-in: fade-in 180ms ease-out;
+  --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
 
   @keyframes sheet-in {
     from {
       transform: translateX(-100%);
+    }
+  }
+  @keyframes indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
     }
   }
   @keyframes fade-in {
@@ -97,6 +106,7 @@
     ::before,
     ::after {
       animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 1ms !important;
     }
   }

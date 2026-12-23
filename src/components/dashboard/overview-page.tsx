@@ -7,12 +7,14 @@ import { SummaryCards } from '@/components/dashboard/summary-cards'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { useFileSources } from '@/hooks/use-file-sources'
+import { useScannerState } from '@/hooks/use-local-scanner'
 import { useScanHistory } from '@/hooks/use-scan-history'
 import { ROUTES } from '@/lib/routes'
 
 export function OverviewPage() {
   const sources = useFileSources()
   const history = useScanHistory()
+  const isScanning = useScannerState((state) => state.progress.status === 'scanning')
 
   return (
     <>
@@ -24,7 +26,7 @@ export function OverviewPage() {
           <Button asChild size="lg" className="self-start md:self-end">
             <Link to={ROUTES.scan}>
               <ScanSearch aria-hidden />
-              Start New Scan
+              {isScanning ? 'View Scan in Progress' : 'Start New Scan'}
             </Link>
           </Button>
         }

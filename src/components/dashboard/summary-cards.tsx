@@ -6,7 +6,8 @@ import type { LoadState, ScanSummary } from '@/types'
 interface Metric {
   label: string
   description: string
-  format: (scan: ScanSummary) => string
+  /** Null when this scan did not calculate the value. */
+  format: (scan: ScanSummary) => string | null
 }
 
 const METRICS: readonly Metric[] = [
@@ -18,12 +19,14 @@ const METRICS: readonly Metric[] = [
   {
     label: 'Duplicate Groups',
     description: 'Sets of identical files',
-    format: (scan) => formatCount(scan.duplicateGroups),
+    format: ({ duplicateGroups }) =>
+      duplicateGroups === null ? null : formatCount(duplicateGroups),
   },
   {
     label: 'Potential Space Recovery',
     description: 'Used by extra copies',
-    format: (scan) => formatBytes(scan.recoverableBytes),
+    format: ({ recoverableBytes }) =>
+      recoverableBytes === null ? null : formatBytes(recoverableBytes),
   },
 ]
 
@@ -31,14 +34,15 @@ function MetricValue({ metric, history }: { metric: Metric; history: SummaryCard
   if (history.status === 'loading') return <Skeleton className="h-8 w-20" />
 
   const latest = history.status === 'ready' ? history.data[0] : undefined
-  if (latest) return metric.format(latest)
+  const value = latest ? metric.format(latest) : null
+  if (value !== null) return value
 
   return (
     <>
       <span aria-hidden className="text-muted-foreground">
         –
       </span>
-      <span className="sr-only">No data yet</span>
+      <span className="sr-only">{latest ? 'Not calculated yet' : 'No data yet'}</span>
     </>
   )
 }

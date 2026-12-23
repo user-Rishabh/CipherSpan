@@ -2,39 +2,56 @@ import type { IsoDateString } from './common'
 
 export type ScanStatus =
   | 'idle'
-  | 'discovering'
-  | 'hashing'
-  | 'matching'
+  | 'requesting-permission'
+  | 'scanning'
   | 'completed'
   | 'cancelled'
   | 'failed'
 
-/** A file that could not be read. One unreadable file does not fail the scan. */
+export type FinishedScanStatus = Extract<ScanStatus, 'completed' | 'cancelled' | 'failed'>
+
+export type ScanIssueReason =
+  | 'permission-denied'
+  | 'not-found'
+  | 'unreadable'
+  /** An entry that is neither a regular file nor a folder. */
+  | 'unsupported-entry'
+  /** A folder nested so deeply that it is probably a link loop. */
+  | 'too-deep'
+
+/** Something the scan could not include. An issue never ends the scan by itself. */
 export interface ScanIssue {
-  fileId: string | null
-  message: string
+  path: string
+  entry: 'file' | 'directory'
+  reason: ScanIssueReason
 }
 
 export interface ScanProgress {
-  scanId: string
+  /** Null until the first scan starts. */
+  scanId: string | null
   status: ScanStatus
+  startedAt: IsoDateString | null
+  elapsedMs: number
+  /** Folder or file reached most recently. Null when no scan is running. */
+  currentPath: string | null
   filesDiscovered: number
-  filesProcessed: number
-  bytesProcessed: number
-  /** Null while discovery is still running and the total is unknown. */
-  totalBytes: number | null
-  currentFileName: string | null
-  issues: readonly ScanIssue[]
+  bytesDiscovered: number
+  /** Files that were found but left out of the results. */
+  filesSkipped: number
+  /** Files and folders that could not be read. */
+  errorCount: number
 }
 
-/** Saved result of a finished scan, as listed on the overview. */
+/** Result of a finished scan, as listed on the overview. */
 export interface ScanSummary {
   id: string
-  status: Extract<ScanStatus, 'completed' | 'cancelled' | 'failed'>
-  sourceIds: readonly string[]
+  status: FinishedScanStatus
+  rootName: string
   startedAt: IsoDateString
   finishedAt: IsoDateString
   filesScanned: number
-  duplicateGroups: number
-  recoverableBytes: number
+  bytesScanned: number
+  /** Null until duplicate matching has run for this scan. */
+  duplicateGroups: number | null
+  recoverableBytes: number | null
 }

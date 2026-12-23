@@ -12,6 +12,8 @@ const STATUS_LABELS: Record<ScanSummary['status'], string> = {
   failed: 'Failed',
 }
 
+const MAX_VISIBLE_SCANS = 5
+
 function LoadingRows() {
   return (
     <div role="status" className="space-y-4 p-5">
@@ -26,11 +28,14 @@ function ScanRow({ scan }: { scan: ScanSummary }) {
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 py-4">
       <div>
-        <p className="font-medium">{formatDateTime(scan.finishedAt)}</p>
-        <p className="text-sm text-muted-foreground">{STATUS_LABELS[scan.status]}</p>
+        <p className="font-medium break-words">{scan.rootName}</p>
+        <p className="text-sm text-muted-foreground">
+          {STATUS_LABELS[scan.status]} {formatDateTime(scan.finishedAt)}
+        </p>
       </div>
       <p className="text-sm text-muted-foreground tabular-nums">
-        {formatCount(scan.filesScanned)} files, {formatBytes(scan.recoverableBytes)} recoverable
+        {formatCount(scan.filesScanned)} {scan.filesScanned === 1 ? 'file' : 'files'},{' '}
+        {formatBytes(scan.bytesScanned)}
       </p>
     </li>
   )
@@ -56,16 +61,21 @@ function RecentScansBody({ history }: RecentScansProps) {
           <EmptyState
             icon={History}
             title="No scans yet"
-            description="You haven't scanned any files. After your first scan, its date, file count and recoverable space will be listed here."
+            description="You haven't scanned any files. After your first scan, the folder, date, file count and size will be listed here."
           />
         )
       }
       return (
-        <ul className="divide-y">
-          {history.data.map((scan) => (
-            <ScanRow key={scan.id} scan={scan} />
-          ))}
-        </ul>
+        <>
+          <ul className="divide-y">
+            {history.data.slice(0, MAX_VISIBLE_SCANS).map((scan) => (
+              <ScanRow key={scan.id} scan={scan} />
+            ))}
+          </ul>
+          <p className="border-t px-5 py-3 text-sm text-muted-foreground">
+            Scans aren't saved yet. This list clears when you close or reload the page.
+          </p>
+        </>
       )
   }
 }

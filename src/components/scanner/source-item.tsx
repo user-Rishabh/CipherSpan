@@ -13,7 +13,9 @@ function describeSource(source: FileSource): string {
   if (source.connection.status === 'error') return source.connection.message
   switch (source.kind) {
     case 'local':
-      return source.rootName ?? 'Folders you choose on this computer.'
+      return source.rootName
+        ? `Selected folder: ${source.rootName}`
+        : 'Folders you choose on this computer.'
     case 'google-drive':
       return source.accountEmail ?? 'Files stored in your Google account.'
   }

@@ -1,8 +1,10 @@
+import { useMemo } from 'react'
+
+import { useScannerState } from '@/hooks/use-local-scanner'
 import type { LoadState, ScanSummary } from '@/types'
 
-const EMPTY_HISTORY: LoadState<readonly ScanSummary[]> = { status: 'ready', data: [] }
-
-/** Finished scans, newest first. Always empty until scan storage exists. */
+/** Scans finished since the page was opened, newest first. Not saved between visits yet. */
 export function useScanHistory(): LoadState<readonly ScanSummary[]> {
-  return EMPTY_HISTORY
+  const history = useScannerState((state) => state.history)
+  return useMemo(() => ({ status: 'ready', data: history }), [history])
 }
