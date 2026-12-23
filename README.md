@@ -8,9 +8,9 @@ CipherSpan is a privacy-first web app for finding exact duplicate files across y
 - **Intent-aware:** master-copy suggestions come with reasons you can check.
 - **You decide:** unwanted copies wait in a staging area. Nothing is deleted automatically.
 
-## Status: Phase 4, exact duplicate detection
+## Status: Phase 6, master-copy recommendations
 
-You can scan a folder, calculate MD5 and SHA-256 hashes of the full file contents, and find files with exactly the same content. Everything runs in the browser. The app does not recommend, stage or delete files yet.
+You can scan a folder, find files with exactly the same content, see which copy CipherSpan recommends keeping and why, make your own choice, and export the result as a cleanup plan. Everything runs in the browser. CipherSpan does not delete, move or change any files.
 
 | Area | State |
 | --- | --- |
@@ -19,9 +19,11 @@ You can scan a folder, calculate MD5 and SHA-256 hashes of the full file content
 | Scanned files list with search and sorting | Done |
 | MD5 and SHA-256 hashing in background workers | Done |
 | Exact duplicate detection in local files | Done |
-| Master-copy recommendations | Not started |
+| Master-copy recommendations with reasons | Done |
 | Google sign-in and Google Drive | Not started |
-| Saved scan history, staging and cleanup | Not started |
+| Staging, saved decisions and plan export | Done |
+| Saved scan history | Not started |
+| Carrying out a cleanup | Not started |
 
 ## Browser support
 
@@ -34,7 +36,9 @@ Known limits:
 - File types come from the file extension. Creation dates are not available.
 - A file edited after the scan is not hashed until you scan again, because its recorded details are out of date.
 - Hard links are separate names for the same data. Browsers do not reveal them, so they are listed as duplicates although removing one frees no space.
-- Results, including hashes and duplicate groups, are kept in memory and are lost when the page is closed or reloaded.
+- Scan results, hashes and the Duplicates page are kept in memory and are lost when the page is closed or reloaded. Staging plans are saved in the browser's IndexedDB, which clearing site data also deletes.
+- Recommendations recognise English names only, such as "Copy of" and "Downloads". They judge names, folders and dates, and cannot tell which file is the original.
+- Two tabs open at once do not see each other's staging changes until they are reloaded.
 
 ## Getting started
 
@@ -73,7 +77,7 @@ src/
 │   ├── dashboard/  Overview page
 │   ├── scanner/    Scan page, progress, results and storage source display
 │   ├── duplicates/ Duplicates page, summary and group list
-│   ├── staging/    Staging page
+│   ├── staging/    Staging page, group review and plan export
 │   ├── settings/   Settings page
 │   └── ui/         Shared primitives
 ├── hooks/          The UI's only route to app data
@@ -81,15 +85,18 @@ src/
 ├── lib/            Formatting, file list and routing helpers
 ├── core/
 │   ├── deduplication/ Matching, grouping and storage calculations
+│   ├── intelligence/ Rules and scoring for recommendations
+│   ├── staging/    Plans, validation rules, totals and the manifest
 │   ├── hashing/    Hashing sessions, worker pool and message protocol
 │   └── scanner/    Scan lifecycle, independent of any storage API
 ├── adapters/
 │   └── local/      Browser support, folder access, directory traversal and file opening
+├── storage/        IndexedDB storage for staging plans
 ├── workers/        Web Worker entry points
 └── test/           In-memory file system and workers used by the tests
 ```
 
-Planned folders are `core/intelligence`, `core/staging`, `adapters/google-drive` and `storage`. Git does not track them until they contain code.
+The planned folder `adapters/google-drive` is not tracked by Git until it contains code.
 
 ### How a scan works
 
@@ -117,5 +124,29 @@ The chunk size (4 MB) and the worker limit are set in `hash-utils.ts`. Cancellin
 4. `duplicate-detector.ts` runs these steps and holds the result. A result belongs to the exact files it compared, so new hashes or a new scan make it outdated and it is no longer shown.
 
 File names, types, locations and dates are never used to decide whether files match.
+
+### How staging works
+
+1. A finished detection creates a plan for that scan. It copies file details, but no file handles or contents.
+2. `staging-manager.ts` records the user's decisions. It has no access to files, so it cannot change them.
+3. `staging-validator.ts` derives each group's status from the group and its decision: unreviewed, under review, ready, staged, excluded or needs attention. The status is never stored, so an invalid group cannot remain staged.
+4. Changing the kept copy or an exclusion withdraws the approval of a staged group.
+5. `indexed-db-staging-store.ts` saves plans per scan. A later scan starts a new plan, and earlier decisions can be reused on request for groups with the same content and paths. Reused groups have to be staged again.
+
+`cipherspan-staging.json` is a cleanup plan, not permission to delete. It has a schema version, and `authorizesDeletion` is always `false`. It lists the size, SHA-256 and MD5 of every file so that a later step can check them again. Removal candidates appear only for staged groups. `manifest-validator.ts` checks the file before it is downloaded.
+
+### How recommendations work
+
+Content, size and SHA-256 are the same for every copy, so they are a condition for giving advice and not part of the score. Each file gets at most one result per category:
+
+| Category | Points |
+| --- | --- |
+| Name | -3 for a copy name such as "trip (1)" or "Copy of trip", or a backup or temporary file type; -1 for a name that says little, such as "IMG_1234" |
+| Folder | +1 for a named folder; -2 for download, temporary, trash or backup folders; -1 for archive folders; 0 for the scanned folder itself and places such as Desktop |
+| Date | +1 for the one file with the earliest modified date, if every copy has a date |
+
+The file with the highest score is recommended. Its lead over the next file sets the confidence: 4 or more is high, 2 or 3 is medium, 1 is low. One category can make a difference of at most 3, so high confidence always needs two kinds of evidence to agree. If another copy does better in any category, that is shown as a caution and the confidence drops one level. If the best files are tied, nothing is recommended.
+
+The rules are in `evidence-rules.ts` and the scoring is in `master-recommender.ts`. Recommendations are recalculated whenever a plan is created or opened. They never change a decision: a copy is selected only when the user picks it or accepts the recommendation, and the group still has to be staged separately.
 
 Code in `core`, `adapters`, `storage`, `types` and `workers` must not import React or UI code, so that it can run in a Web Worker. ESLint enforces this.

@@ -3,12 +3,16 @@ import type { FileNode } from '@/types'
 
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 
+export function isSha256(value: string): boolean {
+  return SHA256_PATTERN.test(value)
+}
+
 /** Accepts only files with a complete hash and a real size. Everything else is left out. */
 export function isEligible(file: FileNode): file is HashedFile {
   return (
     file.hashStatus === 'hashed' &&
     file.hashes !== null &&
-    SHA256_PATTERN.test(file.hashes.sha256) &&
+    isSha256(file.hashes.sha256) &&
     file.sizeBytes !== null &&
     Number.isSafeInteger(file.sizeBytes) &&
     file.sizeBytes >= 0

@@ -75,8 +75,6 @@ describe('detectDuplicates', () => {
         recoverableBytes: 12,
         verification: 'verified',
         detectedAt: DETECTED_AT,
-        recommendation: null,
-        selectedMasterId: null,
       },
     ])
     expect(totals).toEqual({
@@ -232,7 +230,7 @@ describe('DuplicateDetector', () => {
     await detector.detect('s1', files)
     const state = detector.getState()
     expect(state.status === 'completed' && state.result.groups).toHaveLength(1)
-    expect(onFinish).toHaveBeenLastCalledWith('s1', expect.objectContaining({ groupCount: 1 }))
+    expect(onFinish).toHaveBeenLastCalledWith(state.status === 'completed' && state.result)
   })
 })
 

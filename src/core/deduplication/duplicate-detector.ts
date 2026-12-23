@@ -1,16 +1,14 @@
 import { detectDuplicates } from '@/core/deduplication/duplicate-grouper'
-import type { DetectionState } from '@/core/deduplication/duplicate-types'
+import type { DetectionResult, DetectionState } from '@/core/deduplication/duplicate-types'
 import { ObservableState } from '@/core/observable-state'
-import type { DuplicateTotals, FileNode } from '@/types'
-
-export type RecordTotals = (scanId: string, totals: DuplicateTotals) => void
+import type { FileNode } from '@/types'
 
 /** Owns the detection lifecycle. Each run replaces the previous result. */
 export class DuplicateDetector {
-  readonly #onFinish: RecordTotals
+  readonly #onFinish: (result: DetectionResult) => void
   readonly #state = new ObservableState<DetectionState>({ status: 'idle' })
 
-  constructor(onFinish: RecordTotals) {
+  constructor(onFinish: (result: DetectionResult) => void) {
     this.#onFinish = onFinish
   }
 
@@ -26,7 +24,7 @@ export class DuplicateDetector {
 
     try {
       const result = detectDuplicates(scanId, files, new Date().toISOString())
-      this.#onFinish(scanId, result.totals)
+      this.#onFinish(result)
       this.#state.set({ status: 'completed', result })
     } catch {
       this.#state.set({ status: 'failed', scanId })

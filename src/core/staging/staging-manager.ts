@@ -1,0 +1,247 @@
+import type { DetectionResult } from '@/core/deduplication/duplicate-types'
+import { ObservableState } from '@/core/observable-state'
+import {
+  countDecisions,
+  createSession,
+  findReusableDecisions,
+  OPEN_DECISION,
+  refreshSession,
+} from '@/core/staging/staging-session'
+import type { DecisionChange, StagingState, StagingStore } from '@/core/staging/staging-types'
+import { getStagingStatus, validateForStaging } from '@/core/staging/staging-validator'
+import type { StagingDecision, StagingGroup, StagingSession } from '@/types'
+
+/**
+ * Owns the cleanup plans. It records decisions only: it has no access to file
+ * handles and cannot change, move or delete a file.
+ */
+export class StagingManager {
+  readonly #store: StagingStore
+  readonly #state = new ObservableState<StagingState>({
+    isLoaded: false,
+    session: null,
+    otherSessions: [],
+    isPersistent: true,
+  })
+  #loading: Promise<void> | null = null
+
+  constructor(store: StagingStore) {
+    this.#store = store
+  }
+
+  readonly getState = this.#state.get
+  readonly subscribe = this.#state.subscribe
+
+  /** Restores saved plans. Safe to call more than once. */
+  readonly load = (): Promise<void> => {
+    this.#loading ??= this.#restore()
+    return this.#loading
+  }
+
+  /** Starts a plan for a detection, or updates the plan of the same scan. */
+  readonly syncDetection = async (result: DetectionResult, rootName: string): Promise<void> => {
+    await this.load()
+    const { session, otherSessions } = this.#state.get()
+    const all = session ? [session, ...otherSessions] : otherSessions
+    const existing = all.find(({ scanId }) => scanId === result.scanId)
+    const rest = all.filter((other) => other !== existing)
+
+    const otherPlans = this.#dropEmpty(rest)
+
+    const [firstGroup] = result.groups
+    if (!firstGroup) {
+      if (existing) this.#persist(this.#store.deleteSession(existing.scanId))
+      this.#patch({ session: null, otherSessions: otherPlans })
+      return
+    }
+    const next = createSession(result, rootName, firstGroup.detectedAt, existing)
+    this.#patch({ session: next, otherSessions: otherPlans })
+    this.#persist(this.#store.saveSession(next))
+  }
+
+  /** Marks a group as being looked at. */
+  readonly startReview = (groupId: string): void => {
+    this.#update(groupId, (_, decision) => (decision ? undefined : OPEN_DECISION))
+  }
+
+  /** Chooses the copy to keep. A staged group has to be staged again afterwards. */
+  readonly retain = (groupId: string, fileId: string): void => {
+    this.#retain(groupId, fileId, false)
+  }
+
+  /**
+   * Keeps the recommended copy, at the user's request. This only fills in the
+   * choice: the group still has to be staged separately.
+   */
+  readonly acceptRecommendation = (groupId: string): void => {
+    const fileId = this.#findGroup(groupId)?.recommendation?.fileId
+    const decision = this.#state.get().session?.decisions[groupId]
+    if (!fileId || decision?.intent === 'excluded' || decision?.retainedFileId === fileId) return
+    this.#retain(groupId, fileId, true)
+  }
+
+  /** Protects one file from cleanup, or includes it again. The kept copy cannot be excluded. */
+  readonly setFileExcluded = (groupId: string, fileId: string, excluded: boolean): void => {
+    this.#update(groupId, (group, decision = OPEN_DECISION) => {
+      const isKnown = group.files.some((file) => file.id === fileId)
+      if (!isKnown || decision.retainedFileId === fileId) return undefined
+      const others = decision.excludedFileIds.filter((id) => id !== fileId)
+      return {
+        ...decision,
+        ...reopened,
+        excludedFileIds: excluded ? [...others, fileId] : others,
+      }
+    })
+  }
+
+  /** Approves the plan for one group. Returns false, changing nothing, if it is not valid. */
+  readonly stage = (groupId: string): boolean => {
+    const group = this.#findGroup(groupId)
+    if (!group || !this.#canStage(group)) return false
+    this.#update(groupId, (_, decision) => decision && staged(decision))
+    return true
+  }
+
+  readonly stageAllReady = (): void => {
+    const { session } = this.#state.get()
+    if (!session) return
+    this.#commit(
+      session.groups.flatMap((group): DecisionChange[] => {
+        const decision = session.decisions[group.id]
+        return decision && this.#canStage(group) ? [[group.id, staged(decision)]] : []
+      }),
+    )
+  }
+
+  /** Withdraws approval but keeps the choices. */
+  readonly unstage = (groupId: string): void => {
+    this.#update(groupId, (_, decision) =>
+      decision?.intent === 'staged' ? { ...decision, ...reopened } : undefined,
+    )
+  }
+
+  /** Leaves a whole group out of the plan, or brings it back with its earlier choices. */
+  readonly setGroupExcluded = (groupId: string, excluded: boolean): void => {
+    this.#update(groupId, (_, decision = OPEN_DECISION) => ({
+      ...decision,
+      intent: excluded ? 'excluded' : 'open',
+      stagedAt: null,
+    }))
+  }
+
+  /** Forgets every choice for a group. */
+  readonly reset = (groupId: string): void => {
+    this.#commit([[groupId, null]])
+  }
+
+  /** Copies matching decisions from another plan. The groups still have to be staged. */
+  readonly reuseDecisions = (sourceScanId: string): void => {
+    const { session, otherSessions } = this.#state.get()
+    const source = otherSessions.find(({ scanId }) => scanId === sourceScanId)
+    if (session && source) this.#commit(findReusableDecisions(session, source))
+  }
+
+  readonly openSession = (scanId: string): void => {
+    const { session, otherSessions } = this.#state.get()
+    const next = otherSessions.find((other) => other.scanId === scanId)
+    if (!next) return
+    const rest = otherSessions.filter((other) => other !== next)
+    this.#patch({ session: next, otherSessions: session ? [session, ...rest] : rest })
+  }
+
+  /** Deletes a plan. Files are not affected. */
+  readonly deleteSession = (scanId: string): void => {
+    const { session, otherSessions } = this.#state.get()
+    this.#patch({
+      session: session?.scanId === scanId ? null : session,
+      otherSessions: otherSessions.filter((other) => other.scanId !== scanId),
+    })
+    this.#persist(this.#store.deleteSession(scanId))
+  }
+
+  async #restore(): Promise<void> {
+    try {
+      const [session = null, ...others] = (await this.#store.load()).map(refreshSession)
+      this.#patch({ isLoaded: true, session, otherSessions: this.#dropEmpty(others) })
+    } catch {
+      this.#patch({ isLoaded: true, isPersistent: false })
+    }
+  }
+
+  /** Deletes plans the user never worked on, and returns the others. */
+  #dropEmpty(sessions: readonly StagingSession[]): readonly StagingSession[] {
+    return sessions.filter((session) => {
+      if (countDecisions(session) > 0) return true
+      this.#persist(this.#store.deleteSession(session.scanId))
+      return false
+    })
+  }
+
+  #findGroup(groupId: string): StagingGroup | undefined {
+    return this.#state.get().session?.groups.find((group) => group.id === groupId)
+  }
+
+  #retain(groupId: string, fileId: string, acceptedRecommendation: boolean): void {
+    this.#update(groupId, (group, decision = OPEN_DECISION) => {
+      if (!group.files.some((file) => file.id === fileId)) return undefined
+      return {
+        ...decision,
+        ...reopened,
+        retainedFileId: fileId,
+        acceptedRecommendation,
+        excludedFileIds: decision.excludedFileIds.filter((id) => id !== fileId),
+      }
+    })
+  }
+
+  #canStage(group: StagingGroup): boolean {
+    const decision = this.#state.get().session?.decisions[group.id]
+    return (
+      validateForStaging(group, decision).length === 0 &&
+      getStagingStatus(group, decision) === 'ready'
+    )
+  }
+
+  #update(
+    groupId: string,
+    change: (group: StagingGroup, decision?: StagingDecision) => StagingDecision | undefined,
+  ): void {
+    const group = this.#findGroup(groupId)
+    if (!group) return
+    const next = change(group, this.#state.get().session?.decisions[groupId])
+    if (next) this.#commit([[groupId, next]])
+  }
+
+  #commit(changes: readonly DecisionChange[]): void {
+    const { session } = this.#state.get()
+    if (!session || changes.length === 0) return
+
+    const decisions = new Map(Object.entries(session.decisions))
+    for (const [groupId, decision] of changes) {
+      if (decision) decisions.set(groupId, decision)
+      else decisions.delete(groupId)
+    }
+    const next: StagingSession = { ...session, decisions: Object.fromEntries(decisions) }
+    this.#patch({ session: next })
+    this.#persist(this.#store.saveDecisions(session.scanId, changes))
+  }
+
+  #patch(changes: Partial<StagingState>): void {
+    this.#state.set({ ...this.#state.get(), ...changes })
+  }
+
+  /** A failed save must be visible, or the user would trust a plan that is not kept. */
+  #persist(write: Promise<void>): void {
+    write.catch(() => {
+      if (this.#state.get().isPersistent) this.#patch({ isPersistent: false })
+    })
+  }
+}
+
+/** Any change to the choices withdraws the approval that was given for them. */
+const reopened = { intent: 'open', stagedAt: null, groupChanged: false } as const
+
+function staged(decision: StagingDecision): StagingDecision {
+  return { ...decision, intent: 'staged', stagedAt: new Date().toISOString() }
+}
+

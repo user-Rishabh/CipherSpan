@@ -5,8 +5,12 @@ import { isEligible } from '@/core/deduplication/duplicate-matcher'
 import type { DetectionResult } from '@/core/deduplication/duplicate-types'
 import { useIsHashing } from '@/hooks/use-hashing'
 import { scanner, useScannerState } from '@/hooks/use-local-scanner'
+import { staging } from '@/hooks/use-staging'
 
-const detector = new DuplicateDetector(scanner.recordDuplicates)
+const detector = new DuplicateDetector((result) => {
+  scanner.recordDuplicates(result.scanId, result.totals)
+  void staging.syncDetection(result, scanner.getState().root?.name ?? '')
+})
 
 function detect(): void {
   const { progress, files } = scanner.getState()

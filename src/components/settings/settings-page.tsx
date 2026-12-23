@@ -11,6 +11,11 @@ const PRIVACY_COMMITMENTS = [
     description: 'File fingerprints are calculated in your browser, not on a server.',
   },
   {
+    title: 'Plans saved in this browser',
+    description:
+      'Staging plans, including file names and locations, are saved only in this browser. You can delete them on the Staging page.',
+  },
+  {
     title: 'No automatic deletion',
     description: 'CipherSpan suggests which copy to keep. Only you can approve removing the others.',
   },

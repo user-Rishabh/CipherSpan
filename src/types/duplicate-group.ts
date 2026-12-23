@@ -1,17 +1,6 @@
 import type { IsoDateString } from './common'
 import type { FileNode } from './file-node'
 
-/** Why a copy is suggested as the master. Shown to the user next to the suggestion. */
-export interface RecommendationReason {
-  code: string
-  description: string
-}
-
-export interface MasterRecommendation {
-  fileId: string
-  reasons: readonly RecommendationReason[]
-}
-
 export type DuplicateVerification =
   /** Size, SHA-256 and MD5 of the complete contents agree for every file. */
   | 'verified'
@@ -34,9 +23,6 @@ export interface DuplicateGroup {
   recoverableBytes: number
   verification: DuplicateVerification
   detectedAt: IsoDateString
-  recommendation: MasterRecommendation | null
-  /** The copy the user chose to keep. Never filled in from the recommendation alone. */
-  selectedMasterId: string | null
 }
 
 export interface DuplicateTotals {

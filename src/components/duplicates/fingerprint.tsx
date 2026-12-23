@@ -33,7 +33,7 @@ export function Fingerprint({ sha256, isVerified }: { sha256: string; isVerified
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="text-sm text-muted-foreground">
-          SHA-256 fingerprint{isVerified && ', verified against the full content of every copy'}
+          SHA-256 fingerprint{isVerified && ', the same for the full content of every copy'}
         </p>
         <p className="mt-1 font-mono text-[0.8125rem] break-all">{sha256}</p>
       </div>

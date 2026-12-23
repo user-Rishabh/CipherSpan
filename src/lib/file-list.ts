@@ -11,7 +11,7 @@ export interface FileSort {
 export const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 /** Folder part of the path. Empty for files directly in the scanned folder. */
-export function getLocation(file: FileNode): string {
+export function getLocation(file: Pick<FileNode, 'name' | 'relativePath'>): string {
   return file.relativePath.slice(0, -file.name.length - 1)
 }
 
@@ -19,7 +19,9 @@ export function getLocation(file: FileNode): string {
  * Matches every word against the path, so "tax 2024" finds "2024/tax.pdf".
  * Returns null when the query is empty and everything matches.
  */
-export function createPathMatcher(query: string): ((file: FileNode) => boolean) | null {
+export function createPathMatcher(
+  query: string,
+): ((file: Pick<FileNode, 'relativePath'>) => boolean) | null {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (words.length === 0) return null
   return (file) => {

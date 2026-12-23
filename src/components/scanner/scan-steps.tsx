@@ -21,7 +21,7 @@ export function ScanSteps() {
         How CipherSpan finds duplicates
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        This version finds and lists duplicates. Choosing which copy to keep isn't available yet.
+        This version finds duplicates and helps you plan a cleanup. It doesn't remove any files.
       </p>
       <ol className="mt-5 grid gap-6 md:grid-cols-3">
         {STEPS.map((step, index) => (

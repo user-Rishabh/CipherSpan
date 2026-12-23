@@ -43,8 +43,6 @@ function createGroup(
     recoverableBytes: isConsistent ? calculateRecoverableBytes(fileCount, sizeBytes) : 0,
     verification: isConsistent ? 'verified' : 'inconsistent',
     detectedAt,
-    recommendation: null,
-    selectedMasterId: null,
   }
 }
 
