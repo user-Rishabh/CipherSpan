@@ -18,7 +18,7 @@ export function DuplicatesPage() {
         <EmptyState
           icon={Copy}
           title="No duplicates to review"
-          description="CipherSpan can't compare files yet. You can scan a folder now to see what it contains."
+          description="CipherSpan can't match files yet. You can scan a folder and calculate its file hashes now."
           action={
             <Button asChild variant="outline">
               <Link to={ROUTES.scan}>Go to Scan Files</Link>

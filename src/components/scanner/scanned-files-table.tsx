@@ -1,6 +1,7 @@
 import { FileSearch, FolderOpen, Search } from 'lucide-react'
 import { useDeferredValue, useMemo, useState } from 'react'
 
+import { HashCell } from '@/components/scanner/hash-cell'
 import { SortableHeader } from '@/components/scanner/sortable-header'
 import { TablePagination } from '@/components/scanner/table-pagination'
 import { Card } from '@/components/ui/card'
@@ -25,7 +26,13 @@ function firstDirection(key: FileSortKey): FileSort['direction'] {
   return key === 'size' || key === 'modified' ? 'descending' : 'ascending'
 }
 
-function FileRow({ file, rootName }: { file: FileNode; rootName: string }) {
+interface FileRowProps {
+  file: FileNode
+  rootName: string
+  showHash: boolean
+}
+
+function FileRow({ file, rootName, showHash }: FileRowProps) {
   const location = getLocation(file) || rootName
   return (
     <tr className="hover:bg-muted/50">
@@ -47,6 +54,7 @@ function FileRow({ file, rootName }: { file: FileNode; rootName: string }) {
       <td className="truncate py-2.5 pr-5 pl-4 text-muted-foreground tabular-nums">
         {file.modifiedAt ? formatDateTime(file.modifiedAt) : 'Unknown'}
       </td>
+      {showHash && <HashCell file={file} />}
     </tr>
   )
 }
@@ -66,6 +74,7 @@ export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
   const deferredSort = useDeferredValue(sort)
   const sorted = useMemo(() => sortFiles(files, deferredSort), [files, deferredSort])
   const matches = useMemo(() => filterFiles(sorted, deferredQuery), [sorted, deferredQuery])
+  const showHashes = useMemo(() => files.some((file) => file.hashStatus !== 'pending'), [files])
   const isUpdating = query !== deferredQuery || sort !== deferredSort
 
   function changeSort(key: FileSortKey) {
@@ -127,13 +136,14 @@ export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
             className={cn('overflow-x-auto transition-opacity', isUpdating && 'opacity-60')}
             aria-busy={isUpdating}
           >
-            <table className="w-full min-w-[50rem] table-fixed text-left text-sm">
+            <table className="w-full min-w-[60rem] table-fixed text-left text-sm">
               <colgroup>
-                <col className="w-[30%]" />
-                <col className="w-[27%]" />
-                <col className="w-[10%]" />
-                <col className="w-[11%]" />
-                <col className="w-[22%]" />
+                <col />
+                <col />
+                <col className="w-24" />
+                <col className="w-28" />
+                <col className="w-52" />
+                {showHashes && <col className="w-44" />}
               </colgroup>
               <thead className="border-b bg-muted/60">
                 <tr>
@@ -146,11 +156,16 @@ export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
                       onSort={() => changeSort(key)}
                     />
                   ))}
+                  {showHashes && (
+                    <th scope="col" className="px-4 font-medium">
+                      SHA-256
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {matches.slice(start, start + PAGE_SIZE).map((file) => (
-                  <FileRow key={file.id} file={file} rootName={rootName} />
+                  <FileRow key={file.id} file={file} rootName={rootName} showHash={showHashes} />
                 ))}
               </tbody>
             </table>

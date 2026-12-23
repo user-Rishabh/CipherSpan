@@ -16,7 +16,7 @@ export default defineConfig([
   },
   {
     // The engine must stay runnable in a Web Worker, so it cannot depend on the UI.
-    files: ['src/{core,adapters,storage,types}/**/*.ts'],
+    files: ['src/{core,adapters,storage,types,workers}/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

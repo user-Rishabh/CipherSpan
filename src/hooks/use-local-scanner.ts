@@ -5,7 +5,7 @@ import { ScanManager } from '@/core/scanner/scan-manager'
 import type { ScannerState } from '@/core/scanner/scan-types'
 
 /** Lives outside React, so a scan keeps running while the user changes pages. */
-const scanner = new ScanManager(pickLocalFolder)
+export const scanner = new ScanManager(pickLocalFolder)
 
 /**
  * Subscribes to one part of the scanner. The component re-renders only when that

@@ -50,7 +50,9 @@ describe('scanDirectory', () => {
         mimeType: 'application/pdf',
         createdAt: null,
         modifiedAt: new Date(MODIFIED_AT).toISOString(),
-        contentHash: null,
+        hashStatus: 'pending',
+        hashes: null,
+        hashFailure: null,
         origin: { kind: 'local', handle: expect.objectContaining({ name: 'Report.PDF' }) },
       },
     ])

@@ -31,7 +31,9 @@ export async function readFileMetadata(
     mimeType: file.type || null,
     createdAt: null,
     modifiedAt: new Date(file.lastModified).toISOString(),
-    contentHash: null,
+    hashStatus: 'pending',
+    hashes: null,
+    hashFailure: null,
     origin: { kind: 'local', handle },
   }
 }

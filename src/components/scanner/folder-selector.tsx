@@ -8,6 +8,8 @@ import type { FileSource, ScanStatus } from '@/types'
 interface FolderSelectorProps {
   source: FileSource
   status: ScanStatus
+  /** Set while other work depends on the current folder. */
+  locked: boolean
   failureMessage: string | null
   onSelect: () => void
   onRescan: () => void
@@ -16,11 +18,12 @@ interface FolderSelectorProps {
 export function FolderSelector({
   source,
   status,
+  locked,
   failureMessage,
   onSelect,
   onRescan,
 }: FolderSelectorProps) {
-  const busy = status === 'requesting-permission' || status === 'scanning'
+  const busy = locked || status === 'requesting-permission' || status === 'scanning'
   const hasFolder = source.connection.status === 'connected'
 
   return (

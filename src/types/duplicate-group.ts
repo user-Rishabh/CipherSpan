@@ -1,4 +1,5 @@
-import type { ContentHash, FileNode } from './file-node'
+import type { FileNode } from './file-node'
+import type { ContentHashes } from './hashing'
 
 /** Why a copy is suggested as the master. Shown to the user next to the suggestion. */
 export interface RecommendationReason {
@@ -13,7 +14,7 @@ export interface MasterRecommendation {
 
 export interface DuplicateGroup {
   id: string
-  contentHash: ContentHash
+  hashes: ContentHashes
   /** Size of a single copy. */
   sizeBytes: number
   /** A group always holds at least two files. */

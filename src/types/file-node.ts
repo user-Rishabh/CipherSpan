@@ -1,12 +1,5 @@
 import type { IsoDateString } from './common'
-
-export type HashAlgorithm = 'sha-256' | 'md5'
-
-export interface ContentHash {
-  algorithm: HashAlgorithm
-  /** Lowercase hexadecimal digest. */
-  value: string
-}
+import type { ContentHashes, HashFailureReason, HashStatus } from './hashing'
 
 /** Provider-specific details needed to read the file later. */
 export type FileOrigin =
@@ -30,7 +23,10 @@ export interface FileNode {
   /** Null for local files: browsers do not expose the creation date. */
   createdAt: IsoDateString | null
   modifiedAt: IsoDateString | null
-  /** Null until the file has been hashed. */
-  contentHash: ContentHash | null
+  hashStatus: HashStatus
+  /** Set only when `hashStatus` is `hashed`. */
+  hashes: ContentHashes | null
+  /** Set only when `hashStatus` is `failed`. */
+  hashFailure: HashFailureReason | null
   origin: FileOrigin
 }

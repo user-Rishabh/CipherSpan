@@ -251,4 +251,38 @@ describe('ScanManager', () => {
     expect(manager.getState().issues).toHaveLength(MAX_ISSUE_DETAILS)
     expect(manager.getState().progress.errorCount).toBe(total)
   })
+
+  it('adds hashes without changing the scan metadata', async () => {
+    const manager = new ScanManager(async () =>
+      rootOf(
+        ['a', 'b', 'c'].map((id): ScanEvent => {
+          const event = fileEvent(`${id}.txt`)
+          return event.type === 'file' ? { ...event, file: { ...event.file, id } } : event
+        }),
+      ),
+    )
+    await manager.selectAndScan()
+    const scanId = manager.getState().progress.scanId ?? ''
+    const hashes = { md5: 'm', sha256: 's' }
+
+    manager.recordHashes('another scan', new Map([['a', { status: 'cancelled' }]]))
+    expect(manager.getState().files[0]?.hashStatus).toBeUndefined()
+
+    manager.recordHashes(
+      scanId,
+      new Map([
+        ['a', { status: 'hashed', hashes }],
+        ['b', { status: 'failed', reason: 'changed' }],
+      ]),
+    )
+    expect(manager.getState().files).toEqual([
+      expect.objectContaining({ relativePath: 'a.txt', sizeBytes: 100, hashStatus: 'hashed', hashes }),
+      expect.objectContaining({ relativePath: 'b.txt', hashStatus: 'failed', hashFailure: 'changed' }),
+      expect.not.objectContaining({ hashStatus: expect.anything() }),
+    ])
+
+    // Cancelling a repeat run must not throw away hashes that are still valid.
+    manager.recordHashes(scanId, new Map([['a', { status: 'cancelled' }]]))
+    expect(manager.getState().files[0]?.hashes).toEqual(hashes)
+  })
 })

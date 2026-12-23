@@ -21,7 +21,7 @@ export function ScanSteps() {
         How CipherSpan finds duplicates
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        This version covers the first step. Comparing and reviewing aren't available yet.
+        This version lists files and calculates their fingerprints. Matching and reviewing aren't available yet.
       </p>
       <ol className="mt-5 grid gap-6 md:grid-cols-3">
         {STEPS.map((step, index) => (

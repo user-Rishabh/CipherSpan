@@ -33,6 +33,7 @@ interface ScanSummaryProps {
 }
 
 export function ScanSummary({ status, progress, issues }: ScanSummaryProps) {
+  const issueCount = Math.max(progress.errorCount, progress.filesSkipped, issues.length)
   const { title, note, icon: Icon, tone } = OUTCOMES[status]
 
   return (
@@ -55,7 +56,7 @@ export function ScanSummary({ status, progress, issues }: ScanSummaryProps) {
           />
         </div>
       </div>
-      {issues.length > 0 && <ScanIssues issues={issues} />}
+      {issues.length > 0 && <ScanIssues issues={issues} total={issueCount} />}
     </Card>
   )
 }

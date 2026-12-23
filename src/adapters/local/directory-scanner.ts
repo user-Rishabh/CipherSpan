@@ -1,4 +1,5 @@
 import { readFileMetadata } from '@/adapters/local/file-metadata'
+import { classifyFileError } from '@/core/file-errors'
 import { ScanError, type ScanEvent, type ScanOptions } from '@/core/scanner/scan-types'
 import type { ScanIssue, ScanIssueReason } from '@/types'
 
@@ -71,7 +72,7 @@ export async function* scanDirectory(
           { cause: error },
         )
       }
-      yield issueEvent(directory.path, 'directory', toReason(error))
+      yield issueEvent(directory.path, 'directory', classifyFileError(error))
     }
 
     // Files listed before an error are still valid, so finish them either way.
@@ -96,7 +97,7 @@ async function* readBatch(
     }
     await assertRootReadable(root, result.reason)
     const pending = batch[index]
-    if (pending) yield issueEvent(pending.path, 'file', toReason(result.reason))
+    if (pending) yield issueEvent(pending.path, 'file', classifyFileError(result.reason))
   }
 }
 
@@ -109,7 +110,7 @@ async function assertRootReadable(
   root: FileSystemDirectoryHandle,
   cause: unknown,
 ): Promise<void> {
-  if (toReason(cause) !== 'permission-denied') return
+  if (classifyFileError(cause) !== 'permission-denied') return
   if ((await root.queryPermission({ mode: 'read' })) === 'granted') return
   throw new ScanError(
     `Permission to read "${root.name}" was withdrawn, so the scan stopped. Select the folder again to restart it.`,
@@ -119,17 +120,4 @@ async function assertRootReadable(
 
 function issueEvent(path: string, entry: ScanIssue['entry'], reason: ScanIssueReason): ScanEvent {
   return { type: 'issue', issue: { path, entry, reason } }
-}
-
-function toReason(error: unknown): ScanIssueReason {
-  const name = error instanceof Error || error instanceof DOMException ? error.name : null
-  switch (name) {
-    case 'NotAllowedError':
-    case 'SecurityError':
-      return 'permission-denied'
-    case 'NotFoundError':
-      return 'not-found'
-    default:
-      return 'unreadable'
-  }
 }

@@ -1,3 +1,4 @@
+import { ObservableState } from '@/core/observable-state'
 import {
   ScanError,
   type PickScanRoot,
@@ -5,7 +6,7 @@ import {
   type ScannerState,
   type ScanRoot,
 } from '@/core/scanner/scan-types'
-import type { FileNode, FinishedScanStatus, ScanIssue } from '@/types'
+import type { FileNode, FinishedScanStatus, HashOutcome, ScanIssue } from '@/types'
 
 /** How often a running scan publishes its state, however many files it finds. */
 export const PUBLISH_INTERVAL_MS = 200
@@ -57,8 +58,7 @@ interface ActiveScan {
  */
 export class ScanManager {
   readonly #pickRoot: PickScanRoot
-  readonly #listeners = new Set<() => void>()
-  #state: ScannerState = INITIAL_STATE
+  readonly #store = new ObservableState<ScannerState>(INITIAL_STATE)
   #root: ScanRoot | null = null
   #active: ActiveScan | null = null
 
@@ -66,14 +66,8 @@ export class ScanManager {
     this.#pickRoot = pickRoot
   }
 
-  readonly getState = (): ScannerState => this.#state
-
-  readonly subscribe = (listener: () => void): (() => void) => {
-    this.#listeners.add(listener)
-    return () => {
-      this.#listeners.delete(listener)
-    }
-  }
+  readonly getState = this.#store.get
+  readonly subscribe = this.#store.subscribe
 
   /** Asks for a folder and scans it. Dismissing the request restores the previous state. */
   readonly selectAndScan = async (): Promise<void> => {
@@ -100,12 +94,25 @@ export class ScanManager {
     this.#finish(scan, 'cancelled')
   }
 
+  /** Confirms access to the current folder, asking the user again if needed. */
+  readonly ensureAccess = async (): Promise<boolean> => (await this.#root?.ensureAccess()) ?? false
+
+  /** Adds hashing results to the files of the given scan. Ignored if a newer scan replaced it. */
+  readonly recordHashes = (scanId: string, outcomes: ReadonlyMap<string, HashOutcome>): void => {
+    const state = this.#store.get()
+    if (state.progress.scanId !== scanId) return
+    this.#store.set({
+      ...state,
+      files: state.files.map((file) => applyOutcome(file, outcomes.get(file.id))),
+    })
+  }
+
   async #requestThenScan(getRoot: PickScanRoot): Promise<void> {
-    const before = this.#state
+    const before = this.#store.get()
     const { status } = before.progress
     if (status === 'requesting-permission' || status === 'scanning') return
 
-    this.#publish({
+    this.#store.set({
       ...before,
       progress: { ...before.progress, status: 'requesting-permission' },
     })
@@ -116,7 +123,7 @@ export class ScanManager {
     } catch (error) {
       // An earlier scan's results stay valid, so its status is left alone.
       const hasResults = before.progress.scanId !== null
-      this.#publish({
+      this.#store.set({
         ...before,
         progress: hasResults ? before.progress : { ...before.progress, status: 'failed' },
         failureMessage: describeFailure(error),
@@ -125,7 +132,7 @@ export class ScanManager {
     }
 
     if (!root) {
-      this.#publish(before)
+      this.#store.set(before)
       return
     }
     await this.#run(root)
@@ -149,12 +156,12 @@ export class ScanManager {
     }
     this.#root = root
     this.#active = scan
-    this.#state = {
+    this.#store.set({
       ...INITIAL_STATE,
       root: { name: root.name, grantedAt: startedAt.toISOString() },
-      history: this.#state.history,
-    }
-    this.#publishProgress(scan)
+      history: this.#store.get().history,
+      progress: toProgress(scan, 'scanning'),
+    })
 
     try {
       const { signal } = scan.controller
@@ -170,7 +177,7 @@ export class ScanManager {
   }
 
   #publishProgress(scan: ActiveScan): void {
-    this.#publish({ ...this.#state, progress: toProgress(scan, 'scanning') })
+    this.#store.set({ ...this.#store.get(), progress: toProgress(scan, 'scanning') })
   }
 
   #finish(scan: ActiveScan, status: FinishedScanStatus, failureMessage: string | null = null): void {
@@ -178,8 +185,8 @@ export class ScanManager {
     this.#active = null
     clearInterval(scan.timer)
 
-    this.#publish({
-      ...this.#state,
+    this.#store.set({
+      ...this.#store.get(),
       progress: { ...toProgress(scan, status), currentPath: null },
       files: scan.files,
       issues: scan.issues,
@@ -196,14 +203,24 @@ export class ScanManager {
           duplicateGroups: null,
           recoverableBytes: null,
         },
-        ...this.#state.history,
+        ...this.#store.get().history,
       ],
     })
   }
+}
 
-  #publish(state: ScannerState): void {
-    this.#state = state
-    for (const listener of this.#listeners) listener()
+function applyOutcome(file: FileNode, outcome: HashOutcome | undefined): FileNode {
+  switch (outcome?.status) {
+    case 'hashed':
+      return { ...file, hashStatus: 'hashed', hashes: outcome.hashes, hashFailure: null }
+    case 'failed':
+      return { ...file, hashStatus: 'failed', hashes: null, hashFailure: outcome.reason }
+    case 'cancelled':
+      // Hashes from an earlier session are still valid.
+      if (file.hashStatus === 'hashed') return file
+      return { ...file, hashStatus: 'cancelled', hashes: null, hashFailure: null }
+    case undefined:
+      return file
   }
 }
 
