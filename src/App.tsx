@@ -1,0 +1,36 @@
+import { createBrowserRouter, RouterProvider } from 'react-router'
+
+import { OverviewPage } from '@/components/dashboard/overview-page'
+import { DuplicatesPage } from '@/components/duplicates/duplicates-page'
+import { AppLayout } from '@/components/layout/app-layout'
+import { NotFoundPage } from '@/components/layout/not-found-page'
+import { RouteError } from '@/components/layout/route-error'
+import { ScanPage } from '@/components/scanner/scan-page'
+import { SettingsPage } from '@/components/settings/settings-page'
+import { StagingPage } from '@/components/staging/staging-page'
+import { ROUTES } from '@/lib/routes'
+
+const router = createBrowserRouter([
+  {
+    element: <AppLayout />,
+    errorElement: <RouteError />,
+    children: [
+      {
+        // Catches page errors inside the layout, so navigation stays usable.
+        errorElement: <RouteError />,
+        children: [
+          { path: ROUTES.overview, element: <OverviewPage /> },
+          { path: ROUTES.scan, element: <ScanPage /> },
+          { path: ROUTES.duplicates, element: <DuplicatesPage /> },
+          { path: ROUTES.staging, element: <StagingPage /> },
+          { path: ROUTES.settings, element: <SettingsPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+])
+
+export function App() {
+  return <RouterProvider router={router} />
+}

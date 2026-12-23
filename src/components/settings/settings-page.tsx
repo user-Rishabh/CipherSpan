@@ -1,0 +1,62 @@
+import type { ReactNode } from 'react'
+
+import { PageHeader } from '@/components/layout/page-header'
+import { SourceItem } from '@/components/scanner/source-item'
+import { Card } from '@/components/ui/card'
+import { useFileSources } from '@/hooks/use-file-sources'
+
+const PRIVACY_COMMITMENTS = [
+  {
+    title: 'Processed on your device',
+    description: 'File fingerprints are calculated in your browser, not on a server.',
+  },
+  {
+    title: 'No automatic deletion',
+    description: 'CipherSpan suggests which copy to keep. Only you can approve removing the others.',
+  },
+] as const
+
+function SettingsSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="font-semibold">
+        {title}
+      </h2>
+      <Card className="mt-3">{children}</Card>
+    </section>
+  )
+}
+
+export function SettingsPage() {
+  const sources = useFileSources()
+
+  return (
+    <>
+      <PageHeader
+        title="Settings"
+        description="See your storage connections and how CipherSpan treats your files. There are no options to change in this version."
+      />
+      <div className="mt-8 max-w-3xl space-y-10">
+        <SettingsSection id="connections-heading" title="Connections">
+          <ul className="divide-y">
+            {sources.map((source) => (
+              <li key={source.id}>
+                <SourceItem source={source} className="p-5" />
+              </li>
+            ))}
+          </ul>
+        </SettingsSection>
+        <SettingsSection id="privacy-heading" title="Privacy">
+          <dl className="divide-y">
+            {PRIVACY_COMMITMENTS.map(({ title, description }) => (
+              <div key={title} className="p-5">
+                <dt className="font-medium">{title}</dt>
+                <dd className="mt-1 text-sm text-muted-foreground">{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </SettingsSection>
+      </div>
+    </>
+  )
+}

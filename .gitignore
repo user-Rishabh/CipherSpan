@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.local
+client_secret*.json
+
+# Logs
+logs/
+*.log
+
+# Test output
+coverage/
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.sw?
+
+# Operating systems
+.DS_Store
+Thumbs.db
+Desktop.ini
