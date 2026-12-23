@@ -285,4 +285,26 @@ describe('ScanManager', () => {
     manager.recordHashes(scanId, new Map([['a', { status: 'cancelled' }]]))
     expect(manager.getState().files[0]?.hashes).toEqual(hashes)
   })
+
+  it('adds duplicate totals to the scan and clears them when hashes change', async () => {
+    const manager = new ScanManager(async () => rootOf([fileEvent('a.txt')]))
+    await manager.selectAndScan()
+    const scanId = manager.getState().progress.scanId ?? ''
+    const { files } = manager.getState()
+
+    manager.recordDuplicates('another scan', { groupCount: 9, recoverableBytes: 9 })
+    expect(manager.getState().history[0]?.duplicateGroups).toBeNull()
+    manager.recordDuplicates(scanId, { groupCount: 3, recoverableBytes: 500 })
+    expect(manager.getState().history[0]).toMatchObject({
+      duplicateGroups: 3,
+      recoverableBytes: 500,
+    })
+    expect(manager.getState().files).toBe(files)
+
+    manager.recordHashes(scanId, new Map())
+    expect(manager.getState().history[0]).toMatchObject({
+      duplicateGroups: null,
+      recoverableBytes: null,
+    })
+  })
 })

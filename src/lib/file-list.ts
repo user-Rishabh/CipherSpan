@@ -7,21 +7,30 @@ export interface FileSort {
   direction: 'ascending' | 'descending'
 }
 
-const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+/** Compares names the way people expect: ignoring case, with 2 before 10. */
+export const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 /** Folder part of the path. Empty for files directly in the scanned folder. */
 export function getLocation(file: FileNode): string {
   return file.relativePath.slice(0, -file.name.length - 1)
 }
 
-/** Matches every word against the path, so "tax 2024" finds "2024/tax.pdf". */
-export function filterFiles(files: readonly FileNode[], query: string): readonly FileNode[] {
+/**
+ * Matches every word against the path, so "tax 2024" finds "2024/tax.pdf".
+ * Returns null when the query is empty and everything matches.
+ */
+export function createPathMatcher(query: string): ((file: FileNode) => boolean) | null {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  if (words.length === 0) return files
-  return files.filter((file) => {
+  if (words.length === 0) return null
+  return (file) => {
     const path = file.relativePath.toLowerCase()
     return words.every((word) => path.includes(word))
-  })
+  }
+}
+
+export function filterFiles(files: readonly FileNode[], query: string): readonly FileNode[] {
+  const matches = createPathMatcher(query)
+  return matches ? files.filter(matches) : files
 }
 
 const COMPARATORS: Record<FileSortKey, (a: FileNode, b: FileNode) => number> = {

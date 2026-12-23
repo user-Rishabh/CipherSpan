@@ -1,3 +1,4 @@
+import { DetectionPanel } from '@/components/duplicates/detection-panel'
 import { PageHeader } from '@/components/layout/page-header'
 import { FolderSelector } from '@/components/scanner/folder-selector'
 import { HashingPanel } from '@/components/scanner/hashing-panel'
@@ -47,11 +48,14 @@ export function ScanPage() {
           <>
             <ScanSummary status={outcome} progress={progress} issues={state.issues} />
             {outcome === 'completed' && progress.scanId && state.files.length > 0 && (
-              <HashingPanel
-                scanId={progress.scanId}
-                files={state.files}
-                totalBytes={progress.bytesDiscovered}
-              />
+              <>
+                <HashingPanel
+                  scanId={progress.scanId}
+                  files={state.files}
+                  totalBytes={progress.bytesDiscovered}
+                />
+                <DetectionPanel />
+              </>
             )}
             {/* After a failure, an empty list does not mean the folder is empty. */}
             {(outcome === 'completed' || state.files.length > 0) && (

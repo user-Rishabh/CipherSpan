@@ -20,6 +20,7 @@ export async function createHashers(): Promise<Hashers> {
 /**
  * Hashes the complete contents of a blob, holding one chunk in memory at a time.
  * Rejects rather than returning hashes if any byte could not be read.
+ * The hashers hold state, so never share them between files hashed at the same time.
  */
 export async function hashBlob(
   blob: Blob,

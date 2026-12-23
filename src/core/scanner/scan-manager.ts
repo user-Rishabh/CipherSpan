@@ -6,7 +6,14 @@ import {
   type ScannerState,
   type ScanRoot,
 } from '@/core/scanner/scan-types'
-import type { FileNode, FinishedScanStatus, HashOutcome, ScanIssue } from '@/types'
+import type {
+  DuplicateTotals,
+  FileNode,
+  FinishedScanStatus,
+  HashOutcome,
+  ScanIssue,
+  ScanSummary,
+} from '@/types'
 
 /** How often a running scan publishes its state, however many files it finds. */
 export const PUBLISH_INTERVAL_MS = 200
@@ -104,6 +111,20 @@ export class ScanManager {
     this.#store.set({
       ...state,
       files: state.files.map((file) => applyOutcome(file, outcomes.get(file.id))),
+      // Duplicates found with the earlier hashes may no longer be right.
+      history: updateScan(state.history, scanId, { duplicateGroups: null, recoverableBytes: null }),
+    })
+  }
+
+  /** Adds duplicate totals to the summary of the given scan. */
+  readonly recordDuplicates = (
+    scanId: string,
+    { groupCount, recoverableBytes }: Pick<DuplicateTotals, 'groupCount' | 'recoverableBytes'>,
+  ): void => {
+    const state = this.#store.get()
+    this.#store.set({
+      ...state,
+      history: updateScan(state.history, scanId, { duplicateGroups: groupCount, recoverableBytes }),
     })
   }
 
@@ -207,6 +228,14 @@ export class ScanManager {
       ],
     })
   }
+}
+
+function updateScan(
+  history: readonly ScanSummary[],
+  scanId: string,
+  changes: Partial<ScanSummary>,
+): readonly ScanSummary[] {
+  return history.map((scan) => (scan.id === scanId ? { ...scan, ...changes } : scan))
 }
 
 function applyOutcome(file: FileNode, outcome: HashOutcome | undefined): FileNode {

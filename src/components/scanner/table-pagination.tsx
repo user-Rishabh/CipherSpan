@@ -2,6 +2,8 @@ import { Button } from '@/components/ui/button'
 import { formatCount } from '@/lib/format'
 
 interface TablePaginationProps {
+  /** Names the navigation for screen readers. */
+  label: string
   /** Zero-based. */
   page: number
   pageSize: number
@@ -11,6 +13,7 @@ interface TablePaginationProps {
 }
 
 export function TablePagination({
+  label,
   page,
   pageSize,
   total,
@@ -25,7 +28,7 @@ export function TablePagination({
         {totalLabel}
       </p>
       {pageCount > 1 && (
-        <nav aria-label="File list pages" className="flex items-center gap-3">
+        <nav aria-label={label} className="flex items-center gap-3">
           <span className="tabular-nums">
             Page {formatCount(page + 1)} of {formatCount(pageCount)}
           </span>

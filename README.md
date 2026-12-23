@@ -8,9 +8,9 @@ CipherSpan is a privacy-first web app for finding exact duplicate files across y
 - **Intent-aware:** master-copy suggestions come with reasons you can check.
 - **You decide:** unwanted copies wait in a staging area. Nothing is deleted automatically.
 
-## Status: Phase 3, file hashing
+## Status: Phase 4, exact duplicate detection
 
-You can scan a folder, browse the files found, and calculate MD5 and SHA-256 hashes of their full contents. Everything runs in the browser. The app does not match, recommend or delete files yet.
+You can scan a folder, calculate MD5 and SHA-256 hashes of the full file contents, and find files with exactly the same content. Everything runs in the browser. The app does not recommend, stage or delete files yet.
 
 | Area | State |
 | --- | --- |
@@ -18,7 +18,7 @@ You can scan a folder, browse the files found, and calculate MD5 and SHA-256 has
 | Local folder scanning with progress, cancel and error reporting | Done |
 | Scanned files list with search and sorting | Done |
 | MD5 and SHA-256 hashing in background workers | Done |
-| Duplicate matching | Not started |
+| Exact duplicate detection in local files | Done |
 | Master-copy recommendations | Not started |
 | Google sign-in and Google Drive | Not started |
 | Saved scan history, staging and cleanup | Not started |
@@ -33,7 +33,8 @@ Known limits:
 - Links to other files or folders are not listed by Chromium, so they do not appear as skipped. This was checked with symbolic links on Linux, not with Windows junctions.
 - File types come from the file extension. Creation dates are not available.
 - A file edited after the scan is not hashed until you scan again, because its recorded details are out of date.
-- Results, including hashes, are kept in memory and are lost when the page is closed or reloaded.
+- Hard links are separate names for the same data. Browsers do not reveal them, so they are listed as duplicates although removing one frees no space.
+- Results, including hashes and duplicate groups, are kept in memory and are lost when the page is closed or reloaded.
 
 ## Getting started
 
@@ -71,7 +72,7 @@ src/
 │   ├── layout/     App shell, sidebar, page header, error pages
 │   ├── dashboard/  Overview page
 │   ├── scanner/    Scan page, progress, results and storage source display
-│   ├── duplicates/ Duplicates page
+│   ├── duplicates/ Duplicates page, summary and group list
 │   ├── staging/    Staging page
 │   ├── settings/   Settings page
 │   └── ui/         Shared primitives
@@ -79,6 +80,7 @@ src/
 ├── types/          Domain types shared by every layer
 ├── lib/            Formatting, file list and routing helpers
 ├── core/
+│   ├── deduplication/ Matching, grouping and storage calculations
 │   ├── hashing/    Hashing sessions, worker pool and message protocol
 │   └── scanner/    Scan lifecycle, independent of any storage API
 ├── adapters/
@@ -87,7 +89,7 @@ src/
 └── test/           In-memory file system and workers used by the tests
 ```
 
-Planned folders are `core/deduplication`, `core/intelligence`, `core/staging`, `adapters/google-drive` and `storage`. Git does not track them until they contain code.
+Planned folders are `core/intelligence`, `core/staging`, `adapters/google-drive` and `storage`. Git does not track them until they contain code.
 
 ### How a scan works
 
@@ -106,5 +108,14 @@ Planned folders are `core/deduplication`, `core/intelligence`, `core/staging`, `
 6. When the session ends, the results are added to the scanned files.
 
 The chunk size (4 MB) and the worker limit are set in `hash-utils.ts`. Cancelling terminates the workers, which also frees their memory.
+
+### How duplicates are found
+
+1. `duplicate-matcher.ts` keeps only files that finished hashing and have a valid SHA-256 hash and size. It groups them by exact size, then by SHA-256.
+2. `duplicate-grouper.ts` turns each match of two or more files into a group. MD5 is a cross-check only: if it disagrees, the group is flagged and counts as no recoverable space.
+3. `storage-calculator.ts` works out the potential recovery of a group as (number of files - 1) x file size, because one copy is kept.
+4. `duplicate-detector.ts` runs these steps and holds the result. A result belongs to the exact files it compared, so new hashes or a new scan make it outdated and it is no longer shown.
+
+File names, types, locations and dates are never used to decide whether files match.
 
 Code in `core`, `adapters`, `storage`, `types` and `workers` must not import React or UI code, so that it can run in a Web Worker. ESLint enforces this.

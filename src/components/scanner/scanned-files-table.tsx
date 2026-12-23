@@ -1,4 +1,4 @@
-import { FileSearch, FolderOpen, Search } from 'lucide-react'
+import { FileSearch, FolderOpen } from 'lucide-react'
 import { useDeferredValue, useMemo, useState } from 'react'
 
 import { HashCell } from '@/components/scanner/hash-cell'
@@ -6,6 +6,7 @@ import { SortableHeader } from '@/components/scanner/sortable-header'
 import { TablePagination } from '@/components/scanner/table-pagination'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { SearchInput } from '@/components/ui/search-input'
 import { filterFiles, getLocation, sortFiles, type FileSort, type FileSortKey } from '@/lib/file-list'
 import { formatBytes, formatCount, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -105,23 +106,15 @@ export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
         <h2 id="files-heading" className="font-semibold">
           Scanned files
         </h2>
-        <div className="relative sm:w-72">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setPage(0)
-            }}
-            aria-label="Search by name or location"
-            placeholder="Search by name or location"
-            className="h-9 w-full rounded-md border border-input bg-card pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
-          />
-        </div>
+        <SearchInput
+          value={query}
+          label="Search by name or location"
+          className="sm:w-72"
+          onChange={(value) => {
+            setQuery(value)
+            setPage(0)
+          }}
+        />
       </div>
 
       <Card className="mt-3 overflow-hidden">
@@ -172,6 +165,7 @@ export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
           </div>
         )}
         <TablePagination
+          label="File list pages"
           page={page}
           pageSize={PAGE_SIZE}
           total={matches.length}
