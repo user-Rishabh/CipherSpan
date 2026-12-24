@@ -8,11 +8,11 @@ CipherSpan is a privacy-first web app for finding exact duplicate files across y
 - **Intent-aware:** master-copy suggestions come with reasons you can check.
 - **You decide:** unwanted copies wait in a staging area. Nothing is deleted automatically.
 
-## Status: Phase 9, duplicates within Google Drive
+## Status: Phase 11, Google Drive cleanup
 
 You can scan a folder, find files with exactly the same content, choose which copy to keep, and delete the extra copies you approve. Everything runs in the browser. Nothing is deleted without your explicit confirmation, and every file is checked again just before it is deleted.
 
-You can also find identical files within Google Drive, without scanning a folder on the computer, and plan which copies are redundant. This uses details from Google only. CipherSpan cannot open, change or delete Drive files.
+You can also find identical files within Google Drive, without scanning a folder on the computer, and plan which copies are redundant. Scans use a read-only permission. If you turn on Drive cleanup, CipherSpan can also move the files you approve to the Google Drive trash. It never deletes Drive files permanently.
 
 **Deleted files may not go to the Recycle Bin, and CipherSpan cannot restore them.** Try it on a copy of a folder first.
 
@@ -27,7 +27,7 @@ You can also find identical files within Google Drive, without scanning a folder
 | Google sign-in and Google Drive listing | Done, needs a client ID (see [Google Drive setup](#google-drive-setup)) |
 | Duplicate detection and review within Google Drive | Done |
 | Matching between Google Drive and this computer | Not started |
-| Removing files from Google Drive | Not possible with the read-only permission |
+| Moving approved Drive files to the trash, with verification and a report | Done, needs a second permission |
 | Staging, saved decisions and plan export | Done |
 | Saved scan history | Not started |
 | Deleting approved files, with verification and a report | Done |
@@ -52,6 +52,9 @@ Known limits:
 - Google Docs, Sheets and Slides, shortcuts, and files without a size or without any checksum from Google are listed but cannot be compared. CipherSpan does not download them or ask for more access to get around this.
 - Copies in Google Drive that belong to someone else do not use your storage, but count towards the potential redundant storage. The affected groups say so.
 - Drive plans cannot be exported yet.
+- Files in the Google Drive trash still use storage until the trash is emptied. Google deletes them permanently after 30 days.
+- Only files you own can be moved to the trash. Files in shared drives are always skipped.
+- Drive offers no way to make a change depend on an unchanged file. A file edited in the moment between the last check and the request is still moved to the trash, from where it can be restored.
 - The Google sign-in and the Drive list are kept in memory. They are lost when the page is closed or reloaded, and after about an hour Google asks you to connect again.
 - Two tabs open at once do not see each other's staging changes until they are reloaded.
 
@@ -88,7 +91,9 @@ Without a valid client ID, the Google Drive page shows a configuration error and
 1. In the [Google Cloud Console](https://console.cloud.google.com/), create or select a project.
 2. Under **APIs & Services > Library**, enable the **Google Drive API**.
 3. Open **Google Auth Platform** and enter the app name and contact email. Choose the audience **External**, or **Internal** if only your Google Workspace organization will use it.
-4. Under **Data Access**, add the scope `https://www.googleapis.com/auth/drive.metadata.readonly`. Add no other Drive scope.
+4. Under **Data Access**, add these two scopes, and no other Drive scope:
+   - `https://www.googleapis.com/auth/drive.metadata.readonly`, for scans
+   - `https://www.googleapis.com/auth/drive`, for cleanup. Users are asked for it only when they turn on Drive cleanup.
 5. While the app is in testing, add each Google account that will sign in under **Audience > Test users**.
 6. Under **Clients**, create a client of type **Web application**. Add these **Authorized JavaScript origins**: `http://localhost`, `http://localhost:5173`, and the https address of your deployed site. Leave the redirect URIs empty.
 7. Copy `.env.example` to `.env.local` (`.env` also works, and Git ignores both), enter the client ID, and restart `npm run dev`:
@@ -99,7 +104,7 @@ Without a valid client ID, the Google Drive page shows a configuration error and
 
 The client ID is public. Never add the client secret: CipherSpan does not use one, and every `VITE_` value ends up in the built files. For a deployed site, set the variable before `npm run build`.
 
-Google classes this scope as restricted, so an External app needs Google's verification before it is released to the public.
+Google classes both scopes as restricted, so an External app needs Google's verification before it is released to the public.
 
 ## Stack
 
@@ -117,6 +122,7 @@ src/
 │   ├── staging/    Staging page, group review and plan export
 │   ├── cleanup/    Cleanup preview, confirmation, progress and report
 │   ├── drive/      Google Drive connection, file list, duplicates and staging
+│   ├── drive-cleanup/ Drive cleanup permission, preview, confirmation, progress and report
 │   ├── settings/   Settings page
 │   └── ui/         Shared primitives
 ├── hooks/          The UI's only route to app data
@@ -127,11 +133,12 @@ src/
 │   ├── deduplication/ Matching, grouping and storage calculations
 │   ├── intelligence/ Rules and scoring for recommendations
 │   ├── drive/      Drive scan lifecycle, file index and duplicate detection
+│   ├── drive-cleanup/ Plan, verification, moving to the trash and report
 │   ├── staging/    Plans, validation rules, totals and the manifest
 │   ├── hashing/    Hashing sessions, worker pool and message protocol
 │   └── scanner/    Scan lifecycle, independent of any storage API
 ├── adapters/
-│   ├── google-drive/ Google sign-in, API client, pagination and metadata
+│   ├── google-drive/ Google sign-in, API client, pagination, metadata and the trash request
 │   └── local/      Browser support, folder access, directory traversal, file opening and deletion
 ├── storage/        IndexedDB storage for staging plans and cleanup records
 ├── workers/        Web Worker entry points
@@ -216,8 +223,19 @@ Disconnecting withdraws CipherSpan's access at Google and clears the list. Saved
 
 1. `drive-duplicates.ts` groups the listed files by size, then by checksum. SHA-256 is used where every file of a group has one. A file for which Google gives only an MD5 is matched by MD5.
 2. Every file ends up in one of three classes. **Verified fingerprint match** means the same size and the same checksum of the same algorithm. **Not a duplicate** means it differs from every other file. **Unable to verify** covers everything else: Workspace files, missing sizes or checksums, files that have no algorithm in common, and checksums that contradict each other.
-3. The potential redundant storage of a group is (number of files - 1) x file size. It is reported apart from recovered storage, which is always zero for Google Drive.
-4. The groups go to a staging plan of their own, with the same rules and recommendations as local plans. Drive plans use a separate IndexedDB database, `cipherspan-drive`, which Cleanup never reads. They hold file details, Drive file IDs and links, and the account's email address, but never the sign-in.
+3. The potential redundant storage of a group is (number of files - 1) x file size. It is reported apart from the size of files that were moved to the trash.
+4. The groups go to a staging plan of their own, with the same rules and recommendations as local plans. Drive plans use a separate IndexedDB database, `cipherspan-drive`, which the cleanup of local files never reads. They hold file details, Drive file IDs and links, and the account's email address, but never the sign-in.
+
+### How Google Drive cleanup works
+
+1. Cleanup has a sign-in of its own, with its own token in memory. It is requested when the user turns on Drive cleanup and only for the account that was scanned. Scans keep using the read-only token.
+2. `drive-cleanup-plan.ts` offers candidates of staged groups that the detection of the current visit confirms. A saved plan alone is not enough. The user selects files and confirms the exact list, and an approval lapses when the group is staged again.
+3. `drive-cleanup-manager.ts` works on up to three groups at once, one file at a time in each. The audit record is saved before a file is touched. Only one tab can run a cleanup.
+4. `drive-cleanup-executor.ts` reads the latest details of the master copy and then of the file. Both must exist outside the trash with the recorded size and checksum. The file must belong to the user, must not be in a shared drive, and Google must allow the user to trash it. Otherwise it is skipped.
+5. `drive-trash.ts` sends `files.update` with `trashed: true` for that file ID. It is the only code that changes anything in Drive, and it cannot delete permanently.
+6. A request is never simply repeated. After a rate limit or a lost answer, the state of the file is read first. If the file is not in the trash, all checks run again before another attempt, three at most. If the state cannot be read, the result is reported as unknown.
+
+Turning cleanup off forgets its token. Google can only withdraw all permissions of an app together, so the permission itself ends when Google Drive is disconnected.
 
 Drive files are identified by their Drive file ID, because one Drive folder can hold several files with the same name. When Drive is scanned again, earlier decisions can be reused for groups with the same content and file IDs.
 

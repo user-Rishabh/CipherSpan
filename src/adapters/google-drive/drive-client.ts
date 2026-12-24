@@ -4,7 +4,7 @@ import {
   type DriveRequestOptions,
 } from '@/core/drive/drive-types'
 
-const API_URL = 'https://www.googleapis.com/drive/v3/'
+export const API_URL = 'https://www.googleapis.com/drive/v3/'
 const REQUEST_TIMEOUT_MS = 30_000
 
 export const MAX_RETRIES = 5
@@ -41,7 +41,7 @@ export class DriveClient {
 
   /** Repeats temporary failures with growing delays. Rejects with a `DriveError`. */
   async get(
-    path: 'files' | 'files/root' | 'about',
+    path: 'files' | `files/${string}` | 'about',
     parameters: Record<string, string>,
     { signal, onWait }: DriveRequestOptions = {},
   ): Promise<unknown> {
@@ -63,28 +63,43 @@ export class DriveClient {
     }
   }
 
-  async #send(url: string, signal?: AbortSignal): Promise<{ body: unknown } | Failure> {
-    const token = this.#tokens.getAccessToken()
-    const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-    let response: Response
-    try {
-      response = await this.#fetch(url, {
-        // A header, not a parameter: URLs end up in histories and logs.
-        headers: { Authorization: `Bearer ${token}` },
-        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-        credentials: 'omit',
-        cache: 'no-store',
-        referrerPolicy: 'no-referrer',
-      })
-      if (response.ok) return { body: await response.json() }
-    } catch {
-      signal?.throwIfAborted()
-      return { kind: 'network', isTemporary: true, retryAfterMs: null }
-    }
-
-    if (response.status === 401) this.#tokens.rejectToken(token)
-    return classifyResponse(response)
+  #send(url: string, signal?: AbortSignal): Promise<{ body: unknown } | Failure> {
+    return sendDriveRequest(this.#fetch, this.#tokens, url, {}, signal)
   }
+}
+
+/** Sends one request, once. Callers decide whether repeating it is safe. */
+export async function sendDriveRequest(
+  fetcher: typeof fetch,
+  tokens: DriveTokens,
+  url: string,
+  init: Pick<RequestInit, 'method' | 'body'>,
+  signal?: AbortSignal,
+): Promise<{ body: unknown } | Failure> {
+  const token = tokens.getAccessToken()
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  let response: Response
+  try {
+    response = await fetcher(url, {
+      ...init,
+      headers: {
+        // A header, not a parameter: URLs end up in histories and logs.
+        Authorization: `Bearer ${token}`,
+        ...(init.body && { 'Content-Type': 'application/json' }),
+      },
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      credentials: 'omit',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+    })
+    if (response.ok) return { body: await response.json() }
+  } catch {
+    signal?.throwIfAborted()
+    return { kind: 'network', isTemporary: true, retryAfterMs: null }
+  }
+
+  if (response.status === 401) tokens.rejectToken(token)
+  return classifyResponse(response)
 }
 
 async function classifyResponse(response: Response): Promise<Failure> {
@@ -92,6 +107,7 @@ async function classifyResponse(response: Response): Promise<Failure> {
   const retryAfterMs = getRetryAfter(response.headers.get('Retry-After'))
   if (status === 401) return { kind: 'sign-in-expired', isTemporary: false, retryAfterMs }
   if (status === 429) return { kind: 'rate-limited', isTemporary: true, retryAfterMs }
+  if (status === 404) return { kind: 'not-found', isTemporary: false, retryAfterMs }
   if (status >= 500) return { kind: 'server', isTemporary: true, retryAfterMs }
   if (status !== 403) return { kind: 'unexpected', isTemporary: false, retryAfterMs }
 

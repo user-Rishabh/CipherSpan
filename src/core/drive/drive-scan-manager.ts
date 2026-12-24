@@ -121,7 +121,7 @@ export class DriveScanManager {
     } catch (error) {
       const kind = getKind(error)
       // These would fail every later request as well.
-      if (kind !== 'unexpected' && kind !== 'server') throw error
+      if (kind !== 'unexpected' && kind !== 'server' && kind !== 'not-found') throw error
       scan.failedRequests += 1
     }
   }

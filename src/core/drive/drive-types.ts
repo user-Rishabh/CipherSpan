@@ -32,6 +32,7 @@ export type DriveEntry =
 export type DriveErrorKind =
   | 'sign-in-expired'
   | 'access-denied'
+  | 'not-found'
   | 'api-disabled'
   | 'rate-limited'
   | 'network'

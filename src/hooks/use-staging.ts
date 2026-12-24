@@ -10,10 +10,10 @@ export const database = new Database()
 export const staging = new StagingManager(new IndexedDbStagingStore(database))
 void staging.load()
 
-/** Plans for Google Drive. The cleanup never reads them, so they cannot lead to a deletion. */
-export const driveStaging = new StagingManager(
-  new IndexedDbStagingStore(new Database(() => indexedDB, DRIVE_DATABASE_NAME)),
-)
+export const driveDatabase = new Database(() => indexedDB, DRIVE_DATABASE_NAME)
+
+/** Plans for Google Drive. The cleanup of local files never reads them. */
+export const driveStaging = new StagingManager(new IndexedDbStagingStore(driveDatabase))
 void driveStaging.load()
 
 interface StagingContextValue {

@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { GoogleAuth, type GoogleAuthOptions } from '@/adapters/google-drive/google-auth'
-import { DRIVE_SCOPE, readGoogleConfig } from '@/adapters/google-drive/google-config'
+import {
+  DRIVE_CLEANUP_SCOPE,
+  DRIVE_SCOPE,
+  readGoogleConfig,
+} from '@/adapters/google-drive/google-config'
 import type { TokenClientConfig } from '@/adapters/google-drive/google-identity'
 import { createFakeIdentity, TOKEN, tokenResponse } from '@/test/fake-google'
 
@@ -122,6 +126,53 @@ describe('disconnecting', () => {
     await auth.disconnect()
     expect(auth.getState()).toMatchObject({ status: 'disconnected', wasRevoked: false })
     expect(auth.hasValidToken()).toBe(false)
+  })
+})
+
+describe('cleanup permission', () => {
+  const CLEANUP = {
+    scope: DRIVE_CLEANUP_SCOPE,
+    getRequiredAccount: () => 'a@example.com',
+  }
+  const granted = (config: TokenClientConfig) =>
+    config.callback(tokenResponse({ scope: DRIVE_CLEANUP_SCOPE }))
+
+  it('asks for the wider permission only in its own sign-in', async () => {
+    const reading = setup()
+    const cleaning = setup(granted, CLEANUP)
+    await reading.auth.connect()
+    expect(cleaning.identity.configs).toEqual([])
+    expect(await cleaning.auth.connect()).toBe(true)
+    expect(cleaning.identity.configs[0]).toMatchObject({
+      scope: 'https://www.googleapis.com/auth/drive',
+      include_granted_scopes: false,
+      login_hint: 'a@example.com',
+    })
+    expect(reading.identity.configs.map(({ scope }) => scope)).toEqual([DRIVE_SCOPE])
+  })
+
+  it('does not take the read-only permission for the wider one, or the reverse', async () => {
+    const cleaning = setup((config) => config.callback(tokenResponse()), CLEANUP)
+    expect(await cleaning.auth.connect()).toBe(false)
+    expect(cleaning.auth.getState()).toMatchObject({ problem: 'permission-missing' })
+    const reading = setup(granted)
+    expect(await reading.auth.connect()).toBe(false)
+  })
+
+  it.each(['b@example.com', null])('refuses the account %s', async (account) => {
+    const { auth } = setup(granted, { ...CLEANUP, loadAccount: async () => account })
+    expect(await auth.connect()).toBe(false)
+    expect(auth.getState()).toMatchObject({ problem: 'wrong-account' })
+    expect(auth.hasValidToken()).toBe(false)
+  })
+
+  it('turns off without withdrawing the other permission', async () => {
+    const { auth, identity } = setup(granted, CLEANUP)
+    await auth.connect()
+    auth.release()
+    expect(auth.hasValidToken()).toBe(false)
+    expect(auth.getState().status).toBe('disconnected')
+    expect(identity.revoke).not.toHaveBeenCalled()
   })
 })
 

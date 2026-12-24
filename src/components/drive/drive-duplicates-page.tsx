@@ -12,13 +12,24 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { MY_DRIVE } from '@/core/drive/drive-index'
+import { useTrashedIds } from '@/hooks/use-drive-cleanup'
 import { useDriveDuplicates } from '@/hooks/use-drive-duplicates'
 import { formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
+import type { DuplicateGroup } from '@/types'
+
+function getTrashedBytes(groups: readonly DuplicateGroup[], ids: ReadonlySet<string>): number {
+  return groups.reduce(
+    (total, { files, sizeBytes }) =>
+      total + files.filter(({ id }) => ids.has(id)).length * sizeBytes,
+    0,
+  )
+}
 
 export function DriveDuplicatesPage() {
   const { scan, detection, detect } = useDriveDuplicates()
   const { progress, files } = scan
+  const trashedIds = useTrashedIds()
 
   function getContent(): ReactNode {
     if (detection.status === 'completed') {
@@ -28,6 +39,7 @@ export function DriveDuplicatesPage() {
           <DriveDuplicateSummary
             totals={totals}
             isScanComplete={progress.status === 'completed'}
+            trashedBytes={getTrashedBytes(groups, trashedIds)}
           />
           <DuplicateGroups
             groups={groups}

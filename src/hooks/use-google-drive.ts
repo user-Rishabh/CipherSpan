@@ -2,8 +2,9 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import { DriveClient } from '@/adapters/google-drive/drive-client'
 import { createDriveSource, loadAccountEmail } from '@/adapters/google-drive/drive-source'
+import { createDriveTrash } from '@/adapters/google-drive/drive-trash'
 import { GoogleAuth } from '@/adapters/google-drive/google-auth'
-import { googleConfig } from '@/adapters/google-drive/google-config'
+import { DRIVE_CLEANUP_SCOPE, googleConfig } from '@/adapters/google-drive/google-config'
 import { loadGoogleIdentity } from '@/adapters/google-drive/google-identity'
 import { DriveScanManager } from '@/core/drive/drive-scan-manager'
 
@@ -23,12 +24,29 @@ export function getScannedAccount(): string | null {
   return lastAccount
 }
 
+/**
+ * A second sign-in with its own token, for the cleanup only. Scans keep using the
+ * read-only one, so they can never use or request the wider permission.
+ */
+export const cleanupAuth: GoogleAuth = new GoogleAuth({
+  clientId: googleConfig.status === 'ready' ? googleConfig.clientId : '',
+  scope: DRIVE_CLEANUP_SCOPE,
+  loadIdentity: loadGoogleIdentity,
+  loadAccount: () => loadAccountEmail(cleanupClient),
+  getRequiredAccount: getScannedAccount,
+})
+const cleanupClient = new DriveClient(cleanupAuth)
+export const driveTrash = createDriveTrash(cleanupClient, cleanupAuth)
+
 async function connect(): Promise<boolean> {
   const isConnected = await auth.connect()
   const state = auth.getState()
   if (isConnected && state.status === 'connected') {
     // Never show one account's files under the name of another.
-    if (state.account === null || state.account !== lastAccount) driveScanner.clear()
+    if (state.account === null || state.account !== lastAccount) {
+      driveScanner.clear()
+      cleanupAuth.release()
+    }
     lastAccount = state.account
   }
   return isConnected
@@ -40,6 +58,9 @@ const actions = {
   disconnect: () => {
     driveScanner.clear()
     lastAccount = null
+    // Google withdraws all permissions of the app together, so one valid token is enough.
+    if (!auth.hasValidToken() && cleanupAuth.hasValidToken()) void cleanupAuth.disconnect()
+    else cleanupAuth.release()
     void auth.disconnect()
   },
   /** Signs in first if the token has run out, using the same click. */

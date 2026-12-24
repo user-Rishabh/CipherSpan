@@ -109,7 +109,7 @@ describe('DriveClient', () => {
     ],
     [() => new Response('not json', { status: 403 }), 'access-denied'],
     [() => apiError(400, 'badRequest'), 'unexpected'],
-    [() => apiError(404, 'notFound'), 'unexpected'],
+    [() => apiError(404, 'notFound'), 'not-found'],
   ])('reports a permanent error once (%#)', async (respond, kind) => {
     const { drive, client } = setup()
     drive.intercept(respond)

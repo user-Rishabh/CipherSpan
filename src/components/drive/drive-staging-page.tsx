@@ -28,7 +28,7 @@ export function DriveStagingPage() {
     <StagingContext value={CONTEXT}>
       <PageHeader
         title="Google Drive Staging"
-        description="Choose which file to keep in each group, and mark the others as proposed for removal. CipherSpan can't delete, move or change files in Google Drive."
+        description="Choose which file to keep in each group, and mark the others as proposed for removal. Nothing in Google Drive is changed on this page."
       />
       <DriveNav />
       <div className="mt-8 space-y-8">

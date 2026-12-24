@@ -1,5 +1,6 @@
 import { isMd5 } from '@/core/deduplication/fingerprint'
 import { isSha256 } from '@/core/deduplication/duplicate-matcher'
+import type { DriveFileSnapshot } from '@/core/drive-cleanup/drive-cleanup-types'
 import type { DriveEntry } from '@/core/drive/drive-types'
 import type { DriveChecksums, DriveSupport } from '@/types'
 
@@ -59,6 +60,28 @@ export function readDriveEntry(value: unknown): DriveEntry {
       ownedByMe: typeof raw.ownedByMe === 'boolean' ? raw.ownedByMe : null,
       support: getSupport(mimeType, sizeBytes, checksums),
     },
+  }
+}
+
+/** Requests what the checks before a cleanup need. */
+export const SNAPSHOT_FIELDS =
+  'id,mimeType,size,md5Checksum,sha256Checksum,trashed,ownedByMe,driveId,capabilities(canTrash)'
+
+/** Reads the latest state of one file. Null if the answer is about something else. */
+export function readDriveSnapshot(value: unknown, fileId: string): DriveFileSnapshot | null {
+  const raw = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+  if (raw.id !== fileId || typeof raw.trashed !== 'boolean') return null
+  const { canTrash } = (raw.capabilities ?? {}) as { canTrash?: unknown }
+  const mimeType = readText(raw.mimeType)
+  return {
+    isTrashed: raw.trashed,
+    // Google's own types have no content that could be verified.
+    isBinary: mimeType !== null && !mimeType.startsWith(GOOGLE_TYPE_PREFIX),
+    sizeBytes: readSize(raw.size),
+    checksums: readChecksums(raw),
+    isOwned: raw.ownedByMe === true,
+    isInSharedDrive: readText(raw.driveId) !== null,
+    canTrash: canTrash === true,
   }
 }
 

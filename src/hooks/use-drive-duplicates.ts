@@ -4,7 +4,7 @@ import { DriveDuplicateDetector } from '@/core/drive/drive-duplicate-detector'
 import { driveScanner, getScannedAccount } from '@/hooks/use-google-drive'
 import { driveStaging } from '@/hooks/use-staging'
 
-const detector = new DriveDuplicateDetector((result) => {
+export const driveDetector = new DriveDuplicateDetector((result) => {
   void driveStaging.syncDetection(result, getScannedAccount() ?? 'Google Drive')
 })
 
@@ -14,13 +14,13 @@ driveScanner.subscribe(() => {
   const { files } = driveScanner.getState()
   if (files === comparedFiles) return
   comparedFiles = files
-  detector.clear()
+  driveDetector.clear()
 })
 
 function detect(): void {
   const { progress, files } = driveScanner.getState()
   if (progress.scanId && progress.status !== 'scanning') {
-    void detector.detect(progress.scanId, files)
+    void driveDetector.detect(progress.scanId, files)
   }
 }
 
@@ -28,7 +28,7 @@ export function useDriveDuplicates() {
   const scan = useSyncExternalStore(driveScanner.subscribe, driveScanner.getState)
   return {
     scan,
-    detection: useSyncExternalStore(detector.subscribe, detector.getState),
+    detection: useSyncExternalStore(driveDetector.subscribe, driveDetector.getState),
     detect,
   }
 }

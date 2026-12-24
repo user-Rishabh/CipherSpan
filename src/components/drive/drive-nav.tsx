@@ -7,6 +7,7 @@ const ITEMS = [
   { to: ROUTES.drive, label: 'Files' },
   { to: ROUTES.driveDuplicates, label: 'Duplicates' },
   { to: ROUTES.driveStaging, label: 'Staging' },
+  { to: ROUTES.driveCleanup, label: 'Cleanup' },
 ]
 
 /** Switches between the Google Drive pages, which are separate from the ones for local files. */

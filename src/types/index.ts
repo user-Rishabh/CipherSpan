@@ -1,5 +1,6 @@
 export type * from './cleanup'
 export type * from './common'
+export type * from './drive-cleanup'
 export type * from './duplicate-group'
 export type * from './file-node'
 export type * from './file-source'

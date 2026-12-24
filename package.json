@@ -1,7 +1,7 @@
 {
   "name": "cipherspan",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.11.0",
   "description": "Privacy-first duplicate file finder for local storage and Google Drive.",
   "type": "module",
   "engines": {

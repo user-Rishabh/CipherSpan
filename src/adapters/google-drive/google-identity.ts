@@ -12,6 +12,8 @@ export interface TokenClientConfig {
   client_id: string
   scope: string
   include_granted_scopes: boolean
+  /** Account to preselect. */
+  login_hint?: string
   callback: (response: TokenResponse) => void
   /** Problems outside OAuth, such as a blocked or closed window. */
   error_callback: (error: { type?: string }) => void

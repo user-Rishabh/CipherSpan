@@ -1,4 +1,10 @@
 /**
+ * Manages all files of a Drive. Google offers nothing narrower for moving existing
+ * files to the trash. Requested only when the user turns on Drive cleanup.
+ */
+export const DRIVE_CLEANUP_SCOPE = 'https://www.googleapis.com/auth/drive'
+
+/**
  * The narrowest scope that can list a whole Drive with checksums. It gives no
  * access to file contents and allows no changes.
  */

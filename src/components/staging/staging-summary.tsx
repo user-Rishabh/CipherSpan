@@ -63,8 +63,6 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
           />
           <p className="mt-3 text-sm text-muted-foreground">
             This is only a plan. Staging a group doesn't delete files or approve their deletion.
-            {isDrive &&
-              ' CipherSpan cannot change or delete files in Google Drive, so no storage has been recovered.'}
           </p>
         </div>
         {deletedCount > 0 && (
@@ -89,9 +87,9 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
             Stage {formatCount(readyCount)} Ready {readyCount === 1 ? 'Group' : 'Groups'}
           </Button>
         )}
-        {totals.stagedGroups > 0 && !isDrive && (
+        {totals.stagedGroups > 0 && (
           <Button asChild variant="outline">
-            <Link to={ROUTES.cleanup}>Go to Cleanup</Link>
+            <Link to={isDrive ? ROUTES.driveCleanup : ROUTES.cleanup}>Go to Cleanup</Link>
           </Button>
         )}
         <ConfirmButton

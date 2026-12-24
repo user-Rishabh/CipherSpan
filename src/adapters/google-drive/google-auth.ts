@@ -13,6 +13,8 @@ export type SignInProblem =
   | 'popup-closed'
   | 'denied'
   | 'permission-missing'
+  /** Signed in with an account other than the expected one. */
+  | 'wrong-account'
   | 'failed'
 
 /** What the interface may know. The access token is deliberately not part of it. */
@@ -24,6 +26,10 @@ export type GoogleAuthState =
 
 export interface GoogleAuthOptions {
   clientId: string
+  /** The only permission this sign-in asks for. Read-only metadata by default. */
+  scope?: string
+  /** The one account that is accepted, if it matters. Null when it is unknown. */
+  getRequiredAccount?: () => string | null
   loadIdentity: () => Promise<GoogleOAuth>
   /** Looks up the email address of the signed-in account. */
   loadAccount: () => Promise<string | null>
@@ -45,6 +51,7 @@ class SignInError extends Error {
  */
 export class GoogleAuth {
   readonly #options: GoogleAuthOptions
+  readonly #scope: string
   readonly #state = new ObservableState<GoogleAuthState>({
     status: 'disconnected',
     problem: null,
@@ -57,6 +64,7 @@ export class GoogleAuth {
 
   constructor(options: GoogleAuthOptions) {
     this.#options = options
+    this.#scope = options.scope ?? DRIVE_SCOPE
   }
 
   readonly getState = this.#state.get
@@ -79,6 +87,10 @@ export class GoogleAuth {
       if (!isCurrent()) return false
       // Google can reject even a new token, for example after a policy change.
       if (!this.#token) throw new SignInError('failed')
+      const { getRequiredAccount } = this.#options
+      if (getRequiredAccount && (account === null || account !== getRequiredAccount())) {
+        throw new SignInError('wrong-account')
+      }
       this.#state.set({ status: 'connected', account, connectedAt: new Date().toISOString() })
       return true
     } catch (error) {
@@ -93,6 +105,16 @@ export class GoogleAuth {
   /** Gives up waiting for the sign-in window. */
   readonly cancelConnect = (): void => {
     if (this.#state.get().status !== 'connecting') return
+    this.#attempt += 1
+    this.#forgetToken()
+    this.#state.set({ status: 'disconnected', problem: null, wasRevoked: null })
+  }
+
+  /**
+   * Forgets the token without withdrawing the permission. Google can only withdraw
+   * all permissions of the app together, which would end every other sign-in too.
+   */
+  readonly release = (): void => {
     this.#attempt += 1
     this.#forgetToken()
     this.#state.set({ status: 'disconnected', problem: null, wasRevoked: null })
@@ -133,13 +155,15 @@ export class GoogleAuth {
     const oauth = await this.#options.loadIdentity().catch(() => {
       throw new SignInError('library-unavailable')
     })
+    const loginHint = this.#options.getRequiredAccount?.()
     return new Promise((resolve, reject) => {
       oauth
         .initTokenClient({
           client_id: this.#options.clientId,
-          scope: DRIVE_SCOPE,
+          scope: this.#scope,
           // Keeps the token from carrying permissions given on other occasions.
           include_granted_scopes: false,
+          ...(loginHint && { login_hint: loginHint }),
           callback: resolve,
           error_callback: ({ type }) =>
             reject(
@@ -161,7 +185,7 @@ export class GoogleAuth {
     const lifetimeMs = Number(expires_in) * 1000
     if (!access_token || !Number.isFinite(lifetimeMs)) throw new SignInError('failed')
     // Users can sign in but leave the permission itself unticked.
-    if (!scope?.split(' ').includes(DRIVE_SCOPE)) throw new SignInError('permission-missing')
+    if (!scope?.split(' ').includes(this.#scope)) throw new SignInError('permission-missing')
 
     const usableMs = Math.max(0, lifetimeMs - EXPIRY_MARGIN_MS)
     this.#token = { value: access_token, expiresAt: Date.now() + usableMs }

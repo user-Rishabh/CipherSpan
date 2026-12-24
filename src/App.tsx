@@ -2,6 +2,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 
 import { CleanupPage } from '@/components/cleanup/cleanup-page'
 import { OverviewPage } from '@/components/dashboard/overview-page'
+import { DriveCleanupPage } from '@/components/drive-cleanup/drive-cleanup-page'
 import { DriveDuplicatesPage } from '@/components/drive/drive-duplicates-page'
 import { DrivePage } from '@/components/drive/drive-page'
 import { DriveStagingPage } from '@/components/drive/drive-staging-page'
@@ -28,6 +29,7 @@ const router = createBrowserRouter([
           { path: ROUTES.drive, element: <DrivePage /> },
           { path: ROUTES.driveDuplicates, element: <DriveDuplicatesPage /> },
           { path: ROUTES.driveStaging, element: <DriveStagingPage /> },
+          { path: ROUTES.driveCleanup, element: <DriveCleanupPage /> },
           { path: ROUTES.duplicates, element: <DuplicatesPage /> },
           { path: ROUTES.staging, element: <StagingPage /> },
           { path: ROUTES.cleanup, element: <CleanupPage /> },

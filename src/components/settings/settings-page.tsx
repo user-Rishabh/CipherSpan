@@ -16,9 +16,9 @@ const PRIVACY_COMMITMENTS = [
       'Staging plans and cleanup records, including file names and locations, are saved only in this browser. You can delete them on the Staging and Cleanup pages.',
   },
   {
-    title: 'Google Drive is read-only',
+    title: 'Google Drive scans are read-only',
     description:
-      'CipherSpan can see file details in Google Drive, such as names, sizes and checksums. It cannot open, change or delete the files. The sign-in is kept in memory and ends when you close the page.',
+      'CipherSpan can see file details in Google Drive, such as names, sizes and checksums. It cannot open, change or delete the files. Only if you turn on Drive cleanup does it ask Google for permission to manage your files, and it uses that only to move files you approved to the trash. The sign-in is kept in memory and ends when you close the page.',
   },
   {
     title: 'No automatic deletion',

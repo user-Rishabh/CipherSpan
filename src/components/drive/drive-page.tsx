@@ -18,7 +18,7 @@ export function DrivePage() {
     <>
       <PageHeader
         title="Google Drive"
-        description="List your Drive files and see which ones can be compared exactly. CipherSpan reads file details only. It can't open, change or delete anything in your Drive."
+        description="List your Drive files and see which ones can be compared exactly. A scan reads file details only. It can't open, change or delete anything in your Drive."
       />
       <DriveNav />
       <div className="mt-8 space-y-8">

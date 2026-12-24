@@ -14,6 +14,8 @@ export const SIGN_IN_MESSAGES: Record<SignInProblem, string> = {
   denied: "Access wasn't given, so Google Drive stays disconnected.",
   'permission-missing':
     'You signed in, but left out the permission to see file details. Connect again and tick that permission.',
+  'wrong-account':
+    'You chose another Google account, or the account could not be confirmed. Use the account whose files were scanned.',
   failed: "Google couldn't complete the sign-in. Try again.",
 }
 
@@ -21,6 +23,7 @@ export const DRIVE_ERROR_MESSAGES: Record<DriveErrorKind, string> = {
   'sign-in-expired': 'Your Google sign-in expired or was withdrawn. Connect again, then start a new scan.',
   'access-denied':
     'Google refused access to the file list. Your organization may not allow this app, or the permission was withdrawn.',
+  'not-found': "Google couldn't find what CipherSpan asked for. Try again.",
   'api-disabled': "The Google Drive API isn't turned on for this app's Google Cloud project.",
   'rate-limited': 'Google is limiting requests at the moment. Wait a few minutes and scan again.',
   network: "Google Drive couldn't be reached. Check your connection and scan again.",

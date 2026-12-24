@@ -12,9 +12,15 @@ interface DriveDuplicateSummaryProps {
   totals: DriveDuplicateTotals
   /** False when the scan was cancelled or stopped early. */
   isScanComplete: boolean
+  /** Size of the compared files that a cleanup has moved to the trash since. */
+  trashedBytes: number
 }
 
-export function DriveDuplicateSummary({ totals, isScanComplete }: DriveDuplicateSummaryProps) {
+export function DriveDuplicateSummary({
+  totals,
+  isScanComplete,
+  trashedBytes,
+}: DriveDuplicateSummaryProps) {
   return (
     <Card className="p-5">
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
@@ -50,13 +56,14 @@ export function DriveDuplicateSummary({ totals, isScanComplete }: DriveDuplicate
         <StatList
           stats={[
             { label: 'Potential redundant storage', value: formatBytes(totals.redundantBytes) },
-            { label: 'Storage recovered', value: formatBytes(0) },
+            { label: 'Moved to Trash', value: formatBytes(trashedBytes) },
           ]}
         />
       </div>
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
         Potential redundant storage is what the extra copies use if one file in each group is kept.
-        Nothing has been recovered, because CipherSpan can't delete files in Google Drive.
+        Finding duplicates doesn't move or delete anything. Files in the trash use storage until it
+        is emptied.
       </p>
     </Card>
   )
