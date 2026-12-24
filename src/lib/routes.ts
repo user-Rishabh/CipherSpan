@@ -3,5 +3,6 @@ export const ROUTES = {
   scan: '/scan',
   duplicates: '/duplicates',
   staging: '/staging',
+  cleanup: '/cleanup',
   settings: '/settings',
 } as const

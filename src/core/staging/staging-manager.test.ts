@@ -9,6 +9,7 @@ import { findReusableDecisions, OPEN_DECISION } from '@/core/staging/staging-ses
 import type { StagingStore } from '@/core/staging/staging-types'
 import { getStagingStatus, validateForStaging } from '@/core/staging/staging-validator'
 import { filterStagingGroups, sortStagingGroups } from '@/lib/staging-list'
+import { Database } from '@/storage/database'
 import { IndexedDbStagingStore } from '@/storage/indexed-db-staging-store'
 import { detection, DETECTED_AT, TWO_GROUPS } from '@/test/staging-fixtures'
 import type { StagingGroup, StagingSession } from '@/types'
@@ -21,7 +22,7 @@ beforeEach(() => {
   factory = new IDBFactory()
 })
 
-const openManager = () => new StagingManager(new IndexedDbStagingStore(() => factory))
+const openManager = () => new StagingManager(new IndexedDbStagingStore(new Database(() => factory)))
 
 async function setup(contents: Record<string, string> = TWO_GROUPS, scanId = 's1') {
   const manager = openManager()
@@ -244,7 +245,7 @@ describe('recommendations', () => {
         },
       },
     } as unknown as StagingSession
-    await new IndexedDbStagingStore(() => factory).saveSession(saved)
+    await new IndexedDbStagingStore(new Database(() => factory)).saveSession(saved)
 
     const reopened = openManager()
     await reopened.load()
@@ -339,7 +340,7 @@ describe('persistence', () => {
     manager.deleteSession('s1')
     expect(manager.getState().session).toBeNull()
     await flush()
-    expect(await new IndexedDbStagingStore(() => factory).load()).toEqual([])
+    expect(await new IndexedDbStagingStore(new Database(() => factory)).load()).toEqual([])
 
     await manager.syncDetection(detection(TWO_GROUPS), 'Photos')
     expect(manager.getState().session?.decisions).toEqual({})
@@ -347,7 +348,7 @@ describe('persistence', () => {
 
   it('ignores saved plans of an unknown version', async () => {
     const { session } = await setup()
-    const store = new IndexedDbStagingStore(() => factory)
+    const store = new IndexedDbStagingStore(new Database(() => factory))
     await store.saveSession({ ...session(), scanId: 'new', schemaVersion: 2 as 1 })
     expect((await store.load()).map(({ scanId }) => scanId)).toEqual(['s1'])
   })
@@ -413,7 +414,7 @@ describe('later scans', () => {
     await manager.syncDetection(detection(TWO_GROUPS, 's2'), 'Photos')
     expect(manager.getState().otherSessions).toEqual([])
     await flush()
-    expect(await new IndexedDbStagingStore(() => factory).load()).toHaveLength(1)
+    expect(await new IndexedDbStagingStore(new Database(() => factory)).load()).toHaveLength(1)
   })
 
   it('reuses matching decisions on request, but not the approval', async () => {

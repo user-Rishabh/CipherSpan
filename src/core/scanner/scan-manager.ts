@@ -1,3 +1,4 @@
+import type { CleanupAccess } from '@/core/cleanup/cleanup-types'
 import { ObservableState } from '@/core/observable-state'
 import {
   ScanError,
@@ -103,6 +104,9 @@ export class ScanManager {
 
   /** Confirms access to the current folder, asking the user again if needed. */
   readonly ensureAccess = async (): Promise<boolean> => (await this.#root?.ensureAccess()) ?? false
+
+  /** Cleanup operations for the folder of the current scan. */
+  readonly getCleanupAccess = (): CleanupAccess | null => this.#root?.cleanup ?? null
 
   /** Adds hashing results to the files of the given scan. Ignored if a newer scan replaced it. */
   readonly recordHashes = (scanId: string, outcomes: ReadonlyMap<string, HashOutcome>): void => {

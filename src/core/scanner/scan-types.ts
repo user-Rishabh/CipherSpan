@@ -1,3 +1,4 @@
+import type { CleanupAccess } from '@/core/cleanup/cleanup-types'
 import type {
   FileNode,
   IsoDateString,
@@ -30,6 +31,8 @@ export interface ScanRoot {
    * entries are yielded as issues. Throws only when the whole scan cannot go on.
    */
   scan: (options: ScanOptions) => AsyncIterable<ScanEvent>
+  /** Operations for deleting approved files. Absent when the source has none. */
+  cleanup?: CleanupAccess
 }
 
 /** Asks the user for a folder. Resolves to null when they dismiss the request. */

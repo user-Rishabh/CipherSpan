@@ -7,7 +7,7 @@ import { useIsHashing } from '@/hooks/use-hashing'
 import { scanner, useScannerState } from '@/hooks/use-local-scanner'
 import { staging } from '@/hooks/use-staging'
 
-const detector = new DuplicateDetector((result) => {
+export const detector = new DuplicateDetector((result) => {
   scanner.recordDuplicates(result.scanId, result.totals)
   void staging.syncDetection(result, scanner.getState().root?.name ?? '')
 })

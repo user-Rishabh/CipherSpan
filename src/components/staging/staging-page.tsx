@@ -30,7 +30,7 @@ export function StagingPage() {
     <>
       <PageHeader
         title="Staging"
-        description="Choose which copy to keep in each group, and plan what could be removed. CipherSpan doesn't delete, move or change any files."
+        description="Choose which copy to keep in each group, and plan what could be removed. Nothing is deleted on this page."
       />
       <div className="mt-8 space-y-8">
         {!isPersistent && (

@@ -8,9 +8,11 @@ CipherSpan is a privacy-first web app for finding exact duplicate files across y
 - **Intent-aware:** master-copy suggestions come with reasons you can check.
 - **You decide:** unwanted copies wait in a staging area. Nothing is deleted automatically.
 
-## Status: Phase 6, master-copy recommendations
+## Status: Phase 7, safe cleanup
 
-You can scan a folder, find files with exactly the same content, see which copy CipherSpan recommends keeping and why, make your own choice, and export the result as a cleanup plan. Everything runs in the browser. CipherSpan does not delete, move or change any files.
+You can scan a folder, find files with exactly the same content, choose which copy to keep, and delete the extra copies you approve. Everything runs in the browser. Nothing is deleted without your explicit confirmation, and every file is checked again just before it is deleted.
+
+**Deleted files may not go to the Recycle Bin, and CipherSpan cannot restore them.** Try it on a copy of a folder first.
 
 | Area | State |
 | --- | --- |
@@ -23,7 +25,7 @@ You can scan a folder, find files with exactly the same content, see which copy 
 | Google sign-in and Google Drive | Not started |
 | Staging, saved decisions and plan export | Done |
 | Saved scan history | Not started |
-| Carrying out a cleanup | Not started |
+| Deleting approved files, with verification and a report | Done |
 
 ## Browser support
 
@@ -35,8 +37,11 @@ Known limits:
 - Links to other files or folders are not listed by Chromium, so they do not appear as skipped. This was checked with symbolic links on Linux, not with Windows junctions.
 - File types come from the file extension. Creation dates are not available.
 - A file edited after the scan is not hashed until you scan again, because its recorded details are out of date.
+- Deleting needs a browser that can both rename and delete opened files. CipherSpan checks this and refuses to run otherwise.
+- Cleanup works only in the same visit as the scan, because file access ends when the page is closed or reloaded.
+- If the browser or computer stops during a deletion, one file can be left with a name that starts with `cipherspan-`. The Cleanup page then shows which file it was.
 - Hard links are separate names for the same data. Browsers do not reveal them, so they are listed as duplicates although removing one frees no space.
-- Scan results, hashes and the Duplicates page are kept in memory and are lost when the page is closed or reloaded. Staging plans are saved in the browser's IndexedDB, which clearing site data also deletes.
+- Scan results, hashes and the Duplicates page are kept in memory and are lost when the page is closed or reloaded. Staging plans and cleanup records are saved in the browser's IndexedDB, which clearing site data also deletes.
 - Recommendations recognise English names only, such as "Copy of" and "Downloads". They judge names, folders and dates, and cannot tell which file is the original.
 - Two tabs open at once do not see each other's staging changes until they are reloaded.
 
@@ -78,22 +83,24 @@ src/
 │   ├── scanner/    Scan page, progress, results and storage source display
 │   ├── duplicates/ Duplicates page, summary and group list
 │   ├── staging/    Staging page, group review and plan export
+│   ├── cleanup/    Cleanup preview, confirmation, progress and report
 │   ├── settings/   Settings page
 │   └── ui/         Shared primitives
 ├── hooks/          The UI's only route to app data
 ├── types/          Domain types shared by every layer
 ├── lib/            Formatting, file list and routing helpers
 ├── core/
+│   ├── cleanup/    Cleanup plan, verification, deletion and report
 │   ├── deduplication/ Matching, grouping and storage calculations
 │   ├── intelligence/ Rules and scoring for recommendations
 │   ├── staging/    Plans, validation rules, totals and the manifest
 │   ├── hashing/    Hashing sessions, worker pool and message protocol
 │   └── scanner/    Scan lifecycle, independent of any storage API
 ├── adapters/
-│   └── local/      Browser support, folder access, directory traversal and file opening
-├── storage/        IndexedDB storage for staging plans
+│   └── local/      Browser support, folder access, directory traversal, file opening and deletion
+├── storage/        IndexedDB storage for staging plans and cleanup records
 ├── workers/        Web Worker entry points
-└── test/           In-memory file system and workers used by the tests
+└── test/           In-memory file system, disk and workers used by the tests
 ```
 
 The planned folder `adapters/google-drive` is not tracked by Git until it contains code.
@@ -148,5 +155,16 @@ Content, size and SHA-256 are the same for every copy, so they are a condition f
 The file with the highest score is recommended. Its lead over the next file sets the confidence: 4 or more is high, 2 or 3 is medium, 1 is low. One category can make a difference of at most 3, so high confidence always needs two kinds of evidence to agree. If another copy does better in any category, that is shown as a caution and the confidence drops one level. If the best files are tied, nothing is recommended.
 
 The rules are in `evidence-rules.ts` and the scoring is in `master-recommender.ts`. Recommendations are recalculated whenever a plan is created or opened. They never change a decision: a copy is selected only when the user picks it or accepts the recommendation, and the group still has to be staged separately.
+
+### How cleanup works
+
+1. `cleanup-plan.ts` lists the candidates of staged groups, matched to the files and handles of the current scan. A saved plan or an exported file alone cannot be used.
+2. The user selects files and confirms the exact list. Neither staging nor a recommendation counts as approval, and an approval lapses when the group is staged again.
+3. `cleanup-manager.ts` works through the approved files one at a time. The audit record is saved before a file is touched. If it cannot be saved, nothing is deleted.
+4. `cleanup-executor.ts` verifies each file: it must be where it was scanned, still approved and not the kept copy. The kept copy and the file are both read completely, and both must match the recorded size and SHA-256. Any doubt means that the file is skipped.
+5. The file is renamed first, and the kept copy is looked up again. A junction or link can make one file on disk appear at two paths, with equal hashes and handles that the browser calls different. If the kept copy disappears with the rename, they were the same file, and the name is given back.
+6. Only then is the file deleted, and its absence confirmed.
+
+Cancelling takes effect between steps and never interrupts a rename or a deletion.
 
 Code in `core`, `adapters`, `storage`, `types` and `workers` must not import React or UI code, so that it can run in a Web Worker. ESLint enforces this.

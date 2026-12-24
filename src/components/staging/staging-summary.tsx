@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Link } from 'react-router'
 
 import { StatList } from '@/components/scanner/stat-list'
 import { ManifestExport } from '@/components/staging/manifest-export'
@@ -7,8 +8,10 @@ import { Card } from '@/components/ui/card'
 import { ConfirmButton } from '@/components/ui/confirm-button'
 import { Progress } from '@/components/ui/progress'
 import { getStagingStatus } from '@/core/staging/staging-validator'
+import { useDeletedCount } from '@/hooks/use-cleanup'
 import { staging } from '@/hooks/use-staging'
 import { formatBytes, formatCount } from '@/lib/format'
+import { ROUTES } from '@/lib/routes'
 import type { StagingSession, StagingTotals } from '@/types'
 
 interface StagingSummaryProps {
@@ -25,6 +28,7 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
       ).length,
     [session],
   )
+  const deletedCount = useDeletedCount(session)
   const percent =
     totals.potentialBytes > 0 ? Math.floor((totals.stagedBytes / totals.potentialBytes) * 100) : 0
 
@@ -56,9 +60,16 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
             className="mt-2"
           />
           <p className="mt-3 text-sm text-muted-foreground">
-            This is only a plan. No files have been deleted, and no space has been freed.
+            This is only a plan. Staging a group doesn't delete files or approve their deletion.
           </p>
         </div>
+        {deletedCount > 0 && (
+          <p className="mt-3 text-sm">
+            {formatCount(deletedCount)} {deletedCount === 1 ? 'file' : 'files'} of this plan{' '}
+            {deletedCount === 1 ? 'was' : 'were'} already deleted in Cleanup. Scan the folder again
+            for an up-to-date plan.
+          </p>
+        )}
       </div>
 
       <div className="flex flex-wrap items-start gap-3 rounded-b-lg border-t bg-muted/60 p-5">
@@ -70,6 +81,11 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
         {readyCount > 0 && (
           <Button variant="outline" onClick={staging.stageAllReady}>
             Stage {formatCount(readyCount)} Ready {readyCount === 1 ? 'Group' : 'Groups'}
+          </Button>
+        )}
+        {totals.stagedGroups > 0 && (
+          <Button asChild variant="outline">
+            <Link to={ROUTES.cleanup}>Go to Cleanup</Link>
           </Button>
         )}
         <ConfirmButton

@@ -1,3 +1,4 @@
+import { createLocalCleanupAccess } from '@/adapters/local/local-cleanup-access'
 import { scanDirectory } from '@/adapters/local/directory-scanner'
 import { ScanError, type ScanRoot } from '@/core/scanner/scan-types'
 
@@ -41,5 +42,6 @@ export function createLocalRoot(handle: FileSystemDirectoryHandle): ScanRoot {
       return (await handle.requestPermission({ mode: 'read' })) === 'granted'
     },
     scan: (options) => scanDirectory(handle, options),
+    cleanup: createLocalCleanupAccess(handle),
   }
 }

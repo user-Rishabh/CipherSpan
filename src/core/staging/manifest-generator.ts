@@ -13,7 +13,7 @@ import type {
 export const MANIFEST_FILE_NAME = 'cipherspan-staging.json'
 
 const NOTICE =
-  'This is a cleanup plan. It does not authorize anyone or any program to delete files automatically. No file has been deleted, moved or changed.'
+  'This is a cleanup plan. It does not authorize anyone or any program to delete files automatically. Exporting it did not delete, move or change any file.'
 
 const REVALIDATION =
   'Before acting on this plan, confirm that each file still exists and that its size and SHA-256 hash still match. Do not rely on file paths or dates alone. Confirm that the retained file is intact first.'

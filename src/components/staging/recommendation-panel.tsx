@@ -1,22 +1,11 @@
 import { CircleAlert, Lightbulb } from 'lucide-react'
 
+import { CONFIDENCE_LABELS } from '@/components/staging/recommendation-labels'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { staging } from '@/hooks/use-staging'
 import { getLocation } from '@/lib/file-list'
-import type {
-  RecommendationConfidence,
-  StagingDecision,
-  StagingFile,
-  StagingGroup,
-} from '@/types'
-
-const CONFIDENCE: Record<RecommendationConfidence, string> = {
-  high: 'High confidence: several signs agree',
-  medium: 'Medium confidence: the signs lean this way, but check the files',
-  low: 'Low confidence: only a slight lead, so check the files yourself',
-  none: 'No recommendation',
-}
+import type { StagingDecision, StagingFile, StagingGroup } from '@/types'
 
 const NO_CHOICE = {
   recommended:
@@ -71,7 +60,7 @@ export function RecommendationPanel({ group, decision, rootName }: Recommendatio
               <h4 className="font-semibold">No copy stands out</h4>
             )}
             {recommended && (
-              <p className="mt-2 font-medium">{CONFIDENCE[recommendation.confidence]}</p>
+              <p className="mt-2 font-medium">{CONFIDENCE_LABELS[recommendation.confidence]}</p>
             )}
             <ul className="mt-2 list-disc space-y-1 pl-4">
               {recommendation.reasons.map((reason) => (

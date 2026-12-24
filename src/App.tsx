@@ -1,5 +1,6 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 
+import { CleanupPage } from '@/components/cleanup/cleanup-page'
 import { OverviewPage } from '@/components/dashboard/overview-page'
 import { DuplicatesPage } from '@/components/duplicates/duplicates-page'
 import { AppLayout } from '@/components/layout/app-layout'
@@ -23,6 +24,7 @@ const router = createBrowserRouter([
           { path: ROUTES.scan, element: <ScanPage /> },
           { path: ROUTES.duplicates, element: <DuplicatesPage /> },
           { path: ROUTES.staging, element: <StagingPage /> },
+          { path: ROUTES.cleanup, element: <CleanupPage /> },
           { path: ROUTES.settings, element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

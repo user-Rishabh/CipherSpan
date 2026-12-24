@@ -8,6 +8,7 @@ import { ScanSummary } from '@/components/scanner/scan-summary'
 import { ScannedFilesTable } from '@/components/scanner/scanned-files-table'
 import { UnsupportedBrowser } from '@/components/scanner/unsupported-browser'
 import { useFileSources } from '@/hooks/use-file-sources'
+import { useIsCleaning } from '@/hooks/use-cleanup'
 import { useIsHashing } from '@/hooks/use-hashing'
 import { useLocalScanner } from '@/hooks/use-local-scanner'
 
@@ -15,6 +16,7 @@ export function ScanPage() {
   const { state, support, selectFolder, rescan, cancel } = useLocalScanner()
   const localSource = useFileSources().find((source) => source.kind === 'local')
   const isHashing = useIsHashing()
+  const isCleaning = useIsCleaning()
   const { progress, root } = state
   // Taken from history so results stay visible while the folder picker is open.
   const outcome = state.history.find((scan) => scan.id === progress.scanId)?.status
@@ -23,7 +25,7 @@ export function ScanPage() {
     <>
       <PageHeader
         title="Scan Files"
-        description="Choose a folder and CipherSpan lists every file inside it, including subfolders. Your files are only read, on this device. Nothing is moved, changed or uploaded."
+        description="Choose a folder and CipherSpan lists every file inside it, including subfolders. Scanning only reads your files, on this device. Nothing is moved, changed or uploaded."
       />
 
       <div className="mt-8 space-y-8">
@@ -31,7 +33,7 @@ export function ScanPage() {
           <FolderSelector
             source={localSource}
             status={progress.status}
-            locked={isHashing}
+            locked={isHashing || isCleaning}
             failureMessage={state.failureMessage}
             onSelect={selectFolder}
             onRescan={rescan}

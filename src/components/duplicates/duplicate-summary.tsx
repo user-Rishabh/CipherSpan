@@ -35,7 +35,7 @@ export function DuplicateSummary({ totals }: { totals: DuplicateTotals }) {
       </div>
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
         Potential recovery is the space the extra copies use, if one copy in each group is kept.
-        Nothing has been removed.
+        Finding duplicates doesn't remove anything.
       </p>
       {totals.filesExcluded > 0 && (
         <p className="mt-2 text-sm leading-relaxed">

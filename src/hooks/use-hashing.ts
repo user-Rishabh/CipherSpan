@@ -5,10 +5,12 @@ import { HashManager } from '@/core/hashing/hash-manager'
 import { DEFAULT_CHUNK_SIZE, getDefaultConcurrency } from '@/core/hashing/hash-utils'
 import { scanner } from '@/hooks/use-local-scanner'
 
+export const createHashingWorker = () =>
+  new Worker(new URL('../workers/hashing.worker.ts', import.meta.url), { type: 'module' })
+
 /** Lives outside React, so hashing keeps running while the user changes pages. */
 const hashing = new HashManager({
-  createWorker: () =>
-    new Worker(new URL('../workers/hashing.worker.ts', import.meta.url), { type: 'module' }),
+  createWorker: createHashingWorker,
   openFile: openLocalFile,
   ensureAccess: scanner.ensureAccess,
   onFinish: scanner.recordHashes,

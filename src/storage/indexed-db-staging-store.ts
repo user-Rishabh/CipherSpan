@@ -1,10 +1,9 @@
 import type { DecisionChange, StagingStore } from '@/core/staging/staging-types'
+import type { Database} from '@/storage/database';
+import { finished, rangeOf, STORES, toPromise } from '@/storage/database'
 import type { StagingDecision, StagingSession } from '@/types'
 
-const DATABASE_NAME = 'cipherspan'
-const DATABASE_VERSION = 1
-const SESSIONS = 'staging-sessions'
-const DECISIONS = 'staging-decisions'
+const { stagingSessions: SESSIONS, stagingDecisions: DECISIONS } = STORES
 
 type SessionRecord = Omit<StagingSession, 'decisions'>
 
@@ -19,12 +18,10 @@ interface DecisionRecord {
  * writes a single small record instead of the whole plan.
  */
 export class IndexedDbStagingStore implements StagingStore {
-  readonly #factory: () => IDBFactory
-  #database: Promise<IDBDatabase> | null = null
+  readonly #database: Database
 
-  /** The factory is read on first use, because even accessing it can throw. */
-  constructor(factory: () => IDBFactory = () => indexedDB) {
-    this.#factory = factory
+  constructor(database: Database) {
+    this.#database = database
   }
 
   async load(): Promise<readonly StagingSession[]> {
@@ -74,30 +71,9 @@ export class IndexedDbStagingStore implements StagingStore {
     await finished(transaction)
   }
 
-  async #begin(mode: IDBTransactionMode): Promise<IDBTransaction> {
-    this.#database ??= this.#open()
-    return (await this.#database).transaction([SESSIONS, DECISIONS], mode)
+  #begin(mode: IDBTransactionMode): Promise<IDBTransaction> {
+    return this.#database.begin([SESSIONS, DECISIONS], mode)
   }
-
-  async #open(): Promise<IDBDatabase> {
-    const request = this.#factory().open(DATABASE_NAME, DATABASE_VERSION)
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(SESSIONS, { keyPath: 'scanId' })
-      request.result.createObjectStore(DECISIONS, { keyPath: ['scanId', 'groupId'] })
-    }
-    const database = await toPromise(request)
-    // Lets another tab upgrade the database instead of blocking it.
-    database.onversionchange = () => {
-      database.close()
-      this.#database = null
-    }
-    return database
-  }
-}
-
-/** Every decision of one scan. An empty array sorts after any string key. */
-function rangeOf(scanId: string): IDBKeyRange {
-  return IDBKeyRange.bound([scanId], [scanId, []])
 }
 
 /** Ignores plans written by an incompatible version. */
@@ -109,19 +85,4 @@ function isSessionRecord(value: unknown): value is SessionRecord {
     typeof record.createdAt === 'string' &&
     Array.isArray(record.groups)
   )
-}
-
-function toPromise<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-}
-
-function finished(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve()
-    transaction.onabort = () => reject(transaction.error)
-    transaction.onerror = () => reject(transaction.error)
-  })
 }

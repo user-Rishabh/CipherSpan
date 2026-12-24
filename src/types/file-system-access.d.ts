@@ -11,6 +11,13 @@ interface FileSystemHandle {
   requestPermission(descriptor?: FileSystemPermissionDescriptor): Promise<PermissionState>
 }
 
+interface FileSystemFileHandle {
+  /** Renames the file within its folder. */
+  move?: (name: string) => Promise<void>
+  /** Deletes the file. */
+  remove?: () => Promise<void>
+}
+
 interface DirectoryPickerOptions {
   id?: string
   mode?: 'read' | 'readwrite'

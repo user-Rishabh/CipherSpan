@@ -2,9 +2,11 @@ import { useMemo, useSyncExternalStore } from 'react'
 
 import { calculateStagingTotals } from '@/core/staging/staging-calculator'
 import { StagingManager } from '@/core/staging/staging-manager'
+import { Database } from '@/storage/database'
 import { IndexedDbStagingStore } from '@/storage/indexed-db-staging-store'
 
-export const staging = new StagingManager(new IndexedDbStagingStore())
+export const database = new Database()
+export const staging = new StagingManager(new IndexedDbStagingStore(database))
 void staging.load()
 
 export function useStaging() {
