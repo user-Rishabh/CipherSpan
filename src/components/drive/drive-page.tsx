@@ -1,12 +1,9 @@
-import { CloudCog } from 'lucide-react'
-
+import { DriveConfigError } from '@/components/drive/drive-config-error'
 import { DriveConnectionCard } from '@/components/drive/drive-connection-card'
 import { DriveFilesTable } from '@/components/drive/drive-files-table'
 import { DriveScanProgressCard } from '@/components/drive/drive-scan-progress'
 import { DriveScanSummary } from '@/components/drive/drive-scan-summary'
 import { PageHeader } from '@/components/layout/page-header'
-import { Card } from '@/components/ui/card'
-import { EmptyState } from '@/components/ui/empty-state'
 import { useGoogleDrive } from '@/hooks/use-google-drive'
 
 export function DrivePage() {
@@ -22,14 +19,8 @@ export function DrivePage() {
         description="List your Drive files and see which ones can be compared exactly. CipherSpan reads file details only. It can't open, change or delete anything in your Drive."
       />
       <div className="mt-8 space-y-8">
-        {!drive.isConfigured ? (
-          <Card>
-            <EmptyState
-              icon={CloudCog}
-              title="Google Drive isn't set up"
-              description="This copy of CipherSpan has no Google client ID. Whoever runs it can add one by following “Google Drive setup” in the README."
-            />
-          </Card>
+        {drive.configStatus !== 'ready' ? (
+          <DriveConfigError problem={drive.configStatus} />
         ) : (
           <DriveConnectionCard
             auth={drive.auth}

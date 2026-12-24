@@ -77,7 +77,9 @@ When you deploy, configure the host to serve `index.html` for unknown paths, bec
 
 ## Google Drive setup
 
-Google Drive needs an OAuth client ID. Without one, the rest of the app works and the Google Drive page says that it isn't set up.
+CipherSpan uses one OAuth client ID that belongs to the application. Whoever runs or deploys the app sets it once. Users never enter a client ID: they click **Connect Google Drive** and sign in with their own Google account.
+
+Without a valid client ID, the Google Drive page shows a configuration error and the rest of the app works as usual.
 
 1. In the [Google Cloud Console](https://console.cloud.google.com/), create or select a project.
 2. Under **APIs & Services > Library**, enable the **Google Drive API**.
@@ -85,7 +87,7 @@ Google Drive needs an OAuth client ID. Without one, the rest of the app works an
 4. Under **Data Access**, add the scope `https://www.googleapis.com/auth/drive.metadata.readonly`. Add no other Drive scope.
 5. While the app is in testing, add each Google account that will sign in under **Audience > Test users**.
 6. Under **Clients**, create a client of type **Web application**. Add these **Authorized JavaScript origins**: `http://localhost`, `http://localhost:5173`, and the https address of your deployed site. Leave the redirect URIs empty.
-7. Copy `.env.example` to `.env.local`, enter the client ID, and restart `npm run dev`:
+7. Copy `.env.example` to `.env.local` (`.env` also works, and Git ignores both), enter the client ID, and restart `npm run dev`:
 
    ```bash
    VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com

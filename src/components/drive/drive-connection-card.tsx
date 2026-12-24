@@ -86,7 +86,7 @@ export function DriveConnectionCard({
         )}
         {(auth.status === 'connected' || auth.status === 'expired') && (
           <Button variant="outline" onClick={onDisconnect}>
-            Disconnect
+            Disconnect Google Drive
           </Button>
         )}
       </div>

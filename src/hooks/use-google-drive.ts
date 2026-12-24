@@ -3,14 +3,13 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { DriveClient } from '@/adapters/google-drive/drive-client'
 import { createDriveSource, loadAccountEmail } from '@/adapters/google-drive/drive-source'
 import { GoogleAuth } from '@/adapters/google-drive/google-auth'
-import { getClientId } from '@/adapters/google-drive/google-config'
+import { googleConfig } from '@/adapters/google-drive/google-config'
 import { loadGoogleIdentity } from '@/adapters/google-drive/google-identity'
 import { DriveScanManager } from '@/core/drive/drive-scan-manager'
 
-const clientId = getClientId()
-
 const auth: GoogleAuth = new GoogleAuth({
-  clientId: clientId ?? '',
+  // Never used without a client ID, because the page then offers no way to connect.
+  clientId: googleConfig.status === 'ready' ? googleConfig.clientId : '',
   loadIdentity: loadGoogleIdentity,
   loadAccount: () => loadAccountEmail(client),
 })
@@ -52,11 +51,11 @@ export function useGoogleAuthState() {
 export function useGoogleDrive() {
   // Loaded in advance, so that the sign-in window can open directly on a click.
   useEffect(() => {
-    if (clientId) loadGoogleIdentity().catch(() => undefined)
+    if (googleConfig.status === 'ready') loadGoogleIdentity().catch(() => undefined)
   }, [])
 
   return {
-    isConfigured: clientId !== null,
+    configStatus: googleConfig.status,
     auth: useGoogleAuthState(),
     scan: useSyncExternalStore(driveScanner.subscribe, driveScanner.getState),
     ...actions,

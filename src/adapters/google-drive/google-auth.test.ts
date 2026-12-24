@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { GoogleAuth, type GoogleAuthOptions } from '@/adapters/google-drive/google-auth'
-import { DRIVE_SCOPE, getClientId } from '@/adapters/google-drive/google-config'
+import { DRIVE_SCOPE, readGoogleConfig } from '@/adapters/google-drive/google-config'
 import type { TokenClientConfig } from '@/adapters/google-drive/google-identity'
 import { createFakeIdentity, TOKEN, tokenResponse } from '@/test/fake-google'
 
@@ -184,13 +184,21 @@ describe('privacy', () => {
 })
 
 describe('configuration', () => {
-  it.each([
-    [undefined, null],
-    ['', null],
-    ['  ', null],
-    [' id.apps.googleusercontent.com ', 'id.apps.googleusercontent.com'],
-  ])('reads the client ID %j', (value, expected) => {
-    // An omitted value would fall back to the build's own setting.
-    expect(getClientId(value ?? '')).toBe(expected)
+  it.each([undefined, '', '  '])('reports a missing client ID for %j', (value) => {
+    expect(readGoogleConfig(value)).toEqual({ status: 'missing' })
   })
+
+  it('accepts a client ID and ignores space around it', () => {
+    expect(readGoogleConfig(' 123-abc.apps.googleusercontent.com ')).toEqual({
+      status: 'ready',
+      clientId: '123-abc.apps.googleusercontent.com',
+    })
+  })
+
+  it.each(['GOCSPX-not-a-real-secret', 'your client id', 'https://1-a.apps.googleusercontent.com'])(
+    'refuses %j without repeating it',
+    (value) => {
+      expect(readGoogleConfig(value)).toEqual({ status: 'invalid' })
+    },
+  )
 })
