@@ -1,3 +1,5 @@
+import { getGroupChecks } from '@/core/deduplication/fingerprint'
+import { MY_DRIVE, SHARED_WITH_ME } from '@/core/drive/drive-index'
 import { assessLocation, assessName } from '@/core/intelligence/evidence-rules'
 import type {
   CandidateAssessment,
@@ -30,19 +32,14 @@ const LOWERED: Record<RecommendationConfidence, RecommendationConfidence> = {
  * hash are the same for every copy, so they are a condition and not a score.
  * Returns null when the group is not verified and must not be advised on.
  */
-export function recommendMaster({
-  files,
-  sha256,
-  sizeBytes,
-  verification,
-}: Pick<
-  StagingGroup,
-  'files' | 'sha256' | 'sizeBytes' | 'verification'
->): MasterRecommendation | null {
-  const isIdentical = files.every(
-    (file) => file.hashes.sha256 === sha256 && file.sizeBytes === sizeBytes,
-  )
-  if (verification !== 'verified' || !isIdentical) return null
+export function recommendMaster(
+  group: Pick<
+    StagingGroup,
+    'files' | 'sha256' | 'fingerprint' | 'sizeBytes' | 'verification'
+  >,
+): MasterRecommendation | null {
+  const { files, verification } = group
+  if (verification !== 'verified' || !getGroupChecks(group).isIdentical) return null
 
   const times = files.map((file) => (file.modifiedAt ? Date.parse(file.modifiedAt) : Number.NaN))
   const earliestId = findEarliest(files, times)
@@ -60,6 +57,13 @@ export function recommendMaster({
   }
   if (new Set(files.map((file) => file.sourceKind)).size > 1) {
     cautions.push('The copies are in different storage sources, which this comparison ignores.')
+  }
+
+  const foreign = files.filter((file) => file.drive?.ownedByMe === false).length
+  if (foreign > 0) {
+    cautions.push(
+      `${count(foreign, 'copy belongs', 'copies belong')} to someone else, who can change it or stop sharing it. It doesn't use your storage.`,
+    )
   }
 
   const lead = best.score - second.score
@@ -98,7 +102,7 @@ function assess(file: StagingFile, earliestId: string | null): CandidateAssessme
     file.id === earliestId
       ? { category: 'date', points: 1, description: 'It has the earliest modified date' }
       : null
-  const evidence = [assessName(file.name), assessLocation(file.relativePath), date].filter(
+  const evidence = [assessName(file.name), assessLocation(getUserPath(file)), date].filter(
     (item) => item !== null,
   )
   return {
@@ -106,6 +110,15 @@ function assess(file: StagingFile, earliestId: string | null): CandidateAssessme
     score: evidence.reduce((total, { points }) => total + points, 0),
     evidence,
   }
+}
+
+/** Leaves out the top level of Google Drive, which the user did not choose or name. */
+function getUserPath({ sourceKind, relativePath, name }: StagingFile): string {
+  if (sourceKind !== 'google-drive') return relativePath
+  const folders = relativePath.slice(0, -name.length)
+  const root = [MY_DRIVE, SHARED_WITH_ME].find((label) => folders.startsWith(`${label}/`))
+  // Names in Drive may contain "/", so the name itself must not count as a folder.
+  return `${root ? folders.slice(root.length + 1) : folders}file`
 }
 
 /** The one file that is clearly older than all others. Needs a date for every file. */

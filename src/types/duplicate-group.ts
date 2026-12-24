@@ -1,5 +1,6 @@
 import type { IsoDateString } from './common'
 import type { FileNode } from './file-node'
+import type { ContentFingerprint } from './hashing'
 
 export type DuplicateVerification =
   /** Size, SHA-256 and MD5 of the complete contents agree for every file. */
@@ -10,8 +11,10 @@ export type DuplicateVerification =
 export interface DuplicateGroup {
   /** Derived from the scan and the content, so repeating a detection gives the same ID. */
   id: string
-  /** Fingerprint of the complete contents, shared by every file in the group. */
+  /** SHA-256 of the complete contents, shared by every file. Empty if `fingerprint` is an MD5. */
   sha256: string
+  /** Set for Google Drive groups, which can also be matched by MD5. */
+  fingerprint?: ContentFingerprint
   /** Size of a single copy. */
   sizeBytes: number
   /** A group always holds at least two files. Ordered by path, not by importance. */

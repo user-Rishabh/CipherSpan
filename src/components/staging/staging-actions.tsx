@@ -1,8 +1,9 @@
 import { Button } from '@/components/ui/button'
-import { staging } from '@/hooks/use-staging'
+import { useStagingContext } from '@/hooks/use-staging'
 import type { StagingStatus } from '@/types'
 
 export function StagingActions({ groupId, status }: { groupId: string; status: StagingStatus }) {
+  const { staging } = useStagingContext()
   const isExcluded = status === 'excluded'
 
   return (

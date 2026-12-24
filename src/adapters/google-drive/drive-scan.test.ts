@@ -4,7 +4,7 @@ import { DriveClient } from '@/adapters/google-drive/drive-client'
 import { readDriveEntry } from '@/adapters/google-drive/drive-metadata'
 import { createDriveSource } from '@/adapters/google-drive/drive-source'
 import { GoogleAuth } from '@/adapters/google-drive/google-auth'
-import { isEligible, matchFiles, selectEligible } from '@/core/deduplication/duplicate-matcher'
+import { isEligible } from '@/core/deduplication/duplicate-matcher'
 import { DriveScanManager } from '@/core/drive/drive-scan-manager'
 import { describeFileType, getLocation } from '@/lib/file-list'
 import {
@@ -87,15 +87,23 @@ describe('metadata', () => {
     ['no SHA-256', { sha256Checksum: undefined }, { md5: 'a'.repeat(32), sha256: null }],
     ['no MD5', { md5Checksum: undefined }, { md5: null, sha256: 'b'.repeat(64) }],
     ['a damaged SHA-256', { sha256Checksum: 'abc' }, { md5: 'a'.repeat(32), sha256: null }],
-    ['no checksums', { md5Checksum: null, sha256Checksum: null }, { md5: null, sha256: null }],
-  ])('does not offer a file with %s for comparison', async (_, changes, checksums) => {
+  ])('keeps a file with %s comparable by its other checksum', async (_, changes, checksums) => {
     const { manager, progress } = await setup([[driveFile('f1', changes)]])
     await manager.start()
     const [file] = manager.getState().files
-    expect(originOf(file)).toMatchObject({ support: 'no-checksum', checksums })
-    expect(file).toMatchObject({ hashStatus: 'pending', hashes: null })
+    expect(originOf(file)).toMatchObject({ support: 'comparable', checksums })
+    // Local detection needs both hashes, so it must not pick up such a file.
     expect(file && isEligible(file)).toBe(false)
-    expect(progress()).toMatchObject({ filesByClass: { comparable: 0, 'no-checksum': 1 } })
+    expect(progress().filesByClass).toMatchObject({ comparable: 1, 'no-checksum': 0 })
+  })
+
+  it('does not offer a file without checksums for comparison', async () => {
+    const { manager, progress } = await setup([
+      [driveFile('f1', { md5Checksum: null, sha256Checksum: null })],
+    ])
+    await manager.start()
+    expect(originOf(manager.getState().files[0]).support).toBe('no-checksum')
+    expect(progress().filesByClass).toMatchObject({ comparable: 0, 'no-checksum': 1 })
   })
 
   it.each([
@@ -123,7 +131,7 @@ describe('metadata', () => {
         driveFile('a'),
         driveFile('b'),
         driveFile('doc', { mimeType: 'application/vnd.google-apps.document' }),
-        driveFile('md5', { sha256Checksum: undefined }),
+        driveFile('bare', { md5Checksum: undefined, sha256Checksum: undefined }),
         driveFile('link', { mimeType: 'application/vnd.google-apps.shortcut' }),
         driveFolder('folder', 'Folder', 'ROOT'),
         driveFile('gone', { trashed: true }),
@@ -151,21 +159,7 @@ describe('metadata', () => {
     })
   })
 
-  it('claims no duplicates where fingerprints are missing', async () => {
-    const { manager } = await setup([
-      [
-        driveFile('a', { sha256Checksum: undefined }),
-        driveFile('b', { sha256Checksum: undefined }),
-        driveFile('c', { md5Checksum: undefined }),
-        driveFile('d'),
-      ],
-    ])
-    await manager.start()
-    // Same size and same MD5 are not enough. Only one file has both fingerprints.
-    expect(matchFiles(selectEligible(manager.getState().files))).toEqual([])
-  })
-
-  it('agrees with duplicate detection on what can be compared', () => {
+  it('needs a real size', () => {
     const comparable = [driveFile('a'), driveFile('empty', { size: '0' })]
     const others = [
       driveFile('b', { size: undefined }),

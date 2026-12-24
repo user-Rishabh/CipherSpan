@@ -1,4 +1,4 @@
-import type { DetectionResult } from '@/core/deduplication/duplicate-types'
+import { getFingerprint } from '@/core/deduplication/fingerprint'
 import { recommendMaster } from '@/core/intelligence/master-recommender'
 import type {
   DuplicateGroup,
@@ -8,6 +8,12 @@ import type {
   StagingGroup,
   StagingSession,
 } from '@/types'
+
+/** The part of a detection result that a plan is made from. */
+export interface StagingInput {
+  scanId: string
+  groups: readonly DuplicateGroup[]
+}
 
 export const OPEN_DECISION: StagingDecision = {
   retainedFileId: null,
@@ -38,7 +44,7 @@ export function countDecisions({ decisions }: StagingSession): number {
  * decisions are kept for groups with exactly the same files.
  */
 export function createSession(
-  result: DetectionResult,
+  result: StagingInput,
   rootName: string,
   detectedAt: string,
   existing: StagingSession | undefined,
@@ -109,10 +115,10 @@ export function findReusableDecisions(
     if (!match || !decision || decision.groupChanged || !isMeaningful(decision)) return []
     if (isMeaningful(session.decisions[group.id]) || !hasSameFiles(match, group)) return []
 
-    const newIds = new Map(group.files.map((file) => [file.relativePath, file.id]))
+    const newIds = new Map(group.files.map((file) => [getIdentity(file), file.id]))
     const translate = (oldId: string) => {
       const file = match.files.find(({ id }) => id === oldId)
-      return file ? (newIds.get(file.relativePath) ?? null) : null
+      return file ? (newIds.get(getIdentity(file)) ?? null) : null
     }
     return [
       [
@@ -129,40 +135,54 @@ export function findReusableDecisions(
   })
 }
 
-function contentKey({ sha256, sizeBytes }: StagingGroup): string {
-  return `${sizeBytes}:${sha256}`
+function contentKey(group: StagingGroup): string {
+  const { algorithm, value } = getFingerprint(group)
+  return `${group.sizeBytes}:${algorithm}:${value}`
+}
+
+/** What makes a file the same one in a later scan. In Drive, a path is not unique. */
+function getIdentity(file: StagingFile): string {
+  return file.drive?.fileId ?? file.relativePath
 }
 
 function hasSameFiles(a: StagingGroup, b: StagingGroup): boolean {
   if (a.files.length !== b.files.length) return false
-  const paths = new Set(a.files.map((file) => file.relativePath))
-  return b.files.every((file) => paths.has(file.relativePath))
+  const identities = new Set(a.files.map(getIdentity))
+  return b.files.every((file) => identities.has(getIdentity(file)))
 }
 
 function toStagingGroup(group: DuplicateGroup): StagingGroup {
   const { id, sha256, sizeBytes, verification, detectedAt } = group
   const files = group.files.map(toStagingFile)
-  return {
-    id,
-    sha256,
-    sizeBytes,
+  const content = {
     files,
+    sha256,
+    ...(group.fingerprint && { fingerprint: group.fingerprint }),
+    sizeBytes,
     verification,
-    detectedAt,
-    recommendation: recommendMaster({ files, sha256, sizeBytes, verification }),
   }
+  return { id, ...content, detectedAt, recommendation: recommendMaster(content) }
 }
 
 function toStagingFile(file: FileNode): StagingFile {
+  const { origin } = file
+  const checksums = origin.kind === 'google-drive' ? origin.checksums : file.hashes
   return {
     id: file.id,
     sourceId: file.sourceId,
-    sourceKind: file.origin.kind,
+    sourceKind: origin.kind,
     name: file.name,
     relativePath: file.relativePath,
     // Missing details become values that fail validation instead of passing unnoticed.
     sizeBytes: file.sizeBytes ?? -1,
     modifiedAt: file.modifiedAt,
-    hashes: file.hashes ?? { md5: '', sha256: '' },
+    hashes: { md5: checksums?.md5 ?? '', sha256: checksums?.sha256 ?? '' },
+    ...(origin.kind === 'google-drive' && {
+      drive: {
+        fileId: origin.driveFileId,
+        webViewLink: origin.webViewLink,
+        ownedByMe: origin.ownedByMe,
+      },
+    }),
   }
 }

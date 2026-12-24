@@ -1,4 +1,6 @@
 const DATABASE_NAME = 'cipherspan'
+/** Plans for Google Drive have a database of their own, so they never mix with local ones. */
+export const DRIVE_DATABASE_NAME = 'cipherspan-drive'
 const DATABASE_VERSION = 2
 
 export const STORES = {
@@ -10,14 +12,16 @@ export const STORES = {
 
 type StoreName = (typeof STORES)[keyof typeof STORES]
 
-/** The shared IndexedDB database. It is opened on first use. */
+/** An IndexedDB database of the app. It is opened on first use. */
 export class Database {
   readonly #factory: () => IDBFactory
+  readonly #name: string
   #connection: Promise<IDBDatabase> | null = null
 
   /** The factory is read late, because even accessing it can throw. */
-  constructor(factory: () => IDBFactory = () => indexedDB) {
+  constructor(factory: () => IDBFactory = () => indexedDB, name = DATABASE_NAME) {
     this.#factory = factory
+    this.#name = name
   }
 
   async begin(stores: readonly StoreName[], mode: IDBTransactionMode): Promise<IDBTransaction> {
@@ -26,7 +30,7 @@ export class Database {
   }
 
   async #open(): Promise<IDBDatabase> {
-    const request = this.#factory().open(DATABASE_NAME, DATABASE_VERSION)
+    const request = this.#factory().open(this.#name, DATABASE_VERSION)
     request.onupgradeneeded = ({ oldVersion }) => {
       const database = request.result
       if (oldVersion < 1) {

@@ -89,7 +89,7 @@ export function CleanupGroupCard({ group, selection, rootName }: CleanupGroupCar
           </Button>
         </div>
         <div className="mt-4">
-          <Fingerprint sha256={group.sha256} isVerified />
+          <Fingerprint value={group.sha256} isVerified />
         </div>
         <Recommendation group={group} />
       </div>

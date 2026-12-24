@@ -3,7 +3,7 @@ import { CircleAlert, Lightbulb } from 'lucide-react'
 import { CONFIDENCE_LABELS } from '@/components/staging/recommendation-labels'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { staging } from '@/hooks/use-staging'
+import { useStagingContext } from '@/hooks/use-staging'
 import { getLocation } from '@/lib/file-list'
 import type { StagingDecision, StagingFile, StagingGroup } from '@/types'
 
@@ -34,6 +34,7 @@ interface RecommendationPanelProps {
 }
 
 export function RecommendationPanel({ group, decision, rootName }: RecommendationPanelProps) {
+  const { staging } = useStagingContext()
   const { recommendation, files } = group
   if (!recommendation) return null
 

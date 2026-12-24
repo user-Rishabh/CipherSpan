@@ -1,4 +1,5 @@
 import type { SignInProblem } from '@/adapters/google-drive/google-auth'
+import type { UnverifiedReason } from '@/core/drive/drive-duplicates'
 import type { DriveErrorKind, DriveScanProgress } from '@/core/drive/drive-types'
 import { formatCount } from '@/lib/format'
 import type { DriveSupport, FileOrigin } from '@/types'
@@ -54,13 +55,15 @@ export function getDriveCounts({
   ]
 }
 
-/** Says for one file whether it can be compared. Names the algorithm of an incomplete set. */
+/** Says for one file whether it can be compared. Names the algorithm if there is only one. */
 export function describeSupport({
   support,
   checksums: { md5, sha256 },
 }: Pick<DriveOrigin, 'support' | 'checksums'>): { label: string; detail: string } {
   switch (support) {
     case 'comparable':
+      if (!sha256) return { label: 'MD5 only', detail: `Checksum from Google\nMD5: ${md5}` }
+      if (!md5) return { label: 'SHA-256 only', detail: `Checksum from Google\nSHA-256: ${sha256}` }
       return { label: 'Supported', detail: `Checksums from Google\nMD5: ${md5}\nSHA-256: ${sha256}` }
     case 'google-workspace':
       return {
@@ -73,9 +76,16 @@ export function describeSupport({
         detail: 'Shortcuts and links to other apps have no content of their own.',
       }
     case 'no-checksum':
-      if (md5 && sha256) return { label: 'No size', detail: 'Google does not report the size.' }
-      if (md5) return { label: 'MD5 only', detail: 'Google reports no SHA-256 for this file.' }
-      if (sha256) return { label: 'SHA-256 only', detail: 'Google reports no MD5 for this file.' }
+      if (md5 || sha256) return { label: 'No size', detail: 'Google does not report the size.' }
       return { label: 'No checksum', detail: 'Google reports no checksum for this file.' }
   }
+}
+
+export const UNVERIFIED_REASONS: Record<UnverifiedReason, string> = {
+  'google-workspace': 'Workspace file, no checksum',
+  'unsupported-type': 'No content of its own',
+  'no-size': 'No size from Google',
+  'no-checksum': 'No checksum from Google',
+  'no-common-checksum': 'No checksum in common',
+  contradictory: 'Checksums contradict',
 }

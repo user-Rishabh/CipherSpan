@@ -1,7 +1,8 @@
+import { DriveLink } from '@/components/drive/drive-link'
 import { FileAssessment } from '@/components/staging/file-assessment'
 import { RetentionSelector } from '@/components/staging/retention-selector'
 import { Button } from '@/components/ui/button'
-import { staging } from '@/hooks/use-staging'
+import { useStagingContext } from '@/hooks/use-staging'
 import { getLocation } from '@/lib/file-list'
 import { formatBytes, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -52,6 +53,7 @@ export function StagingFileRow({
   isVerified,
   rootName,
 }: StagingFileRowProps) {
+  const { staging } = useStagingContext()
   const { label, row, text } = ROLES[role]
   const isFileExcluded = role === 'excluded' && !isGroupExcluded
   const location = getLocation(file) || rootName
@@ -80,7 +82,15 @@ export function StagingFileRow({
         </p>
         <p className="mt-0.5 text-muted-foreground">
           {SOURCE_LABELS[file.sourceKind]},{' '}
-          {isVerified ? 'content verified when scanned' : 'content not verified'}
+          {isVerified
+            ? file.drive
+              ? 'fingerprint from Google matches'
+              : 'content verified when scanned'
+            : 'content not verified'}
+          {file.drive?.ownedByMe === false && ', owned by someone else'}
+          {file.drive?.webViewLink && (
+            <DriveLink name={file.name} href={file.drive.webViewLink} className="ml-1 align-middle" />
+          )}
         </p>
         {assessment && <FileAssessment assessment={assessment} />}
       </div>

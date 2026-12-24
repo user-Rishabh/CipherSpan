@@ -1,4 +1,3 @@
-import type { DetectionResult } from '@/core/deduplication/duplicate-types'
 import { ObservableState } from '@/core/observable-state'
 import {
   countDecisions,
@@ -6,6 +5,7 @@ import {
   findReusableDecisions,
   OPEN_DECISION,
   refreshSession,
+  type StagingInput,
 } from '@/core/staging/staging-session'
 import type { DecisionChange, StagingState, StagingStore } from '@/core/staging/staging-types'
 import { getStagingStatus, validateForStaging } from '@/core/staging/staging-validator'
@@ -39,7 +39,7 @@ export class StagingManager {
   }
 
   /** Starts a plan for a detection, or updates the plan of the same scan. */
-  readonly syncDetection = async (result: DetectionResult, rootName: string): Promise<void> => {
+  readonly syncDetection = async (result: StagingInput, rootName: string): Promise<void> => {
     await this.load()
     const { session, otherSessions } = this.#state.get()
     const all = session ? [session, ...otherSessions] : otherSessions

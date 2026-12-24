@@ -1,3 +1,4 @@
+import { isMd5 } from '@/core/deduplication/fingerprint'
 import { isSha256 } from '@/core/deduplication/duplicate-matcher'
 import type { DriveEntry } from '@/core/drive/drive-types'
 import type { DriveChecksums, DriveSupport } from '@/types'
@@ -24,7 +25,6 @@ const WORKSPACE_TYPES = new Set(
     'mail-layout',
   ].map((type) => GOOGLE_TYPE_PREFIX + type),
 )
-const MD5_PATTERN = /^[0-9a-f]{32}$/
 
 /** Reads one entry of a listing. Nothing about its shape is taken for granted. */
 export function readDriveEntry(value: unknown): DriveEntry {
@@ -72,14 +72,14 @@ function getSupport(
     // Docs, Sheets, Slides and the like have no fixed content to compare.
     return WORKSPACE_TYPES.has(mimeType) ? 'google-workspace' : 'unsupported-type'
   }
-  return sizeBytes !== null && md5 !== null && sha256 !== null ? 'comparable' : 'no-checksum'
+  return sizeBytes !== null && (md5 !== null || sha256 !== null) ? 'comparable' : 'no-checksum'
 }
 
 function readChecksums(raw: Record<string, unknown>): DriveChecksums {
   const md5 = readText(raw.md5Checksum)?.toLowerCase() ?? ''
   const sha256 = readText(raw.sha256Checksum)?.toLowerCase() ?? ''
   return {
-    md5: MD5_PATTERN.test(md5) ? md5 : null,
+    md5: isMd5(md5) ? md5 : null,
     sha256: isSha256(sha256) ? sha256 : null,
   }
 }

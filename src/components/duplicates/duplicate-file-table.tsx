@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { DriveLink } from '@/components/drive/drive-link'
 import { TablePagination } from '@/components/scanner/table-pagination'
 import { Card } from '@/components/ui/card'
 import { getLocation } from '@/lib/file-list'
@@ -10,11 +11,17 @@ import type { FileNode } from '@/types'
 const PAGE_SIZE = 25
 
 function FileRow({ file, rootName }: { file: FileNode; rootName: string }) {
+  const webViewLink = file.origin.kind === 'google-drive' ? file.origin.webViewLink : null
   const location = getLocation(file) || rootName
   return (
     <tr>
-      <td className="truncate py-2.5 pr-4 pl-4 font-medium" title={file.name}>
-        {file.name}
+      <td className="py-2.5 pr-4 pl-4 font-medium">
+        <span className="flex items-center gap-1">
+          <span className="truncate" title={file.name}>
+            {file.name}
+          </span>
+          {webViewLink && <DriveLink name={file.name} href={webViewLink} />}
+        </span>
       </td>
       <td className="truncate px-4 py-2.5 text-muted-foreground" title={location}>
         {location}

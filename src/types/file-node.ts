@@ -12,10 +12,11 @@ export interface DriveChecksums {
 
 /** Class of a Drive file: whether it can take part in an exact comparison, and if not, why. */
 export type DriveSupport =
+  /** A binary file with a size and at least one checksum. */
   | 'comparable'
   /** Docs, Sheets, Slides and similar files, which have no fixed content. */
   | 'google-workspace'
-  /** An ordinary file, but Google reports no size, or not both checksums. */
+  /** An ordinary file, but Google reports no size, or no checksum at all. */
   | 'no-checksum'
   /** Entries without content of their own, such as shortcuts and links to other apps. */
   | 'unsupported-type'

@@ -2,7 +2,7 @@ import { ConfirmButton } from '@/components/ui/confirm-button'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { countDecisions, findReusableDecisions } from '@/core/staging/staging-session'
-import { staging } from '@/hooks/use-staging'
+import { useStagingContext } from '@/hooks/use-staging'
 import { formatCount, formatDateTime } from '@/lib/format'
 import type { StagingSession } from '@/types'
 
@@ -12,6 +12,7 @@ interface SavedPlansProps {
 }
 
 function SavedPlan({ plan, current }: { plan: StagingSession; current: StagingSession | null }) {
+  const { staging } = useStagingContext()
   const decisionCount = countDecisions(plan)
   const reusableCount = current ? findReusableDecisions(current, plan).length : 0
 

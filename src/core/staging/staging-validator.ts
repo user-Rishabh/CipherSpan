@@ -1,4 +1,4 @@
-import { isSha256 } from '@/core/deduplication/duplicate-matcher'
+import { getGroupChecks } from '@/core/deduplication/fingerprint'
 import type { StagingDecision, StagingFile, StagingGroup, StagingStatus } from '@/types'
 
 export type StagingIssue =
@@ -14,22 +14,14 @@ export type StagingIssue =
   | 'no-candidates'
 
 /** Problems with the group itself, whatever the user decides. */
-export function checkGroup({
-  files,
-  sha256,
-  sizeBytes,
-  verification,
-}: StagingGroup): readonly StagingIssue[] {
+export function checkGroup(group: StagingGroup): readonly StagingIssue[] {
+  const { files, verification } = group
+  const { hasValidHashes, isIdentical } = getGroupChecks(group)
   const issues: StagingIssue[] = []
   if (files.length < 2) issues.push('too-few-files')
   if (new Set(files.map((file) => file.id)).size !== files.length) issues.push('repeated-file')
-  if (!files.every((file) => isSha256(file.hashes.sha256))) {
-    issues.push('incomplete-hash')
-  } else if (
-    !files.every((file) => file.hashes.sha256 === sha256 && file.sizeBytes === sizeBytes)
-  ) {
-    issues.push('content-mismatch')
-  }
+  if (!hasValidHashes) issues.push('incomplete-hash')
+  else if (!isIdentical) issues.push('content-mismatch')
   if (verification !== 'verified') issues.push('contradictory-hashes')
   return issues
 }

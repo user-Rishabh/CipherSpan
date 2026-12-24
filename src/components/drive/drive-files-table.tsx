@@ -1,7 +1,7 @@
-import { ExternalLink } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { CLASS_OPTIONS, describeSupport } from '@/components/drive/drive-labels'
+import { DriveLink } from '@/components/drive/drive-link'
 import { ScannedFilesTable } from '@/components/scanner/scanned-files-table'
 import { Select } from '@/components/ui/select'
 import { MY_DRIVE } from '@/core/drive/drive-index'
@@ -37,18 +37,7 @@ function SupportCell({ file: { name, origin } }: { file: FileNode }) {
         >
           {label}
         </span>
-        {webViewLink && (
-          <a
-            href={webViewLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Open ${name} in Google Drive`}
-            title="Open in Google Drive"
-            className="shrink-0 rounded-sm p-1 text-muted-foreground outline-none hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/40"
-          >
-            <ExternalLink className="size-4" aria-hidden />
-          </a>
-        )}
+        {webViewLink && <DriveLink name={name} href={webViewLink} />}
       </span>
     </td>
   )

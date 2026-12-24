@@ -8,11 +8,11 @@ CipherSpan is a privacy-first web app for finding exact duplicate files across y
 - **Intent-aware:** master-copy suggestions come with reasons you can check.
 - **You decide:** unwanted copies wait in a staging area. Nothing is deleted automatically.
 
-## Status: Phase 8, Google Drive listing
+## Status: Phase 9, duplicates within Google Drive
 
 You can scan a folder, find files with exactly the same content, choose which copy to keep, and delete the extra copies you approve. Everything runs in the browser. Nothing is deleted without your explicit confirmation, and every file is checked again just before it is deleted.
 
-You can also connect Google Drive and see which of its files can be compared exactly. Drive files are listed only: they are not compared yet, and CipherSpan cannot open, change or delete them.
+You can also find identical files within Google Drive, without scanning a folder on the computer, and plan which copies are redundant. This uses details from Google only. CipherSpan cannot open, change or delete Drive files.
 
 **Deleted files may not go to the Recycle Bin, and CipherSpan cannot restore them.** Try it on a copy of a folder first.
 
@@ -25,7 +25,9 @@ You can also connect Google Drive and see which of its files can be compared exa
 | Exact duplicate detection in local files | Done |
 | Master-copy recommendations with reasons | Done |
 | Google sign-in and Google Drive listing | Done, needs a client ID (see [Google Drive setup](#google-drive-setup)) |
-| Duplicate detection in Google Drive, and between Drive and this computer | Not started |
+| Duplicate detection and review within Google Drive | Done |
+| Matching between Google Drive and this computer | Not started |
+| Removing files from Google Drive | Not possible with the read-only permission |
 | Staging, saved decisions and plan export | Done |
 | Saved scan history | Not started |
 | Deleting approved files, with verification and a report | Done |
@@ -47,7 +49,9 @@ Known limits:
 - Scan results, hashes and the Duplicates page are kept in memory and are lost when the page is closed or reloaded. Staging plans and cleanup records are saved in the browser's IndexedDB, which clearing site data also deletes.
 - Recommendations recognise English names only, such as "Copy of" and "Downloads". They judge names, folders and dates, and cannot tell which file is the original.
 - Google Drive listing covers My Drive and files shared with you. Shared drives and files in the trash are left out.
-- Google Docs, Sheets and Slides, shortcuts, and files without a size or without both checksums from Google are listed but cannot be compared. CipherSpan does not download them or ask for more access to get around this.
+- Google Docs, Sheets and Slides, shortcuts, and files without a size or without any checksum from Google are listed but cannot be compared. CipherSpan does not download them or ask for more access to get around this.
+- Copies in Google Drive that belong to someone else do not use your storage, but count towards the potential redundant storage. The affected groups say so.
+- Drive plans cannot be exported yet.
 - The Google sign-in and the Drive list are kept in memory. They are lost when the page is closed or reloaded, and after about an hour Google asks you to connect again.
 - Two tabs open at once do not see each other's staging changes until they are reloaded.
 
@@ -112,7 +116,7 @@ src/
 │   ├── duplicates/ Duplicates page, summary and group list
 │   ├── staging/    Staging page, group review and plan export
 │   ├── cleanup/    Cleanup preview, confirmation, progress and report
-│   ├── drive/      Google Drive connection, scan progress, results and file list
+│   ├── drive/      Google Drive connection, file list, duplicates and staging
 │   ├── settings/   Settings page
 │   └── ui/         Shared primitives
 ├── hooks/          The UI's only route to app data
@@ -122,7 +126,7 @@ src/
 │   ├── cleanup/    Cleanup plan, verification, deletion and report
 │   ├── deduplication/ Matching, grouping and storage calculations
 │   ├── intelligence/ Rules and scoring for recommendations
-│   ├── drive/      Drive scan lifecycle, folder paths and file index
+│   ├── drive/      Drive scan lifecycle, file index and duplicate detection
 │   ├── staging/    Plans, validation rules, totals and the manifest
 │   ├── hashing/    Hashing sessions, worker pool and message protocol
 │   └── scanner/    Scan lifecycle, independent of any storage API
@@ -201,11 +205,20 @@ Cancelling takes effect between steps and never interrupts a rename or a deletio
 1. `google-auth.ts` asks Google for an access token in a popup, with permission to read file details only. The token stays in a private field in memory. It is never stored or logged, and it is sent only to Google.
 2. `drive-client.ts` makes read requests only. It waits and tries again up to five times when Google limits requests or the network fails.
 3. `drive-source.ts` requests files 1,000 at a time, without the trash, until Google reports no further page.
-4. `drive-metadata.ts` checks each entry and puts it in one of four classes: supported binary file, Google Workspace file, file without usable checksums, or unsupported type. A supported file needs a size, an MD5 and a SHA-256 from Google. Nothing is downloaded or exported.
+4. `drive-metadata.ts` checks each entry and puts it in one of four classes: supported binary file, Google Workspace file, file without usable checksums, or unsupported type. A supported file needs a size and at least one checksum, MD5 or SHA-256, from Google. Nothing is downloaded or exported.
 5. `drive-scan-manager.ts` owns the scan state, and `drive-index.ts` removes repeated entries and works out folder paths. If a scan is cancelled or fails, the files found so far stay visible. The result uses the same `FileNode` model as local files, with the source `google-drive`, and is kept in memory like a local scan.
 
-MD5 and SHA-256 values are stored under the name of their algorithm, and a value in the wrong place or format is dropped. Duplicate detection matches SHA-256 only with SHA-256 and uses MD5 only to check MD5. A file with just one of them is never reported as a duplicate.
+MD5 and SHA-256 values are stored under the name of their algorithm, and a value in the wrong place or format is dropped. They are never compared with each other.
 
-Disconnecting withdraws CipherSpan's access at Google and clears the list.
+Disconnecting withdraws CipherSpan's access at Google and clears the list. Saved Drive plans stay in the browser until you delete them.
+
+### How duplicates in Google Drive are found
+
+1. `drive-duplicates.ts` groups the listed files by size, then by checksum. SHA-256 is used where every file of a group has one. A file for which Google gives only an MD5 is matched by MD5.
+2. Every file ends up in one of three classes. **Verified fingerprint match** means the same size and the same checksum of the same algorithm. **Not a duplicate** means it differs from every other file. **Unable to verify** covers everything else: Workspace files, missing sizes or checksums, files that have no algorithm in common, and checksums that contradict each other.
+3. The potential redundant storage of a group is (number of files - 1) x file size. It is reported apart from recovered storage, which is always zero for Google Drive.
+4. The groups go to a staging plan of their own, with the same rules and recommendations as local plans. Drive plans use a separate IndexedDB database, `cipherspan-drive`, which Cleanup never reads. They hold file details, Drive file IDs and links, and the account's email address, but never the sign-in.
+
+Drive files are identified by their Drive file ID, because one Drive folder can hold several files with the same name. When Drive is scanned again, earlier decisions can be reused for groups with the same content and file IDs.
 
 Code in `core`, `adapters`, `storage`, `types` and `workers` must not import React or UI code, so that it can run in a Web Worker. ESLint enforces this.

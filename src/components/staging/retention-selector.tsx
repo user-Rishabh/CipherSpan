@@ -1,4 +1,4 @@
-import { staging } from '@/hooks/use-staging'
+import { useStagingContext } from '@/hooks/use-staging'
 import type { StagingFile } from '@/types'
 
 interface RetentionSelectorProps {
@@ -10,6 +10,7 @@ interface RetentionSelectorProps {
 
 /** One option of the group's "keep this copy" choice. Nothing is selected in advance. */
 export function RetentionSelector({ groupId, file, checked, disabled }: RetentionSelectorProps) {
+  const { staging } = useStagingContext()
   return (
     <label className="flex min-h-9 items-center gap-2 text-sm font-medium whitespace-nowrap has-enabled:cursor-pointer has-disabled:text-muted-foreground">
       <input

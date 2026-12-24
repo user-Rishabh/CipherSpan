@@ -56,9 +56,8 @@ export function DriveScanSummary({ status, progress, failure }: DriveScanSummary
         />
       </div>
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-        This scan only lists files. No Drive file has been checked for duplicates yet. Supported
-        files have a size, an MD5 and a SHA-256 from Google, so they can be compared exactly later.
-        The others can't.
+        Supported files have a size and at least one checksum from Google, so they can be compared
+        exactly. The others can't.
       </p>
     </Card>
   )

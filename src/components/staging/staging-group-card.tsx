@@ -7,6 +7,7 @@ import { StagingActions } from '@/components/staging/staging-actions'
 import { StagingFileList } from '@/components/staging/staging-file-list'
 import { ISSUE_MESSAGES } from '@/components/staging/staging-labels'
 import { StagingStatusLabel } from '@/components/staging/staging-status-label'
+import { getFingerprint } from '@/core/deduplication/fingerprint'
 import { calculatePotentialBytes } from '@/core/staging/staging-calculator'
 import { getStagingStatus, validateForStaging } from '@/core/staging/staging-validator'
 import { formatBytes, formatCount } from '@/lib/format'
@@ -73,7 +74,7 @@ export function StagingGroupCard({
       <div id={detailsId} hidden={!expanded} className="border-t bg-muted/40 px-5 py-4">
         {expanded && (
           <>
-            <Fingerprint sha256={group.sha256} isVerified={group.verification === 'verified'} />
+            <Fingerprint {...getFingerprint(group)} isVerified={group.verification === 'verified'} />
             <p className="mt-3 text-sm break-all text-muted-foreground">Group ID: {group.id}</p>
             <RecommendationPanel group={group} decision={decision} rootName={rootName} />
             <StagingFileList

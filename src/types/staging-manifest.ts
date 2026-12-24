@@ -1,7 +1,7 @@
 import type { IsoDateString } from './common'
 import type { DuplicateVerification } from './duplicate-group'
 import type { FileSourceKind } from './file-source'
-import type { ContentHashes } from './hashing'
+import type { ContentFingerprint, ContentHashes } from './hashing'
 import type { MasterRecommendation } from './recommendation'
 
 /**
@@ -18,12 +18,25 @@ export interface StagingFile {
   sizeBytes: number
   modifiedAt: IsoDateString | null
   hashes: ContentHashes
+  /** Set for Google Drive files only. */
+  drive?: DriveFileReference
+}
+
+export interface DriveFileReference {
+  /** Identifies the file. Drive allows several files with the same name in one folder. */
+  fileId: string
+  webViewLink: string | null
+  /** Null when Google does not say. */
+  ownedByMe: boolean | null
 }
 
 export interface StagingGroup {
   /** ID of the duplicate group this was created from. */
   id: string
+  /** Empty if `fingerprint` is an MD5. */
   sha256: string
+  /** Set for Google Drive groups, which can also be matched by MD5. */
+  fingerprint?: ContentFingerprint
   /** Size of a single copy. */
   sizeBytes: number
   files: readonly StagingFile[]

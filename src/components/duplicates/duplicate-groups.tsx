@@ -1,5 +1,5 @@
 import { CircleCheck, FileSearch } from 'lucide-react'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 
 import { DuplicateGroupCard } from '@/components/duplicates/duplicate-group-card'
 import { TablePagination } from '@/components/scanner/table-pagination'
@@ -39,9 +39,11 @@ const SIZE_OPTIONS = (Object.keys(SIZE_FILTERS) as SizeFilter[]).map((value) => 
 interface DuplicateGroupsProps {
   groups: readonly DuplicateGroup[]
   rootName: string
+  /** Shows one group. Google Drive groups have a card of their own. */
+  renderGroup?: (group: DuplicateGroup) => ReactNode
 }
 
-export function DuplicateGroups({ groups, rootName }: DuplicateGroupsProps) {
+export function DuplicateGroups({ groups, rootName, renderGroup }: DuplicateGroupsProps) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<GroupSort>('recoverable')
   const [size, setSize] = useState<SizeFilter>('any')
@@ -117,7 +119,7 @@ export function DuplicateGroups({ groups, rootName }: DuplicateGroupsProps) {
           <ul className="divide-y">
             {visible.slice(start, start + PAGE_SIZE).map((group) => (
               <li key={group.id}>
-                <DuplicateGroupCard group={group} rootName={rootName} />
+                {renderGroup?.(group) ?? <DuplicateGroupCard group={group} rootName={rootName} />}
               </li>
             ))}
           </ul>

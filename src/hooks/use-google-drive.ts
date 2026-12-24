@@ -14,9 +14,14 @@ const auth: GoogleAuth = new GoogleAuth({
   loadAccount: () => loadAccountEmail(client),
 })
 const client = new DriveClient(auth)
-const driveScanner = new DriveScanManager(createDriveSource(client))
+export const driveScanner = new DriveScanManager(createDriveSource(client))
 
 let lastAccount: string | null = null
+
+/** The account whose files are listed, even if its sign-in has expired since. */
+export function getScannedAccount(): string | null {
+  return lastAccount
+}
 
 async function connect(): Promise<boolean> {
   const isConnected = await auth.connect()

@@ -64,7 +64,7 @@ export function DuplicateGroupCard({ group, rootName }: DuplicateGroupCardProps)
                 you rely on this group.
               </p>
             )}
-            <Fingerprint sha256={group.sha256} isVerified={isVerified} />
+            <Fingerprint value={group.sha256} isVerified={isVerified} />
             <DuplicateFileTable files={group.files} rootName={rootName} />
           </>
         )}

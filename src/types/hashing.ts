@@ -4,6 +4,14 @@ export interface ContentHashes {
   sha256: string
 }
 
+export type ChecksumAlgorithm = keyof ContentHashes
+
+/** A digest that always carries its algorithm, so unlike values cannot be compared by mistake. */
+export interface ContentFingerprint {
+  algorithm: ChecksumAlgorithm
+  value: string
+}
+
 export type HashFailureReason =
   | 'permission-denied'
   | 'not-found'

@@ -2,6 +2,8 @@ export const ROUTES = {
   overview: '/',
   scan: '/scan',
   drive: '/google-drive',
+  driveDuplicates: '/google-drive/duplicates',
+  driveStaging: '/google-drive/staging',
   duplicates: '/duplicates',
   staging: '/staging',
   cleanup: '/cleanup',

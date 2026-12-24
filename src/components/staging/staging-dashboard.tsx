@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SearchInput } from '@/components/ui/search-input'
 import { Select } from '@/components/ui/select'
-import { staging } from '@/hooks/use-staging'
+import { useStagingContext } from '@/hooks/use-staging'
 import { formatCount, formatDateTime } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
 import { filterStagingGroups, sortStagingGroups } from '@/lib/staging-list'
@@ -29,6 +29,7 @@ const STATUS_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
 ]
 
 function StaleNotice({ session }: { session: StagingSession }) {
+  const isDrive = useStagingContext().source === 'google-drive'
   return (
     <Card role="note" className="flex gap-3 p-5 text-sm leading-relaxed">
       <History className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
@@ -37,10 +38,10 @@ function StaleNotice({ session }: { session: StagingSession }) {
         {formatDateTime(session.detectedAt)}. Files may have been changed, moved or deleted since.
         You can keep planning, but{' '}
         <Link
-          to={ROUTES.scan}
+          to={isDrive ? ROUTES.drive : ROUTES.scan}
           className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
         >
-          scan the folder again
+          {isDrive ? 'scan Google Drive again' : 'scan the folder again'}
         </Link>{' '}
         before you act on it.
       </p>
@@ -63,6 +64,7 @@ export function StagingDashboard({
   isCurrent,
   children,
 }: StagingDashboardProps) {
+  const { staging } = useStagingContext()
   const { groups, decisions } = session
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
