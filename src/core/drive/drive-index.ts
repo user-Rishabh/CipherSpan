@@ -1,6 +1,6 @@
 import type { DriveFile, DriveFolder } from '@/core/drive/drive-types'
 import { getExtension } from '@/core/file-names'
-import type { FileNode } from '@/types'
+import type { DriveSupport, FileNode } from '@/types'
 
 export const DRIVE_SOURCE_ID = 'google-drive'
 export const MY_DRIVE = 'My Drive'
@@ -27,10 +27,15 @@ export class DriveIndex {
     return this.#files.size
   }
 
-  countSupported(): number {
-    let count = 0
-    for (const { support } of this.#files.values()) if (support === 'comparable') count += 1
-    return count
+  countByClass(): Record<DriveSupport, number> {
+    const counts = {
+      comparable: 0,
+      'google-workspace': 0,
+      'no-checksum': 0,
+      'unsupported-type': 0,
+    }
+    for (const { support } of this.#files.values()) counts[support] += 1
+    return counts
   }
 
   /** `rootFolderId` is null when it could not be read. Paths then lack their first part. */

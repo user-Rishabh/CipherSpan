@@ -8,7 +8,22 @@ export const FILE_FIELDS =
 
 const GOOGLE_TYPE_PREFIX = 'application/vnd.google-apps.'
 const FOLDER_TYPE = `${GOOGLE_TYPE_PREFIX}folder`
-const SHORTCUT_TYPE = `${GOOGLE_TYPE_PREFIX}shortcut`
+/** Google's own editors. Its other types are shortcuts, app links and the like. */
+const WORKSPACE_TYPES = new Set(
+  [
+    'document',
+    'spreadsheet',
+    'presentation',
+    'form',
+    'drawing',
+    'script',
+    'site',
+    'jam',
+    'map',
+    'vid',
+    'mail-layout',
+  ].map((type) => GOOGLE_TYPE_PREFIX + type),
+)
 const MD5_PATTERN = /^[0-9a-f]{32}$/
 
 /** Reads one entry of a listing. Nothing about its shape is taken for granted. */
@@ -53,9 +68,10 @@ function getSupport(
   sizeBytes: number | null,
   { md5, sha256 }: DriveChecksums,
 ): DriveSupport {
-  if (mimeType === SHORTCUT_TYPE) return 'shortcut'
-  // Docs, Sheets, Slides and the like have no fixed content to compare.
-  if (mimeType?.startsWith(GOOGLE_TYPE_PREFIX)) return 'google-workspace'
+  if (mimeType?.startsWith(GOOGLE_TYPE_PREFIX)) {
+    // Docs, Sheets, Slides and the like have no fixed content to compare.
+    return WORKSPACE_TYPES.has(mimeType) ? 'google-workspace' : 'unsupported-type'
+  }
   return sizeBytes !== null && md5 !== null && sha256 !== null ? 'comparable' : 'no-checksum'
 }
 

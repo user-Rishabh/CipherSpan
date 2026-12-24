@@ -47,7 +47,7 @@ Known limits:
 - Scan results, hashes and the Duplicates page are kept in memory and are lost when the page is closed or reloaded. Staging plans and cleanup records are saved in the browser's IndexedDB, which clearing site data also deletes.
 - Recommendations recognise English names only, such as "Copy of" and "Downloads". They judge names, folders and dates, and cannot tell which file is the original.
 - Google Drive listing covers My Drive and files shared with you. Shared drives and files in the trash are left out.
-- Google Docs, Sheets, Slides, shortcuts and files without checksums from Google are listed as unsupported.
+- Google Docs, Sheets and Slides, shortcuts, and files without a size or without both checksums from Google are listed but cannot be compared. CipherSpan does not download them or ask for more access to get around this.
 - The Google sign-in and the Drive list are kept in memory. They are lost when the page is closed or reloaded, and after about an hour Google asks you to connect again.
 - Two tabs open at once do not see each other's staging changes until they are reloaded.
 
@@ -201,8 +201,10 @@ Cancelling takes effect between steps and never interrupts a rename or a deletio
 1. `google-auth.ts` asks Google for an access token in a popup, with permission to read file details only. The token stays in a private field in memory. It is never stored or logged, and it is sent only to Google.
 2. `drive-client.ts` makes read requests only. It waits and tries again up to five times when Google limits requests or the network fails.
 3. `drive-source.ts` requests files 1,000 at a time, without the trash, until Google reports no further page.
-4. `drive-metadata.ts` checks each entry and decides whether it is supported: it needs a size, an MD5 and a SHA-256 from Google. Nothing is downloaded or exported.
-5. `drive-scan-manager.ts` owns the scan state, and `drive-index.ts` removes repeated entries and works out folder paths. If a scan is cancelled or fails, the files found so far stay visible.
+4. `drive-metadata.ts` checks each entry and puts it in one of four classes: supported binary file, Google Workspace file, file without usable checksums, or unsupported type. A supported file needs a size, an MD5 and a SHA-256 from Google. Nothing is downloaded or exported.
+5. `drive-scan-manager.ts` owns the scan state, and `drive-index.ts` removes repeated entries and works out folder paths. If a scan is cancelled or fails, the files found so far stay visible. The result uses the same `FileNode` model as local files, with the source `google-drive`, and is kept in memory like a local scan.
+
+MD5 and SHA-256 values are stored under the name of their algorithm, and a value in the wrong place or format is dropped. Duplicate detection matches SHA-256 only with SHA-256 and uses MD5 only to check MD5. A file with just one of them is never reported as a duplicate.
 
 Disconnecting withdraws CipherSpan's access at Google and clears the list.
 

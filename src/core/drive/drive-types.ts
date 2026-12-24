@@ -68,11 +68,12 @@ export interface DriveScanProgress {
   elapsedMs: number
   /** Files found so far. Folders and trashed files are not counted. */
   filesDiscovered: number
-  /** Files with everything that an exact comparison needs. */
-  supportedFiles: number
-  unsupportedFiles: number
-  /** Requests that failed for good, and entries without usable details. */
-  failedMetadata: number
+  /** The same files by class. The numbers add up to `filesDiscovered`. */
+  filesByClass: Readonly<Record<DriveSupport, number>>
+  /** Requests that failed for good. Ones that worked after a retry are not counted. */
+  failedRequests: number
+  /** Entries left out because Google sent them without a usable ID or name. */
+  unreadableEntries: number
   pagesRead: number
   /** Set while a request waits to be repeated. */
   waitingMs: number | null

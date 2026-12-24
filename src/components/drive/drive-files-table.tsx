@@ -1,19 +1,18 @@
 import { ExternalLink } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-import { SUPPORT_DETAILS, SUPPORT_LABELS } from '@/components/drive/drive-labels'
+import { CLASS_OPTIONS, describeSupport } from '@/components/drive/drive-labels'
 import { ScannedFilesTable } from '@/components/scanner/scanned-files-table'
 import { Select } from '@/components/ui/select'
 import { MY_DRIVE } from '@/core/drive/drive-index'
 import { cn } from '@/lib/utils'
-import type { FileNode } from '@/types'
+import type { DriveSupport, FileNode } from '@/types'
 
-type SupportFilter = 'all' | 'supported' | 'unsupported'
+type ClassFilter = 'all' | DriveSupport
 
-const FILTERS: readonly { value: SupportFilter; label: string }[] = [
+const FILTERS: readonly { value: ClassFilter; label: string }[] = [
   { value: 'all', label: 'All files' },
-  { value: 'supported', label: 'Supported' },
-  { value: 'unsupported', label: 'Unsupported' },
+  ...CLASS_OPTIONS,
 ]
 
 const COMPARISON_COLUMN = {
@@ -21,21 +20,22 @@ const COMPARISON_COLUMN = {
   render: (file: FileNode) => <SupportCell file={file} />,
 }
 
-function isSupported({ origin }: FileNode): boolean {
-  return origin.kind === 'google-drive' && origin.support === 'comparable'
+function isOfClass({ origin }: FileNode, value: DriveSupport): boolean {
+  return origin.kind === 'google-drive' && origin.support === value
 }
 
 function SupportCell({ file: { name, origin } }: { file: FileNode }) {
   if (origin.kind !== 'google-drive') return <td />
   const { support, webViewLink } = origin
+  const { label, detail } = describeSupport(origin)
   return (
     <td className="px-4 py-2.5">
       <span className="flex items-center justify-between gap-2">
         <span
           className={cn('truncate', support !== 'comparable' && 'text-muted-foreground')}
-          title={SUPPORT_DETAILS[support]}
+          title={detail}
         >
-          {SUPPORT_LABELS[support]}
+          {label}
         </span>
         {webViewLink && (
           <a
@@ -55,20 +55,17 @@ function SupportCell({ file: { name, origin } }: { file: FileNode }) {
 }
 
 export function DriveFilesTable({ files }: { files: readonly FileNode[] }) {
-  const [filter, setFilter] = useState<SupportFilter>('all')
+  const [filter, setFilter] = useState<ClassFilter>('all')
   const visible = useMemo(
-    () =>
-      filter === 'all'
-        ? files
-        : files.filter((file) => isSupported(file) === (filter === 'supported')),
+    () => (filter === 'all' ? files : files.filter((file) => isOfClass(file, filter))),
     [files, filter],
   )
   const select = (
     <Select
       value={filter}
       options={FILTERS}
-      label="Filter by comparison support"
-      className="sm:w-40"
+      label="Filter by file class"
+      className="sm:w-60"
       onChange={setFilter}
     />
   )

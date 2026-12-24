@@ -17,9 +17,9 @@ const INITIAL_STATE: DriveScanState = {
     status: 'idle',
     elapsedMs: 0,
     filesDiscovered: 0,
-    supportedFiles: 0,
-    unsupportedFiles: 0,
-    failedMetadata: 0,
+    filesByClass: new DriveIndex().countByClass(),
+    failedRequests: 0,
+    unreadableEntries: 0,
     pagesRead: 0,
     waitingMs: null,
   },
@@ -38,7 +38,8 @@ interface ActiveScan {
   timer: ReturnType<typeof setInterval>
   index: DriveIndex
   rootFolderId: string | null
-  failedMetadata: number
+  failedRequests: number
+  unreadableEntries: number
   pagesRead: number
   waitingMs: number | null
 }
@@ -65,7 +66,8 @@ export class DriveScanManager {
       timer: setInterval(() => this.#publish(scan), DRIVE_PUBLISH_INTERVAL_MS),
       index: new DriveIndex(),
       rootFolderId: null,
-      failedMetadata: 0,
+      failedRequests: 0,
+      unreadableEntries: 0,
       pagesRead: 0,
       waitingMs: null,
     }
@@ -90,7 +92,7 @@ export class DriveScanManager {
       }
       this.#finish(scan, 'completed')
     } catch (error) {
-      if (this.#active === scan) scan.failedMetadata += 1
+      if (this.#active === scan) scan.failedRequests += 1
       this.#finish(scan, 'failed', getKind(error))
     }
   }
@@ -120,7 +122,7 @@ export class DriveScanManager {
       const kind = getKind(error)
       // These would fail every later request as well.
       if (kind !== 'unexpected' && kind !== 'server') throw error
-      scan.failedMetadata += 1
+      scan.failedRequests += 1
     }
   }
 
@@ -152,23 +154,21 @@ function addEntry(scan: ActiveScan, entry: DriveEntry): void {
       scan.index.addFolder(entry.folder)
       return
     case 'invalid':
-      scan.failedMetadata += 1
+      scan.unreadableEntries += 1
       return
     case 'trashed':
   }
 }
 
 function toProgress(scan: ActiveScan, status: FinalStatus | 'scanning'): DriveScanProgress {
-  const filesDiscovered = scan.index.fileCount
-  const supportedFiles = scan.index.countSupported()
   return {
     scanId: scan.id,
     status,
     elapsedMs: performance.now() - scan.startedTick,
-    filesDiscovered,
-    supportedFiles,
-    unsupportedFiles: filesDiscovered - supportedFiles,
-    failedMetadata: scan.failedMetadata,
+    filesDiscovered: scan.index.fileCount,
+    filesByClass: scan.index.countByClass(),
+    failedRequests: scan.failedRequests,
+    unreadableEntries: scan.unreadableEntries,
     pagesRead: scan.pagesRead,
     waitingMs: scan.waitingMs,
   }

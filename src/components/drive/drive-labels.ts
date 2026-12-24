@@ -1,6 +1,9 @@
 import type { SignInProblem } from '@/adapters/google-drive/google-auth'
-import type { DriveErrorKind } from '@/core/drive/drive-types'
-import type { DriveSupport } from '@/types'
+import type { DriveErrorKind, DriveScanProgress } from '@/core/drive/drive-types'
+import { formatCount } from '@/lib/format'
+import type { DriveSupport, FileOrigin } from '@/types'
+
+type DriveOrigin = Extract<FileOrigin, { kind: 'google-drive' }>
 
 export const SIGN_IN_MESSAGES: Record<SignInProblem, string> = {
   'library-unavailable':
@@ -24,16 +27,55 @@ export const DRIVE_ERROR_MESSAGES: Record<DriveErrorKind, string> = {
   unexpected: "Google Drive sent an answer that CipherSpan couldn't use. Try again.",
 }
 
-export const SUPPORT_LABELS: Record<DriveSupport, string> = {
-  comparable: 'Supported',
-  'google-workspace': 'Google file',
-  shortcut: 'Shortcut',
-  'no-checksum': 'No checksum',
+export const CLASS_LABELS: Record<DriveSupport, string> = {
+  comparable: 'Supported binary files',
+  'google-workspace': 'Workspace files',
+  'no-checksum': 'Without usable checksums',
+  'unsupported-type': 'Unsupported types',
 }
 
-export const SUPPORT_DETAILS: Record<DriveSupport, string> = {
-  comparable: 'Google provides the size and checksums of this file.',
-  'google-workspace': 'Docs, Sheets, Slides and similar files have no fixed content to compare.',
-  shortcut: 'A shortcut points to another file and has no content of its own.',
-  'no-checksum': 'Google does not provide the size and both checksums for this file.',
+const CLASSES = Object.keys(CLASS_LABELS) as DriveSupport[]
+
+export const CLASS_OPTIONS = CLASSES.map((value) => ({ value, label: CLASS_LABELS[value] }))
+
+/** The counts shown during and after a scan. */
+export function getDriveCounts({
+  filesDiscovered,
+  filesByClass,
+  failedRequests,
+}: DriveScanProgress) {
+  return [
+    { label: 'Files discovered', value: formatCount(filesDiscovered) },
+    ...CLASSES.map((value) => ({
+      label: CLASS_LABELS[value],
+      value: formatCount(filesByClass[value]),
+    })),
+    { label: 'Failed requests', value: formatCount(failedRequests) },
+  ]
+}
+
+/** Says for one file whether it can be compared. Names the algorithm of an incomplete set. */
+export function describeSupport({
+  support,
+  checksums: { md5, sha256 },
+}: Pick<DriveOrigin, 'support' | 'checksums'>): { label: string; detail: string } {
+  switch (support) {
+    case 'comparable':
+      return { label: 'Supported', detail: `Checksums from Google\nMD5: ${md5}\nSHA-256: ${sha256}` }
+    case 'google-workspace':
+      return {
+        label: 'Workspace',
+        detail: 'Docs, Sheets, Slides and similar files have no fixed content to compare.',
+      }
+    case 'unsupported-type':
+      return {
+        label: 'Unsupported',
+        detail: 'Shortcuts and links to other apps have no content of their own.',
+      }
+    case 'no-checksum':
+      if (md5 && sha256) return { label: 'No size', detail: 'Google does not report the size.' }
+      if (md5) return { label: 'MD5 only', detail: 'Google reports no SHA-256 for this file.' }
+      if (sha256) return { label: 'SHA-256 only', detail: 'Google reports no MD5 for this file.' }
+      return { label: 'No checksum', detail: 'Google reports no checksum for this file.' }
+  }
 }

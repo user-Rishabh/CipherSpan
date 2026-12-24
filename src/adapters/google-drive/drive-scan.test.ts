@@ -4,7 +4,7 @@ import { DriveClient } from '@/adapters/google-drive/drive-client'
 import { readDriveEntry } from '@/adapters/google-drive/drive-metadata'
 import { createDriveSource } from '@/adapters/google-drive/drive-source'
 import { GoogleAuth } from '@/adapters/google-drive/google-auth'
-import { isEligible } from '@/core/deduplication/duplicate-matcher'
+import { isEligible, matchFiles, selectEligible } from '@/core/deduplication/duplicate-matcher'
 import { DriveScanManager } from '@/core/drive/drive-scan-manager'
 import { describeFileType, getLocation } from '@/lib/file-list'
 import {
@@ -95,7 +95,7 @@ describe('metadata', () => {
     expect(originOf(file)).toMatchObject({ support: 'no-checksum', checksums })
     expect(file).toMatchObject({ hashStatus: 'pending', hashes: null })
     expect(file && isEligible(file)).toBe(false)
-    expect(progress()).toMatchObject({ supportedFiles: 0, unsupportedFiles: 1 })
+    expect(progress()).toMatchObject({ filesByClass: { comparable: 0, 'no-checksum': 1 } })
   })
 
   it.each([
@@ -103,8 +103,9 @@ describe('metadata', () => {
     ['spreadsheet', 'google-workspace', 'Google Sheets'],
     ['presentation', 'google-workspace', 'Google Slides'],
     ['form', 'google-workspace', 'Google file'],
-    ['shortcut', 'shortcut', 'Shortcut'],
-  ])('marks a Google %s as unsupported', async (type, support, label) => {
+    ['shortcut', 'unsupported-type', 'Shortcut'],
+    ['drive-sdk.123', 'unsupported-type', 'Google file'],
+  ])('never offers a Google %s for comparison', async (type, support, label) => {
     const mimeType = `application/vnd.google-apps.${type}`
     // Even complete checksums must not make such a file comparable.
     const { manager, drive } = await setup([[driveFile('g1', { name: 'Plan', mimeType })]])
@@ -114,6 +115,54 @@ describe('metadata', () => {
     expect(file && describeFileType(file)).toBe(label)
     expect(file && isEligible(file)).toBe(false)
     expect(drive.requests.some(({ url }) => url.pathname.includes('export'))).toBe(false)
+  })
+
+  it('counts every file in exactly one class', async () => {
+    const { manager, progress } = await setup([
+      [
+        driveFile('a'),
+        driveFile('b'),
+        driveFile('doc', { mimeType: 'application/vnd.google-apps.document' }),
+        driveFile('md5', { sha256Checksum: undefined }),
+        driveFile('link', { mimeType: 'application/vnd.google-apps.shortcut' }),
+        driveFolder('folder', 'Folder', 'ROOT'),
+        driveFile('gone', { trashed: true }),
+      ],
+    ])
+    await manager.start()
+    expect(progress()).toMatchObject({
+      filesDiscovered: 5,
+      filesByClass: {
+        comparable: 2,
+        'google-workspace': 1,
+        'no-checksum': 1,
+        'unsupported-type': 1,
+      },
+    })
+  })
+
+  it('keeps each checksum with its algorithm and never swaps them', () => {
+    const swapped = readFile(
+      driveFile('a', { md5Checksum: 'b'.repeat(64), sha256Checksum: 'a'.repeat(32) }),
+    )
+    expect(swapped).toMatchObject({
+      checksums: { md5: null, sha256: null },
+      support: 'no-checksum',
+    })
+  })
+
+  it('claims no duplicates where fingerprints are missing', async () => {
+    const { manager } = await setup([
+      [
+        driveFile('a', { sha256Checksum: undefined }),
+        driveFile('b', { sha256Checksum: undefined }),
+        driveFile('c', { md5Checksum: undefined }),
+        driveFile('d'),
+      ],
+    ])
+    await manager.start()
+    // Same size and same MD5 are not enough. Only one file has both fingerprints.
+    expect(matchFiles(selectEligible(manager.getState().files))).toEqual([])
   })
 
   it('agrees with duplicate detection on what can be compared', () => {
@@ -164,7 +213,7 @@ describe('listing', () => {
     ])
     await manager.start()
     expect(names()).toEqual(['a.pdf', 'b.pdf', 'c.pdf'])
-    expect(progress()).toMatchObject({ status: 'completed', pagesRead: 3, failedMetadata: 0 })
+    expect(progress()).toMatchObject({ status: 'completed', pagesRead: 3, failedRequests: 0 })
 
     const lists = drive.requests.filter(({ url }) => url.pathname.endsWith('/files'))
     expect(lists.map(({ url }) => url.searchParams.get('pageToken'))).toEqual([
@@ -182,13 +231,13 @@ describe('listing', () => {
     ])
     await manager.start()
     expect(names()).toEqual(['a.pdf'])
-    expect(progress()).toMatchObject({ filesDiscovered: 1, failedMetadata: 0 })
+    expect(progress()).toMatchObject({ filesDiscovered: 1, failedRequests: 0 })
   })
 
   it('counts entries without usable details', async () => {
     const { manager, progress } = await setup([[driveFile('a'), { id: 'broken' }]])
     await manager.start()
-    expect(progress()).toMatchObject({ filesDiscovered: 1, failedMetadata: 1 })
+    expect(progress()).toMatchObject({ filesDiscovered: 1, failedRequests: 0, unreadableEntries: 1 })
   })
 
   it('counts a file once when it moves between pages', async () => {
@@ -232,7 +281,7 @@ describe('listing', () => {
     )
     const { manager, progress } = await setup(pages)
     await manager.start()
-    expect(progress()).toMatchObject({ filesDiscovered: 100_000, supportedFiles: 100_000 })
+    expect(progress()).toMatchObject({ filesDiscovered: 100_000, filesByClass: { comparable: 100_000 } })
     expect(manager.getState().files[1]?.relativePath).toBe('My Drive/Folder 1/0-1.pdf')
   })
 })
@@ -272,7 +321,7 @@ describe('folders', () => {
     ])
     drive.intercept((url) => (url.pathname.endsWith('/root') ? apiError(404, 'notFound') : null))
     await manager.start()
-    expect(progress()).toMatchObject({ status: 'completed', failedMetadata: 1 })
+    expect(progress()).toMatchObject({ status: 'completed', failedRequests: 1 })
     expect(manager.getState().files[0]?.relativePath).toBe('Photos/a.pdf')
   })
 })
@@ -285,7 +334,7 @@ describe('interruptions', () => {
     )
     await manager.start()
     expect(manager.getState()).toMatchObject({
-      progress: { status: 'failed', failedMetadata: 1 },
+      progress: { status: 'failed', failedRequests: 1 },
       failure: 'sign-in-expired',
     })
     expect(names()).toEqual(['a.pdf'])
@@ -306,7 +355,7 @@ describe('interruptions', () => {
     expect(progress()).toMatchObject({ status: 'scanning', waitingMs: expect.any(Number) })
     await vi.advanceTimersByTimeAsync(3_000)
     await done
-    expect(progress()).toMatchObject({ status: 'completed', waitingMs: null, failedMetadata: 0 })
+    expect(progress()).toMatchObject({ status: 'completed', waitingMs: null, failedRequests: 0 })
   })
 
   it('cancels at once, keeps partial results and sends nothing more', async () => {

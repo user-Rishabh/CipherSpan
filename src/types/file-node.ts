@@ -1,20 +1,24 @@
 import type { IsoDateString } from './common'
 import type { ContentHashes, HashFailureReason, HashStatus } from './hashing'
 
-/** Checksums as reported by Google Drive. Null when it reports none. */
+/**
+ * Checksums as reported by Google Drive, each under the name of its algorithm.
+ * Null when it reports none. Values of different algorithms are never comparable.
+ */
 export interface DriveChecksums {
   md5: string | null
   sha256: string | null
 }
 
-/** Whether a Drive file can take part in an exact comparison, and if not, why. */
+/** Class of a Drive file: whether it can take part in an exact comparison, and if not, why. */
 export type DriveSupport =
   | 'comparable'
   /** Docs, Sheets, Slides and similar files, which have no fixed content. */
   | 'google-workspace'
-  | 'shortcut'
-  /** Google reports no size, or not both checksums. */
+  /** An ordinary file, but Google reports no size, or not both checksums. */
   | 'no-checksum'
+  /** Entries without content of their own, such as shortcuts and links to other apps. */
+  | 'unsupported-type'
 
 /** Provider-specific details needed to read the file later. */
 export type FileOrigin =

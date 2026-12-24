@@ -1,8 +1,9 @@
+import { getDriveCounts } from '@/components/drive/drive-labels'
 import { StatList } from '@/components/scanner/stat-list'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import type { DriveScanProgress } from '@/core/drive/drive-types'
-import { formatCount, formatDuration } from '@/lib/format'
+import { formatDuration } from '@/lib/format'
 
 interface DriveScanProgressCardProps {
   progress: DriveScanProgress
@@ -37,10 +38,7 @@ export function DriveScanProgressCard({ progress, onCancel }: DriveScanProgressC
       <div className="mt-5">
         <StatList
           stats={[
-            { label: 'Files discovered', value: formatCount(progress.filesDiscovered) },
-            { label: 'Supported', value: formatCount(progress.supportedFiles) },
-            { label: 'Unsupported', value: formatCount(progress.unsupportedFiles) },
-            { label: 'Failed requests', value: formatCount(progress.failedMetadata) },
+            ...getDriveCounts(progress),
             { label: 'Elapsed time', value: formatDuration(progress.elapsedMs) },
           ]}
         />

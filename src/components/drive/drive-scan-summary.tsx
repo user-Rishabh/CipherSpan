@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck, CircleSlash } from 'lucide-react'
 
-import { DRIVE_ERROR_MESSAGES } from '@/components/drive/drive-labels'
+import { DRIVE_ERROR_MESSAGES, getDriveCounts } from '@/components/drive/drive-labels'
 import { StatList } from '@/components/scanner/stat-list'
 import { Card } from '@/components/ui/card'
 import type { DriveErrorKind, DriveScanProgress } from '@/core/drive/drive-types'
@@ -37,13 +37,17 @@ export function DriveScanSummary({ status, progress, failure }: DriveScanSummary
           The list is incomplete. Some folder names may be missing.
         </p>
       )}
+      {progress.unreadableEntries > 0 && (
+        <p className="mt-1 text-sm text-muted-foreground">
+          {formatCount(progress.unreadableEntries)} more{' '}
+          {progress.unreadableEntries === 1 ? 'entry was' : 'entries were'} left out, because Google
+          sent no usable name or ID.
+        </p>
+      )}
       <div className="mt-5">
         <StatList
           stats={[
-            { label: 'Total files', value: formatCount(progress.filesDiscovered) },
-            { label: 'Supported', value: formatCount(progress.supportedFiles) },
-            { label: 'Unsupported', value: formatCount(progress.unsupportedFiles) },
-            { label: 'Failed requests', value: formatCount(progress.failedMetadata) },
+            ...getDriveCounts(progress),
             {
               label: 'Time taken',
               value: progress.elapsedMs < 1000 ? 'Under 1 s' : formatDuration(progress.elapsedMs),
@@ -52,8 +56,9 @@ export function DriveScanSummary({ status, progress, failure }: DriveScanSummary
         />
       </div>
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-        Supported files have a size and checksums from Google, so they can take part in exact
-        duplicate detection. Comparing Drive files isn't available yet.
+        This scan only lists files. No Drive file has been checked for duplicates yet. Supported
+        files have a size, an MD5 and a SHA-256 from Google, so they can be compared exactly later.
+        The others can't.
       </p>
     </Card>
   )
