@@ -2,47 +2,6 @@
 @import '@fontsource-variable/instrument-sans';
 
 :root {
-  color-scheme: light;
-
-  --background: #f7f5ef;
-  --foreground: #242923;
-  --card: #ffffff;
-  --card-foreground: #242923;
-  --popover: #ffffff;
-  --popover-foreground: #242923;
-
-  /* The accent marks things: progress, active items, focus and illustrations. */
-  --primary: #71866b;
-  /* A deeper step of it, for text and buttons, where the accent is too light to read. */
-  --primary-strong: #52664c;
-  --primary-foreground: #ffffff;
-  --secondary: #eceae1;
-  --secondary-foreground: #242923;
-  --muted: #f7f5ef;
-  /* Secondary text that has to be read. Meets 4.5:1 on cards and on the background. */
-  --muted-foreground: #666c61;
-  /* Secondary text and icons that only accompany something else. */
-  --subtle: #858a80;
-  --accent: #e9eee6;
-  --accent-foreground: #44573f;
-  --destructive: #a43d2b;
-  --success: #4c7048;
-  --border: #e8e6de;
-  --input: #d6d3c7;
-  --ring: #71866b;
-  /* The most prominent button on a page. */
-  --ink: #222923;
-  --ink-foreground: #ffffff;
-  --ink-shadow: 0 1px 2px rgb(36 41 35 / 0.04), 0 6px 16px -8px rgb(36 41 35 / 0.08);
-  --sidebar: #222923;
-  --sidebar-foreground: #b4b9ae;
-  --sidebar-accent: #323a32;
-  --sidebar-border: #363e36;
-  --radius: 0.75rem;
-}
-
-/* The public pages: landing and sign-in. Set on the root element by `useNightTheme`. */
-.night {
   color-scheme: dark;
 
   --background: #080a09;
@@ -52,28 +11,37 @@
   --popover: #141816;
   --popover-foreground: #f2f5f0;
 
+  /* The accent marks things: progress, active items, focus and illustrations. */
   --primary: #9ccf8b;
+  /* A brighter step of it, for text and buttons, where it has to be easy to read. */
   --primary-strong: #b4dfa6;
   --primary-foreground: #0b100a;
   --secondary: #1b201d;
   --secondary-foreground: #f2f5f0;
   --muted: #171b19;
+  /* Secondary text that has to be read. Meets 4.5:1 on cards and on the background. */
   --muted-foreground: #a1a99f;
+  /* Secondary text and icons that only accompany something else. */
   --subtle: #7f887d;
   --accent: #1a241a;
   --accent-foreground: #b4dfa6;
   --destructive: #f39a88;
+  --destructive-foreground: #230d08;
   --success: #9ccf8b;
   --border: #1f2522;
   --input: #38403b;
   --ring: #9ccf8b;
-
-  /* A pale key, lit from above. */
+  /* The most prominent button on a page: a pale key, lit from above. */
   --ink: #e9ede6;
   --ink-foreground: #161a16;
   --ink-shadow:
     inset 0 1px 0 #ffffff, inset 0 -2px 0 rgb(0 0 0 / 0.16), 0 0 0 1px rgb(255 255 255 / 0.12),
     0 0 28px rgb(214 240 205 / 0.16);
+  --sidebar: #0b0e0c;
+  --sidebar-foreground: #a1a99f;
+  --sidebar-accent: #1b211d;
+  --sidebar-border: #1f2522;
+  --radius: 0.75rem;
 }
 
 @theme inline {
@@ -96,6 +64,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -113,9 +82,9 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 8px);
 
-  /* Warm and low, like a sheet of paper lying on another. */
-  --shadow-sheet: 0 1px 2px rgb(36 41 35 / 0.04), 0 6px 16px -8px rgb(36 41 35 / 0.08);
-  --shadow-lifted: 0 2px 4px rgb(36 41 35 / 0.05), 0 24px 48px -20px rgb(36 41 35 / 0.22);
+  /* On a dark page, height shows as light on the upper edge more than as a shadow. */
+  --shadow-sheet: inset 0 1px 0 rgb(255 255 255 / 0.055), 0 12px 24px -16px rgb(0 0 0 / 0.8);
+  --shadow-lifted: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 32px 64px -20px rgb(0 0 0 / 0.95);
 
   --shadow-ink: var(--ink-shadow);
 
@@ -159,7 +128,7 @@
   }
 
   ::selection {
-    background: rgb(113 134 107 / 0.28);
+    background: rgb(156 207 139 / 0.3);
   }
 
   @media (prefers-reduced-motion: reduce) {

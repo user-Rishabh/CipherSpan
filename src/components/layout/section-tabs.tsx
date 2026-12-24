@@ -16,7 +16,7 @@ export function SectionTabs({ section }: { section: keyof typeof SECTION_TABS })
                 cn(
                   'block rounded-md px-3.5 py-1.5 text-sm font-medium whitespace-nowrap outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                   isActive
-                    ? 'bg-card text-foreground shadow-sheet'
+                    ? 'bg-input/70 text-foreground shadow-sheet'
                     : 'text-muted-foreground hover:text-foreground',
                 )
               }

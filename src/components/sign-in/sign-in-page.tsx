@@ -8,7 +8,6 @@ import { Brand } from '@/components/layout/brand-mark'
 import { SceneFrame } from '@/components/three/scene-frame'
 import { Button } from '@/components/ui/button'
 import { useGoogleDrive } from '@/hooks/use-google-drive'
-import { useNightTheme } from '@/hooks/use-night-theme'
 import { useHasSession } from '@/hooks/use-session'
 import { HOME_ROUTE, ROUTES } from '@/lib/routes'
 import { session } from '@/lib/session'
@@ -24,7 +23,6 @@ function getDestination(state: unknown): string {
 export function SignInPage() {
   const { auth, configStatus, connect, cancelConnect } = useGoogleDrive()
   const hasSession = useHasSession()
-  useNightTheme()
   const { state } = useLocation()
   const isConnecting = auth.status === 'connecting'
   const problem = auth.status === 'disconnected' ? auth.problem : null

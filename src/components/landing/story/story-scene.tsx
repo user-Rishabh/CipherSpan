@@ -8,9 +8,11 @@ import {
   type Group,
   type Mesh,
   type MeshBasicMaterial,
+  type Texture,
 } from 'three'
 
 import {
+  CHAPTERS,
   getBeamX,
   getPose,
   getTransition,
@@ -18,15 +20,35 @@ import {
   smooth,
   STORY_FILES,
   TRAY,
+  type Pose,
   type StoryFile,
   type Triple,
 } from '@/components/landing/story/story-data'
+import { bendLine, LINE_END, LINE_START } from '@/components/three/curve-line'
+import { CARD, cardGeometry, cardMaterial, faceGeometry } from '@/components/three/file-body'
 import { getFileTexture } from '@/components/three/file-texture'
 import { getGlowTexture } from '@/components/three/glow-texture'
 import { StudioLight } from '@/components/three/studio-light'
 
-const CARD: [number, number, number] = [1.12, 1.48, 0.07]
 const SAGE = '#9ccf8b'
+const NO_POSE: Pose = { position: [0, 0, 0], tilt: [0, 0, 0], scale: 0 }
+/** Worked out once instead of on every frame: by chapter, then by file. */
+const listPoses = (isWide: boolean) =>
+  CHAPTERS.map((_, stage) => STORY_FILES.map((file, index) => getPose(file, index, stage, isWide)))
+const WIDE_POSES = listPoses(true)
+const NARROW_POSES = listPoses(false)
+
+/** Everything that the scene shows at some point, so that it can be prepared at the start. */
+export function getStoryTextures(): Texture[] {
+  return [
+    getGlowTexture(),
+    ...STORY_FILES.flatMap(({ pattern }) => [
+      getFileTexture(pattern, false),
+      getFileTexture(pattern, true),
+    ]),
+  ]
+}
+
 /** A frame after a pause must not make everything jump. */
 const MAX_DELTA = 1 / 20
 
@@ -70,14 +92,15 @@ function FileCard({
   const markerRef = useRef<Mesh>(null)
   const glowRef = useRef<MeshBasicMaterial>(null)
   const isGrouped = file.role !== 'single'
+  const poses = isWide ? WIDE_POSES : NARROW_POSES
 
   useFrame(({ clock }) => {
     const group = groupsRef.current.get(file.id)
     if (!group) return
     const { progress, entrance } = motionRef.current
     const { stage, amount } = getTransition(progress, index)
-    const from = getPose(file, index, stage, isWide)
-    const to = getPose(file, index, stage + 1, isWide)
+    const from = poses[stage]?.[index] ?? NO_POSE
+    const to = poses[stage + 1]?.[index] ?? NO_POSE
 
     // Loose at the start, calm once the files are being worked on.
     const looseness = isStill ? 0 : 1 - smooth(progress) * 0.72
@@ -129,11 +152,8 @@ function FileCard({
         else groupsRef.current.delete(file.id)
       }}
     >
-      <RoundedBox args={CARD} radius={0.035} smoothness={3}>
-        <meshStandardMaterial color="#3b453f" roughness={0.3} metalness={0.5} />
-      </RoundedBox>
-      <mesh position={[0, 0, CARD[2] / 2 + 0.002]}>
-        <planeGeometry args={[CARD[0] - 0.1, CARD[1] - 0.1]} />
+      <mesh geometry={cardGeometry} material={cardMaterial} dispose={null} />
+      <mesh position={[0, 0, CARD[2] / 2 + 0.002]} geometry={faceGeometry}>
         <meshBasicMaterial ref={faceRef} map={getFileTexture(file.pattern, false)} />
       </mesh>
       {file.role === 'master' && (
@@ -186,13 +206,13 @@ function RelationLine({ copy, motionRef, groupsRef }: Shared & { copy: StoryFile
     end.z += 0.1
     middle.z += 0.55
     middle.y -= 0.35
-    line.setPoints(start, end, middle)
+    bendLine(line, start, end, middle)
   })
   return (
     <QuadraticBezierLine
       ref={lineRef}
-      start={[0, 0, 0]}
-      end={[0, 0, 0.01]}
+      start={LINE_START}
+      end={LINE_END}
       color={SAGE}
       lineWidth={2.4}
       // Its size is only known at the start, when it is still a point.
@@ -262,13 +282,14 @@ function Tray({ motionRef }: Pick<Shared, 'motionRef'>) {
   )
 }
 
-export function StoryScene({
-  inputRef,
-  isStill,
-}: {
+interface StorySceneProps {
   inputRef: RefObject<StoryInput>
   isStill: boolean
-}) {
+  /** The files fly in once the scene can be seen. */
+  isReady: boolean
+}
+
+export function StoryScene({ inputRef, isStill, isReady }: StorySceneProps) {
   const placeRef = useRef<Group>(null)
   const rootRef = useRef<Group>(null)
   const motionRef = useRef<Motion>({ progress: 0, entrance: 0 })
@@ -301,7 +322,7 @@ export function StoryScene({
       motion.entrance = 1
     } else {
       motion.progress = MathUtils.damp(motion.progress, progress, 5, delta)
-      motion.entrance = Math.min(1, motion.entrance + delta / 2)
+      if (isReady) motion.entrance = Math.min(1, motion.entrance + delta / 2)
     }
     // Makes room for the text once the first chapter begins.
     placeRef.current?.position.setX(

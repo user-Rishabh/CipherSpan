@@ -1,13 +1,14 @@
-import { QuadraticBezierLine, RoundedBox } from '@react-three/drei'
+import { QuadraticBezierLine } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, type ComponentRef, type RefObject } from 'react'
 import { MathUtils, Vector3, type Group } from 'three'
 
+import { bendLine, LINE_END, LINE_START } from '@/components/three/curve-line'
+import { CARD, cardGeometry, cardMaterial, faceGeometry } from '@/components/three/file-body'
 import { getFileTexture } from '@/components/three/file-texture'
 import { StudioLight } from '@/components/three/studio-light'
 import { SCENE_FILES, type SceneFile } from '@/components/three/scene-data'
 
-const CARD: [number, number, number] = [1.12, 1.48, 0.07]
 /** Size of the whole arrangement, used to fit it into any canvas. */
 const SCENE_WIDTH = 7.2
 const SCENE_HEIGHT = 7
@@ -44,11 +45,8 @@ function FileCard({ file, index, isStill, groups }: FileCardProps) {
       position={[...file.position]}
       rotation={[...file.tilt]}
     >
-      <RoundedBox args={CARD} radius={0.035} smoothness={3}>
-        <meshStandardMaterial color="#3b453f" roughness={0.3} metalness={0.5} />
-      </RoundedBox>
-      <mesh position={[0, 0, CARD[2] / 2 + 0.002]}>
-        <planeGeometry args={[CARD[0] - 0.1, CARD[1] - 0.1]} />
+      <mesh geometry={cardGeometry} material={cardMaterial} dispose={null} />
+      <mesh position={[0, 0, CARD[2] / 2 + 0.002]} geometry={faceGeometry}>
         <meshBasicMaterial map={getFileTexture(file.pattern, isGrouped)} />
       </mesh>
       {file.role === 'master' && (
@@ -88,7 +86,7 @@ function RelationLine({
     end.z -= 0.06
     middle.addVectors(start, end).multiplyScalar(0.5)
     middle.z -= 0.5
-    line.current.setPoints(start, end, middle)
+    bendLine(line.current, start, end, middle)
     if (node.current) {
       // The point halfway along the curve.
       node.current.position.set(
@@ -103,8 +101,9 @@ function RelationLine({
     <>
       <QuadraticBezierLine
         ref={line}
-        start={[...master.position]}
-        end={[...copy.position]}
+        start={LINE_START}
+        end={LINE_END}
+        frustumCulled={false}
         color="#9ccf8b"
         lineWidth={1.6}
       />

@@ -76,8 +76,12 @@ function BrandSheets({ isStill }: { isStill: boolean }) {
 export default function BrandScene({ isStill, isPaused }: BrandSceneProps) {
   return (
     <SceneCanvas isStill={isStill} isPaused={isPaused}>
-      <StudioLight />
-      <BrandSheets isStill={isStill} />
+      {() => (
+        <>
+          <StudioLight />
+          <BrandSheets isStill={isStill} />
+        </>
+      )}
     </SceneCanvas>
   )
 }

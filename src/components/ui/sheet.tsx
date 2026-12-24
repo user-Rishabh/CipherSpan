@@ -16,7 +16,7 @@ export function SheetContent({
 }: ComponentProps<typeof Dialog.Content>) {
   return (
     <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-50 animate-fade-in bg-foreground/40" />
+      <Dialog.Overlay className="fixed inset-0 z-50 animate-fade-in bg-black/70" />
       <Dialog.Content
         data-slot="sheet-content"
         className={cn(

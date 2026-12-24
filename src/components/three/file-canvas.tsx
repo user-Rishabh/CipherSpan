@@ -19,7 +19,7 @@ export default function FileCanvas({ isStill, isPaused }: FileCanvasProps) {
 
   return (
     <SceneCanvas isStill={isStill} isPaused={isPaused}>
-      <FileScene pointerRef={pointerRef} isStill={isStill} />
+      {() => <FileScene pointerRef={pointerRef} isStill={isStill} />}
     </SceneCanvas>
   )
 }

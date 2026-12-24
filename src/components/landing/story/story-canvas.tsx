@@ -1,6 +1,10 @@
-import type { RefObject } from 'react'
+import { memo, type RefObject } from 'react'
 
-import { StoryScene, type StoryInput } from '@/components/landing/story/story-scene'
+import {
+  getStoryTextures,
+  StoryScene,
+  type StoryInput,
+} from '@/components/landing/story/story-scene'
 import { SceneCanvas } from '@/components/three/scene-canvas'
 
 interface StoryCanvasProps {
@@ -9,11 +13,16 @@ interface StoryCanvasProps {
   isPaused: boolean
 }
 
-/** Loaded separately, because Three.js is large. */
-export default function StoryCanvas({ inputRef, isStill, isPaused }: StoryCanvasProps) {
+function StoryCanvas({ inputRef, isStill, isPaused }: StoryCanvasProps) {
   return (
-    <SceneCanvas isStill={isStill} isPaused={isPaused}>
-      <StoryScene inputRef={inputRef} isStill={isStill} />
+    <SceneCanvas isStill={isStill} isPaused={isPaused} getTextures={getStoryTextures}>
+      {(isReady) => <StoryScene inputRef={inputRef} isStill={isStill} isReady={isReady} />}
     </SceneCanvas>
   )
 }
+
+/**
+ * Loaded separately, because Three.js is large. Does not render again when the page around it
+ * does, which happens in the middle of the animation.
+ */
+export default memo(StoryCanvas)

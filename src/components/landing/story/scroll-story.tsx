@@ -30,7 +30,7 @@ function Chapter({ id, title, children }: { id: ChapterId; title: string; childr
     >
       {/* The text waits beside the scene while its animation plays. */}
       <div className="sticky bottom-6 w-full lg:top-0 lg:bottom-auto lg:flex lg:h-svh lg:max-w-[27rem] lg:items-center">
-        <div className="pointer-events-auto max-lg:rounded-xl max-lg:border max-lg:bg-card/90 max-lg:p-6 max-lg:backdrop-blur-xl">
+        <div className="pointer-events-auto max-lg:rounded-xl max-lg:border max-lg:bg-card max-lg:p-6">
           <h2 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.03em] sm:text-[2.75rem]">
             {title}
           </h2>

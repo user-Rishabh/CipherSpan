@@ -1,7 +1,11 @@
 import { Environment, Lightformer } from '@react-three/drei'
+import { memo } from 'react'
 
-/** Light of all scenes: long softboxes that draw bright edges on dark glass. Loads no files. */
-export function StudioLight() {
+/**
+ * Light of all scenes: long softboxes that draw bright edges on dark glass. Loads no files.
+ * Rendering it again would work out all reflections again, so it never does.
+ */
+export const StudioLight = memo(function StudioLight() {
   return (
     <>
       <ambientLight intensity={1.1} color="#eef5ea" />
@@ -34,4 +38,4 @@ export function StudioLight() {
       </Environment>
     </>
   )
-}
+})

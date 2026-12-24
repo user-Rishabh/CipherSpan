@@ -61,15 +61,7 @@ export function ThreeFrame({ className, fallback, children }: ThreeFrameProps) {
   }, [])
 
   return (
-    <div
-      ref={frame}
-      className={cn(
-        // Shadows fade out instead of ending at the edge of the canvas.
-        'relative [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent),linear-gradient(to_bottom,transparent,black_4%,black_94%,transparent)]',
-        className,
-      )}
-      aria-hidden
-    >
+    <div ref={frame} className={cn('relative', className)} aria-hidden>
       {has3D ? (
         <SceneBoundary fallback={fallback}>
           <Suspense fallback={fallback}>{children({ isStill, isPaused: !isVisible })}</Suspense>

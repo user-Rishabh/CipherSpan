@@ -122,13 +122,13 @@ All addresses are in `src/lib/routes.ts`.
 
 The opening of the landing page is a 3D scene that follows the scroll position. Its files, chapters and arrangements are plain data in `src/components/landing/story/story-data.ts`. With reduced motion, each chapter is a still picture. The old address `/welcome` leads to `/`.
 
+To keep the animation smooth, `scene-canvas.tsx` prepares all materials and textures before a scene is shown, draws fewer pixels on slow computers, and stops while a scene is off screen. Values that change on every frame stay out of React state and reuse their buffers.
+
 The session is only a mark in the tab's `sessionStorage` that the user has passed the sign-in page. It is not access control: the app has no server and no accounts of its own, and all data belongs to the browser it runs in. The Google sign-in stays in memory, so after a reload the user stays in the app and connects Google Drive again. Signing out forgets both and reloads the page.
 
 ### Design
 
-The landing page and the sign-in are dark, the app itself is light. The dark values are the class `night` in `src/index.css`, set by `useNightTheme` and, before the first paint, by a small script in `index.html`.
-
-Colours, radii and shadows are defined once in `src/index.css`. `--primary` (#71866B) is the accent for marks, progress and focus. It is too light for small text and for white text on buttons, so those use `--primary-strong`. In the same way, `--muted-foreground` is a darker step of the secondary grey, `--subtle` (#858A80).
+Colours, radii and shadows are defined once in `src/index.css`. The whole app is dark. `--primary` (#9CCF8B) marks things, and `--primary-strong` is a brighter step of it for text and buttons. Panels show their height by light on the upper edge.
 
 The 3D scene is in `src/components/three` and is loaded separately. It pauses when it is out of view and stands still if the user prefers reduced motion. Without WebGL, with data saving on, or while it loads, a drawing of the same scene is shown.
 
