@@ -3,8 +3,8 @@ import { Link, ScrollRestoration } from 'react-router'
 import { CleanupSection } from '@/components/landing/cleanup-section'
 import { ComparisonSection } from '@/components/landing/comparison-section'
 import { LandingHeader, SECTIONS } from '@/components/landing/landing-header'
-import { LandingHero } from '@/components/landing/landing-hero'
 import { PrivacySection } from '@/components/landing/privacy-section'
+import { ScrollStory } from '@/components/landing/story/scroll-story'
 import { Brand } from '@/components/layout/brand-mark'
 import { ROUTES } from '@/lib/routes'
 
@@ -17,7 +17,7 @@ export function LandingPage() {
       <title>CipherSpan | Find duplicate files and keep the right copy</title>
       <LandingHeader />
       <main>
-        <LandingHero />
+        <ScrollStory />
         <ComparisonSection />
         <CleanupSection />
         <PrivacySection />

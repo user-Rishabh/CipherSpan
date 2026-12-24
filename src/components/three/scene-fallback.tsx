@@ -25,7 +25,13 @@ function File({ file }: { file: SceneFile }) {
       {getMarks(file.pattern).map(([first = 0, second = 0], row) => (
         <g key={row} className={isGrouped ? 'fill-primary/60' : 'fill-input'}>
           <rect x="9" y={33 + row * 6} width={first * 46} height="2.5" rx="1.25" />
-          <rect x={9 + first * 46 + 3} y={33 + row * 6} width={second * 40} height="2.5" rx="1.25" />
+          <rect
+            x={9 + first * 46 + 3}
+            y={33 + row * 6}
+            width={second * 40}
+            height="2.5"
+            rx="1.25"
+          />
         </g>
       ))}
     </g>

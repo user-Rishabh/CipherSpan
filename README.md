@@ -116,12 +116,11 @@ All addresses are in `src/lib/routes.ts`.
 
 | Address | Page |
 | --- | --- |
-| `/` | Redirects to `ENTRY_ROUTE`, which is the sign-in page for now |
+| `/` | Landing page, the first page a visitor sees |
 | `/sign-in` | Continue with Google, or use local files only |
-| `/welcome` | Marketing page, not linked yet |
 | `/overview` and the other pages | The app. Without a session, they lead to the sign-in page and back |
 
-To put the marketing page first, set `ENTRY_ROUTE` to `ROUTES.landing`. Nothing else has to change.
+The opening of the landing page is a 3D scene that follows the scroll position. Its files, chapters and arrangements are plain data in `src/components/landing/story/story-data.ts`. With reduced motion, each chapter is a still picture. The old address `/welcome` leads to `/`.
 
 The session is only a mark in the tab's `sessionStorage` that the user has passed the sign-in page. It is not access control: the app has no server and no accounts of its own, and all data belongs to the browser it runs in. The Google sign-in stays in memory, so after a reload the user stays in the app and connects Google Drive again. Signing out forgets both and reloads the page.
 
@@ -138,8 +137,8 @@ src/
 ├── components/     UI only, grouped by feature
 │   ├── layout/     App shell, sidebar, top bar, section tabs, error pages
 │   ├── sign-in/    Sign-in page
-│   ├── landing/    Marketing page
-│   ├── three/      3D illustration and its still version
+│   ├── landing/    Landing page with its scroll-driven 3D story
+│   ├── three/      What all 3D scenes share, and the sign-in illustration
 │   ├── intelligence/ Master Intelligence page
 │   ├── dashboard/  Overview page
 │   ├── scanner/    Scan page, progress, results and storage source display

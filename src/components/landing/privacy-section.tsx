@@ -1,7 +1,12 @@
+import { lazy } from 'react'
 import { Link } from 'react-router'
 
+import { BrandMark } from '@/components/layout/brand-mark'
+import { ThreeFrame } from '@/components/three/three-frame'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/lib/routes'
+
+const BrandScene = lazy(() => import('@/components/landing/brand-scene'))
 
 const FACTS = [
   {
@@ -35,9 +40,26 @@ export function PrivacySection() {
             </div>
           ))}
         </dl>
-        <Button asChild size="lg" className="mt-14 bg-white text-foreground hover:bg-white/90">
-          <Link to={ROUTES.signIn}>Get Started</Link>
-        </Button>
+        <div className="mt-20 grid items-center gap-8 border-t border-sidebar-border pt-12 lg:grid-cols-2">
+          <div>
+            <p className="max-w-md text-[2rem] leading-tight font-semibold tracking-[-0.03em] sm:text-[2.5rem]">
+              See what your copies are taking up
+            </p>
+            <Button asChild size="lg" className="mt-8 bg-white text-foreground hover:bg-white/90">
+              <Link to={ROUTES.signIn}>Get Started</Link>
+            </Button>
+          </div>
+          <ThreeFrame
+            className="h-80 sm:h-[26rem]"
+            fallback={
+              <span className="flex h-full items-center justify-center">
+                <BrandMark onDark className="size-40" />
+              </span>
+            }
+          >
+            {(options) => <BrandScene {...options} />}
+          </ThreeFrame>
+        </div>
       </div>
     </section>
   )

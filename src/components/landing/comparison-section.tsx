@@ -8,12 +8,28 @@ interface ExampleFile {
 }
 
 const SAME: readonly [ExampleFile, ExampleFile] = [
-  { name: 'Lisbon trip.mp4', location: 'Videos', fingerprint: '9f2c 41d8 … 7be0' },
-  { name: 'VID_0042 (1).mp4', location: 'Downloads', fingerprint: '9f2c 41d8 … 7be0' },
+  {
+    name: 'Lisbon trip.mp4',
+    location: 'Videos',
+    fingerprint: '9f2c 41d8 … 7be0',
+  },
+  {
+    name: 'VID_0042 (1).mp4',
+    location: 'Downloads',
+    fingerprint: '9f2c 41d8 … 7be0',
+  },
 ]
 const DIFFERENT: readonly [ExampleFile, ExampleFile] = [
-  { name: 'Contract.pdf', location: 'Documents', fingerprint: '03aa e61f … 52c9' },
-  { name: 'Contract.pdf', location: 'Google Drive', fingerprint: 'c871 0b9d … e4f6' },
+  {
+    name: 'Contract.pdf',
+    location: 'Documents',
+    fingerprint: '03aa e61f … 52c9',
+  },
+  {
+    name: 'Contract.pdf',
+    location: 'Google Drive',
+    fingerprint: 'c871 0b9d … e4f6',
+  },
 ]
 
 function Comparison({
@@ -40,7 +56,9 @@ function Comparison({
             <p className="font-medium">{name}</p>
             <p className="mt-0.5 flex flex-wrap justify-between gap-x-4 text-sm text-muted-foreground">
               {location}
-              <span className={cn('font-mono', isSame && 'text-primary-strong')}>{fingerprint}</span>
+              <span className={cn('font-mono', isSame && 'text-primary-strong')}>
+                {fingerprint}
+              </span>
             </p>
           </div>
         ))}

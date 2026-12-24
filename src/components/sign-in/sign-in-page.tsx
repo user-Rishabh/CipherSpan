@@ -1,6 +1,6 @@
 import { CircleAlert, HardDrive, LoaderCircle } from 'lucide-react'
 import { useEffect } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 
 import { DriveConfigError } from '@/components/drive/drive-config-error'
 import { SIGN_IN_MESSAGES } from '@/components/drive/drive-labels'
@@ -9,7 +9,7 @@ import { SceneFrame } from '@/components/three/scene-frame'
 import { Button } from '@/components/ui/button'
 import { useGoogleDrive } from '@/hooks/use-google-drive'
 import { useHasSession } from '@/hooks/use-session'
-import { HOME_ROUTE } from '@/lib/routes'
+import { HOME_ROUTE, ROUTES } from '@/lib/routes'
 import { session } from '@/lib/session'
 
 /** The page the user wanted to open before being sent here. */
@@ -47,7 +47,12 @@ export function SignInPage() {
 
       <div className="relative flex items-center justify-center px-4 py-10 max-lg:pt-40 sm:px-10">
         <div className="w-full max-w-md rounded-xl border bg-card p-7 shadow-lifted sm:p-10">
-          <Brand className="text-lg [&_svg]:size-9" />
+          <Link
+            to={ROUTES.landing}
+            className="inline-block rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            <Brand className="text-lg [&_svg]:size-9" />
+          </Link>
           <h1 className="mt-9 text-[1.75rem] leading-tight font-semibold tracking-[-0.025em]">
             Sign in to your files
           </h1>

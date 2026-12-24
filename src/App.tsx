@@ -6,7 +6,7 @@ import { NotFoundPage } from '@/components/layout/not-found-page'
 import { PageLoader } from '@/components/layout/page-loader'
 import { RouteError } from '@/components/layout/route-error'
 import { SignInPage } from '@/components/sign-in/sign-in-page'
-import { ENTRY_ROUTE, MOVED_ROUTES, ROUTES } from '@/lib/routes'
+import { MOVED_ROUTES, OLD_LANDING_ROUTE, ROUTES } from '@/lib/routes'
 
 /** Loads a page when it is first opened. */
 function page(path: string, load: () => Promise<ComponentType>) {
@@ -59,11 +59,14 @@ const router = createBrowserRouter([
     errorElement: <RouteError />,
     HydrateFallback: PageLoader,
     children: [
-      { index: true, element: <Navigate to={ENTRY_ROUTE} replace /> },
       { path: ROUTES.signIn, element: <SignInPage /> },
       page(ROUTES.landing, () =>
         import('@/components/landing/landing-page').then((module) => module.LandingPage),
       ),
+      {
+        path: OLD_LANDING_ROUTE,
+        element: <Navigate to={ROUTES.landing} replace />,
+      },
       {
         element: <AppLayout />,
         children: [
