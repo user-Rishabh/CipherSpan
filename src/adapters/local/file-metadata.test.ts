@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { getExtension } from '@/adapters/local/file-metadata'
+import { getExtension } from '@/core/file-names'
 
 describe('getExtension', () => {
   it.each([

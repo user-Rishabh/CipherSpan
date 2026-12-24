@@ -11,6 +11,7 @@ const SOURCE_ICONS: Record<FileSourceKind, LucideIcon> = {
 
 function describeSource(source: FileSource): string {
   if (source.connection.status === 'error') return source.connection.message
+  if (source.connection.status === 'expired') return 'Connect again to continue.'
   switch (source.kind) {
     case 'local':
       return source.rootName

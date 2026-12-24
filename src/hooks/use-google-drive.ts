@@ -1,0 +1,64 @@
+import { useEffect, useSyncExternalStore } from 'react'
+
+import { DriveClient } from '@/adapters/google-drive/drive-client'
+import { createDriveSource, loadAccountEmail } from '@/adapters/google-drive/drive-source'
+import { GoogleAuth } from '@/adapters/google-drive/google-auth'
+import { getClientId } from '@/adapters/google-drive/google-config'
+import { loadGoogleIdentity } from '@/adapters/google-drive/google-identity'
+import { DriveScanManager } from '@/core/drive/drive-scan-manager'
+
+const clientId = getClientId()
+
+const auth: GoogleAuth = new GoogleAuth({
+  clientId: clientId ?? '',
+  loadIdentity: loadGoogleIdentity,
+  loadAccount: () => loadAccountEmail(client),
+})
+const client = new DriveClient(auth)
+const driveScanner = new DriveScanManager(createDriveSource(client))
+
+let lastAccount: string | null = null
+
+async function connect(): Promise<boolean> {
+  const isConnected = await auth.connect()
+  const state = auth.getState()
+  if (isConnected && state.status === 'connected') {
+    // Never show one account's files under the name of another.
+    if (state.account === null || state.account !== lastAccount) driveScanner.clear()
+    lastAccount = state.account
+  }
+  return isConnected
+}
+
+const actions = {
+  connect: () => void connect(),
+  cancelConnect: auth.cancelConnect,
+  disconnect: () => {
+    driveScanner.clear()
+    lastAccount = null
+    void auth.disconnect()
+  },
+  /** Signs in first if the token has run out, using the same click. */
+  startScan: async () => {
+    if (auth.hasValidToken() || (await connect())) await driveScanner.start()
+  },
+  cancelScan: driveScanner.cancel,
+}
+
+export function useGoogleAuthState() {
+  return useSyncExternalStore(auth.subscribe, auth.getState)
+}
+
+export function useGoogleDrive() {
+  // Loaded in advance, so that the sign-in window can open directly on a click.
+  useEffect(() => {
+    if (clientId) loadGoogleIdentity().catch(() => undefined)
+  }, [])
+
+  return {
+    isConfigured: clientId !== null,
+    auth: useGoogleAuthState(),
+    scan: useSyncExternalStore(driveScanner.subscribe, driveScanner.getState),
+    ...actions,
+  }
+}

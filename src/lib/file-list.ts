@@ -10,6 +10,24 @@ export interface FileSort {
 /** Compares names the way people expect: ignoring case, with 2 before 10. */
 export const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
+const GOOGLE_TYPES: Record<string, string> = {
+  'application/vnd.google-apps.document': 'Google Docs',
+  'application/vnd.google-apps.spreadsheet': 'Google Sheets',
+  'application/vnd.google-apps.presentation': 'Google Slides',
+  'application/vnd.google-apps.shortcut': 'Shortcut',
+}
+
+/** Short type for a list, such as "PDF" or "Google Docs". */
+export function describeFileType({
+  extension,
+  mimeType,
+}: Pick<FileNode, 'extension' | 'mimeType'>): string {
+  if (mimeType?.startsWith('application/vnd.google-apps.')) {
+    return GOOGLE_TYPES[mimeType] ?? 'Google file'
+  }
+  return extension?.toUpperCase() ?? 'File'
+}
+
 /** Folder part of the path. Empty for files directly in the scanned folder. */
 export function getLocation(file: Pick<FileNode, 'name' | 'relativePath'>): string {
   return file.relativePath.slice(0, -file.name.length - 1)
@@ -38,7 +56,7 @@ export function filterFiles(files: readonly FileNode[], query: string): readonly
 const COMPARATORS: Record<FileSortKey, (a: FileNode, b: FileNode) => number> = {
   name: (a, b) => collator.compare(a.name, b.name),
   location: (a, b) => collator.compare(getLocation(a), getLocation(b)),
-  type: (a, b) => collator.compare(a.extension ?? '', b.extension ?? ''),
+  type: (a, b) => collator.compare(describeFileType(a), describeFileType(b)),
   size: (a, b) => (a.sizeBytes ?? -1) - (b.sizeBytes ?? -1),
   // ISO timestamps sort correctly as plain text.
   modified: (a, b) => compareText(a.modifiedAt ?? '', b.modifiedAt ?? ''),

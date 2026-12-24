@@ -8,9 +8,11 @@ CipherSpan is a privacy-first web app for finding exact duplicate files across y
 - **Intent-aware:** master-copy suggestions come with reasons you can check.
 - **You decide:** unwanted copies wait in a staging area. Nothing is deleted automatically.
 
-## Status: Phase 7, safe cleanup
+## Status: Phase 8, Google Drive listing
 
 You can scan a folder, find files with exactly the same content, choose which copy to keep, and delete the extra copies you approve. Everything runs in the browser. Nothing is deleted without your explicit confirmation, and every file is checked again just before it is deleted.
+
+You can also connect Google Drive and see which of its files can be compared exactly. Drive files are listed only: they are not compared yet, and CipherSpan cannot open, change or delete them.
 
 **Deleted files may not go to the Recycle Bin, and CipherSpan cannot restore them.** Try it on a copy of a folder first.
 
@@ -22,7 +24,8 @@ You can scan a folder, find files with exactly the same content, choose which co
 | MD5 and SHA-256 hashing in background workers | Done |
 | Exact duplicate detection in local files | Done |
 | Master-copy recommendations with reasons | Done |
-| Google sign-in and Google Drive | Not started |
+| Google sign-in and Google Drive listing | Done, needs a client ID (see [Google Drive setup](#google-drive-setup)) |
+| Duplicate detection in Google Drive, and between Drive and this computer | Not started |
 | Staging, saved decisions and plan export | Done |
 | Saved scan history | Not started |
 | Deleting approved files, with verification and a report | Done |
@@ -43,6 +46,9 @@ Known limits:
 - Hard links are separate names for the same data. Browsers do not reveal them, so they are listed as duplicates although removing one frees no space.
 - Scan results, hashes and the Duplicates page are kept in memory and are lost when the page is closed or reloaded. Staging plans and cleanup records are saved in the browser's IndexedDB, which clearing site data also deletes.
 - Recommendations recognise English names only, such as "Copy of" and "Downloads". They judge names, folders and dates, and cannot tell which file is the original.
+- Google Drive listing covers My Drive and files shared with you. Shared drives and files in the trash are left out.
+- Google Docs, Sheets, Slides, shortcuts and files without checksums from Google are listed as unsupported.
+- The Google sign-in and the Drive list are kept in memory. They are lost when the page is closed or reloaded, and after about an hour Google asks you to connect again.
 - Two tabs open at once do not see each other's staging changes until they are reloaded.
 
 ## Getting started
@@ -69,9 +75,29 @@ Then open http://localhost:5173.
 
 When you deploy, configure the host to serve `index.html` for unknown paths, because routing happens in the browser.
 
+## Google Drive setup
+
+Google Drive needs an OAuth client ID. Without one, the rest of the app works and the Google Drive page says that it isn't set up.
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create or select a project.
+2. Under **APIs & Services > Library**, enable the **Google Drive API**.
+3. Open **Google Auth Platform** and enter the app name and contact email. Choose the audience **External**, or **Internal** if only your Google Workspace organization will use it.
+4. Under **Data Access**, add the scope `https://www.googleapis.com/auth/drive.metadata.readonly`. Add no other Drive scope.
+5. While the app is in testing, add each Google account that will sign in under **Audience > Test users**.
+6. Under **Clients**, create a client of type **Web application**. Add these **Authorized JavaScript origins**: `http://localhost`, `http://localhost:5173`, and the https address of your deployed site. Leave the redirect URIs empty.
+7. Copy `.env.example` to `.env.local`, enter the client ID, and restart `npm run dev`:
+
+   ```bash
+   VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+   ```
+
+The client ID is public. Never add the client secret: CipherSpan does not use one, and every `VITE_` value ends up in the built files. For a deployed site, set the variable before `npm run build`.
+
+Google classes this scope as restricted, so an External app needs Google's verification before it is released to the public.
+
 ## Stack
 
-React, TypeScript, Vite, Tailwind CSS, shadcn/ui conventions on Radix primitives, Lucide icons and React Router. The Instrument Sans font is bundled, so the app makes no third-party font requests.
+React, TypeScript, Vite, Tailwind CSS, shadcn/ui conventions on Radix primitives, Lucide icons and React Router. The Instrument Sans font is bundled, so the app makes no third-party font requests. Google's sign-in script is loaded only when the Google Drive page is opened.
 
 ## Structure
 
@@ -84,6 +110,7 @@ src/
 │   ├── duplicates/ Duplicates page, summary and group list
 │   ├── staging/    Staging page, group review and plan export
 │   ├── cleanup/    Cleanup preview, confirmation, progress and report
+│   ├── drive/      Google Drive connection, scan progress, results and file list
 │   ├── settings/   Settings page
 │   └── ui/         Shared primitives
 ├── hooks/          The UI's only route to app data
@@ -93,17 +120,17 @@ src/
 │   ├── cleanup/    Cleanup plan, verification, deletion and report
 │   ├── deduplication/ Matching, grouping and storage calculations
 │   ├── intelligence/ Rules and scoring for recommendations
+│   ├── drive/      Drive scan lifecycle, folder paths and file index
 │   ├── staging/    Plans, validation rules, totals and the manifest
 │   ├── hashing/    Hashing sessions, worker pool and message protocol
 │   └── scanner/    Scan lifecycle, independent of any storage API
 ├── adapters/
+│   ├── google-drive/ Google sign-in, API client, pagination and metadata
 │   └── local/      Browser support, folder access, directory traversal, file opening and deletion
 ├── storage/        IndexedDB storage for staging plans and cleanup records
 ├── workers/        Web Worker entry points
-└── test/           In-memory file system, disk and workers used by the tests
+└── test/           In-memory file system, disk, workers and Google responses used by the tests
 ```
-
-The planned folder `adapters/google-drive` is not tracked by Git until it contains code.
 
 ### How a scan works
 
@@ -166,5 +193,15 @@ The rules are in `evidence-rules.ts` and the scoring is in `master-recommender.t
 6. Only then is the file deleted, and its absence confirmed.
 
 Cancelling takes effect between steps and never interrupts a rename or a deletion.
+
+### How Google Drive listing works
+
+1. `google-auth.ts` asks Google for an access token in a popup, with permission to read file details only. The token stays in a private field in memory. It is never stored or logged, and it is sent only to Google.
+2. `drive-client.ts` makes read requests only. It waits and tries again up to five times when Google limits requests or the network fails.
+3. `drive-source.ts` requests files 1,000 at a time, without the trash, until Google reports no further page.
+4. `drive-metadata.ts` checks each entry and decides whether it is supported: it needs a size, an MD5 and a SHA-256 from Google. Nothing is downloaded or exported.
+5. `drive-scan-manager.ts` owns the scan state, and `drive-index.ts` removes repeated entries and works out folder paths. If a scan is cancelled or fails, the files found so far stay visible.
+
+Disconnecting withdraws CipherSpan's access at Google and clears the list.
 
 Code in `core`, `adapters`, `storage`, `types` and `workers` must not import React or UI code, so that it can run in a Web Worker. ESLint enforces this.

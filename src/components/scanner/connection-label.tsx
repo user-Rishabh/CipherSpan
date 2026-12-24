@@ -7,6 +7,7 @@ const CONNECTION: Record<ConnectionStatus, { label: string; dot: string }> = {
   disconnected: { label: 'Not connected', dot: 'border border-muted-foreground' },
   connecting: { label: 'Connecting', dot: 'animate-pulse bg-primary' },
   connected: { label: 'Connected', dot: 'bg-success' },
+  expired: { label: 'Sign-in expired', dot: 'bg-destructive' },
   error: { label: 'Connection failed', dot: 'bg-destructive' },
 }
 

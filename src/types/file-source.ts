@@ -6,6 +6,8 @@ export type SourceConnection =
   | { status: 'disconnected' }
   | { status: 'connecting' }
   | { status: 'connected'; connectedAt: IsoDateString }
+  /** The sign-in ran out or was withdrawn. The user can connect again. */
+  | { status: 'expired' }
   | { status: 'error'; message: string }
 
 interface FileSourceBase {

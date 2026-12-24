@@ -1,4 +1,4 @@
-import { Copy, Inbox, LayoutGrid, ScanSearch, Settings, Trash2, type LucideIcon } from 'lucide-react'
+import { Cloud, Copy, Inbox, LayoutGrid, ScanSearch, Settings, Trash2, type LucideIcon } from 'lucide-react'
 import { Link, NavLink } from 'react-router'
 
 import { Brand } from '@/components/layout/brand-mark'
@@ -15,6 +15,7 @@ interface NavItem {
 const NAV_ITEMS: readonly NavItem[] = [
   { to: ROUTES.overview, label: 'Overview', icon: LayoutGrid },
   { to: ROUTES.scan, label: 'Scan Files', icon: ScanSearch },
+  { to: ROUTES.drive, label: 'Google Drive', icon: Cloud },
   { to: ROUTES.duplicates, label: 'Duplicates', icon: Copy },
   { to: ROUTES.staging, label: 'Staging', icon: Inbox },
   { to: ROUTES.cleanup, label: 'Cleanup', icon: Trash2 },

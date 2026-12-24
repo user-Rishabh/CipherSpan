@@ -1,5 +1,5 @@
 import { FileSearch, FolderOpen } from 'lucide-react'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 
 import { HashCell } from '@/components/scanner/hash-cell'
 import { SortableHeader } from '@/components/scanner/sortable-header'
@@ -7,7 +7,7 @@ import { TablePagination } from '@/components/scanner/table-pagination'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SearchInput } from '@/components/ui/search-input'
-import { filterFiles, getLocation, sortFiles, type FileSort, type FileSortKey } from '@/lib/file-list'
+import { describeFileType, filterFiles, getLocation, sortFiles, type FileSort, type FileSortKey } from '@/lib/file-list'
 import { formatBytes, formatCount, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { FileNode } from '@/types'
@@ -27,13 +27,25 @@ function firstDirection(key: FileSortKey): FileSort['direction'] {
   return key === 'size' || key === 'modified' ? 'descending' : 'ascending'
 }
 
+/** Last column of the table. By default it shows hashes once there are any. */
+interface ExtraColumn {
+  label: string
+  /** Renders a complete table cell. */
+  render: (file: FileNode) => ReactNode
+}
+
+const HASH_COLUMN: ExtraColumn = {
+  label: 'SHA-256',
+  render: (file) => <HashCell file={file} />,
+}
+
 interface FileRowProps {
   file: FileNode
   rootName: string
-  showHash: boolean
+  extraColumn: ExtraColumn | null
 }
 
-function FileRow({ file, rootName, showHash }: FileRowProps) {
+function FileRow({ file, rootName, extraColumn }: FileRowProps) {
   const location = getLocation(file) || rootName
   return (
     <tr className="hover:bg-muted/50">
@@ -47,7 +59,7 @@ function FileRow({ file, rootName, showHash }: FileRowProps) {
         className="truncate px-4 py-2.5 text-muted-foreground"
         title={file.mimeType ?? 'Unknown type'}
       >
-        {file.extension?.toUpperCase() ?? 'File'}
+        {describeFileType(file)}
       </td>
       <td className="px-4 py-2.5 text-right tabular-nums">
         {file.sizeBytes === null ? 'Unknown' : formatBytes(file.sizeBytes)}
@@ -55,7 +67,7 @@ function FileRow({ file, rootName, showHash }: FileRowProps) {
       <td className="truncate py-2.5 pr-5 pl-4 text-muted-foreground tabular-nums">
         {file.modifiedAt ? formatDateTime(file.modifiedAt) : 'Unknown'}
       </td>
-      {showHash && <HashCell file={file} />}
+      {extraColumn?.render(file)}
     </tr>
   )
 }
@@ -63,9 +75,21 @@ function FileRow({ file, rootName, showHash }: FileRowProps) {
 interface ScannedFilesTableProps {
   files: readonly FileNode[]
   rootName: string
+  title?: string
+  emptyDescription?: string
+  extraColumn?: ExtraColumn
+  /** Controls shown next to the search field. */
+  children?: ReactNode
 }
 
-export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
+export function ScannedFilesTable({
+  files,
+  rootName,
+  title = 'Scanned files',
+  emptyDescription = `No readable files were found in "${rootName}". Select another folder to scan.`,
+  extraColumn,
+  children,
+}: ScannedFilesTableProps) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<FileSort>({ key: 'size', direction: 'descending' })
   const [page, setPage] = useState(0)
@@ -75,7 +99,8 @@ export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
   const deferredSort = useDeferredValue(sort)
   const sorted = useMemo(() => sortFiles(files, deferredSort), [files, deferredSort])
   const matches = useMemo(() => filterFiles(sorted, deferredQuery), [sorted, deferredQuery])
-  const showHashes = useMemo(() => files.some((file) => file.hashStatus !== 'pending'), [files])
+  const hasHashes = useMemo(() => files.some((file) => file.hashStatus !== 'pending'), [files])
+  const lastColumn = extraColumn ?? (hasHashes ? HASH_COLUMN : null)
   const isUpdating = query !== deferredQuery || sort !== deferredSort
 
   function changeSort(key: FileSortKey) {
@@ -88,13 +113,13 @@ export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
 
   if (files.length === 0) {
     return (
-      <Card>
-        <EmptyState
-          icon={FolderOpen}
-          title="No files found"
-          description={`No readable files were found in "${rootName}". Select another folder to scan.`}
-        />
-      </Card>
+      <div className="space-y-3">
+        {/* Kept in place, because a filter here may be the reason for the empty list. */}
+        {children}
+        <Card>
+          <EmptyState icon={FolderOpen} title="No files found" description={emptyDescription} />
+        </Card>
+      </div>
     )
   }
 
@@ -104,17 +129,20 @@ export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
     <section aria-labelledby="files-heading">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 id="files-heading" className="font-semibold">
-          Scanned files
+          {title}
         </h2>
-        <SearchInput
-          value={query}
-          label="Search by name or location"
-          className="sm:w-72"
-          onChange={(value) => {
-            setQuery(value)
-            setPage(0)
-          }}
-        />
+        <div className="flex flex-col gap-3 sm:flex-row">
+          {children}
+          <SearchInput
+            value={query}
+            label="Search by name or location"
+            className="sm:w-72"
+            onChange={(value) => {
+              setQuery(value)
+              setPage(0)
+            }}
+          />
+        </div>
       </div>
 
       <Card className="mt-3 overflow-hidden">
@@ -133,10 +161,10 @@ export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
               <colgroup>
                 <col />
                 <col />
-                <col className="w-24" />
+                <col className="w-32" />
                 <col className="w-28" />
                 <col className="w-52" />
-                {showHashes && <col className="w-44" />}
+                {lastColumn && <col className="w-44" />}
               </colgroup>
               <thead className="border-b bg-muted/60">
                 <tr>
@@ -149,16 +177,16 @@ export function ScannedFilesTable({ files, rootName }: ScannedFilesTableProps) {
                       onSort={() => changeSort(key)}
                     />
                   ))}
-                  {showHashes && (
+                  {lastColumn && (
                     <th scope="col" className="px-4 font-medium">
-                      SHA-256
+                      {lastColumn.label}
                     </th>
                   )}
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {matches.slice(start, start + PAGE_SIZE).map((file) => (
-                  <FileRow key={file.id} file={file} rootName={rootName} showHash={showHashes} />
+                  <FileRow key={file.id} file={file} rootName={rootName} extraColumn={lastColumn} />
                 ))}
               </tbody>
             </table>
