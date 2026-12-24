@@ -17,8 +17,11 @@ describe('landing story', () => {
   })
 
   it('gives every file a place of its own in every chapter', () => {
-    for (const stage of stages) {
-      const places = STORY_FILES.map((file, index) => getPose(file, index, stage))
+    for (const [stage, isWide] of stages.flatMap((s) => [
+      [s, true] as const,
+      [s, false] as const,
+    ])) {
+      const places = STORY_FILES.map((file, index) => getPose(file, index, stage, isWide))
       for (const { position } of places) expect(position.every(Number.isFinite)).toBe(true)
       expect(new Set(places.map(({ position }) => position.join())).size).toBe(FILE_COUNT)
     }

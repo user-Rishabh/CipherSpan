@@ -4,6 +4,7 @@ import { useEffect, useRef, type ComponentRef, type RefObject } from 'react'
 import { MathUtils, Vector3, type Group } from 'three'
 
 import { getFileTexture } from '@/components/three/file-texture'
+import { StudioLight } from '@/components/three/studio-light'
 import { SCENE_FILES, type SceneFile } from '@/components/three/scene-data'
 
 const CARD: [number, number, number] = [1.12, 1.48, 0.07]
@@ -43,17 +44,17 @@ function FileCard({ file, index, isStill, groups }: FileCardProps) {
       position={[...file.position]}
       rotation={[...file.tilt]}
     >
-      <RoundedBox args={CARD} radius={0.035} smoothness={3} castShadow receiveShadow>
-        <meshStandardMaterial color="#ffffff" roughness={0.75} />
+      <RoundedBox args={CARD} radius={0.035} smoothness={3}>
+        <meshStandardMaterial color="#3b453f" roughness={0.3} metalness={0.5} />
       </RoundedBox>
-      <mesh position={[0, 0, CARD[2] / 2 + 0.002]} receiveShadow>
+      <mesh position={[0, 0, CARD[2] / 2 + 0.002]}>
         <planeGeometry args={[CARD[0] - 0.1, CARD[1] - 0.1]} />
-        <meshStandardMaterial map={getFileTexture(file.pattern, isGrouped)} roughness={0.85} />
+        <meshBasicMaterial map={getFileTexture(file.pattern, isGrouped)} />
       </mesh>
       {file.role === 'master' && (
-        <mesh position={[CARD[0] / 2 - 0.02, CARD[1] / 2 - 0.02, 0.06]} castShadow>
+        <mesh position={[CARD[0] / 2 - 0.02, CARD[1] / 2 - 0.02, 0.06]}>
           <sphereGeometry args={[0.11, 24, 16]} />
-          <meshStandardMaterial color="#71866b" roughness={0.45} />
+          <meshBasicMaterial color="#b9ecaa" />
         </mesh>
       )}
     </group>
@@ -104,13 +105,13 @@ function RelationLine({
         ref={line}
         start={[...master.position]}
         end={[...copy.position]}
-        color="#71866b"
+        color="#9ccf8b"
         lineWidth={1.6}
       />
       <group ref={node}>
         <mesh>
           <sphereGeometry args={[0.065, 16, 12]} />
-          <meshStandardMaterial color="#71866b" roughness={0.5} />
+          <meshStandardMaterial color="#9ccf8b" roughness={0.5} />
         </mesh>
       </group>
     </>
@@ -147,21 +148,7 @@ export function FileScene({ pointerRef, isStill }: FileSceneProps) {
 
   return (
     <>
-      <ambientLight intensity={2.1} color="#fbfcff" />
-      <directionalLight
-        position={[-2.2, 4.5, 10]}
-        intensity={1.35}
-        color="#fffaf2"
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-radius={14}
-        shadow-blurSamples={20}
-        shadow-bias={-0.0006}
-        shadow-camera-left={-6}
-        shadow-camera-right={6}
-        shadow-camera-top={6}
-        shadow-camera-bottom={-6}
-      />
+      <StudioLight />
       <group ref={root} scale={scale} position={[0, -0.35 * scale, 0]}>
         {SCENE_FILES.map((file, index) => (
           <FileCard key={file.id} file={file} index={index} isStill={isStill} groups={groups} />
@@ -175,11 +162,6 @@ export function FileScene({ pointerRef, isStill }: FileSceneProps) {
           )
         })}
       </group>
-      {/* An invisible wall that only catches the shadows, so the files seem to float on the page. */}
-      <mesh position={[0, 0, -1.7]} receiveShadow>
-        <planeGeometry args={[40, 30]} />
-        <shadowMaterial opacity={0.075} color="#3a3f35" />
-      </mesh>
     </>
   )
 }

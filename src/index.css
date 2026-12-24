@@ -30,11 +30,50 @@
   --border: #e8e6de;
   --input: #d6d3c7;
   --ring: #71866b;
+  /* The most prominent button on a page. */
+  --ink: #222923;
+  --ink-foreground: #ffffff;
+  --ink-shadow: 0 1px 2px rgb(36 41 35 / 0.04), 0 6px 16px -8px rgb(36 41 35 / 0.08);
   --sidebar: #222923;
   --sidebar-foreground: #b4b9ae;
   --sidebar-accent: #323a32;
   --sidebar-border: #363e36;
   --radius: 0.75rem;
+}
+
+/* The public pages: landing and sign-in. Set on the root element by `useNightTheme`. */
+.night {
+  color-scheme: dark;
+
+  --background: #080a09;
+  --foreground: #f2f5f0;
+  --card: #0f1211;
+  --card-foreground: #f2f5f0;
+  --popover: #141816;
+  --popover-foreground: #f2f5f0;
+
+  --primary: #9ccf8b;
+  --primary-strong: #b4dfa6;
+  --primary-foreground: #0b100a;
+  --secondary: #1b201d;
+  --secondary-foreground: #f2f5f0;
+  --muted: #171b19;
+  --muted-foreground: #a1a99f;
+  --subtle: #7f887d;
+  --accent: #1a241a;
+  --accent-foreground: #b4dfa6;
+  --destructive: #f39a88;
+  --success: #9ccf8b;
+  --border: #1f2522;
+  --input: #38403b;
+  --ring: #9ccf8b;
+
+  /* A pale key, lit from above. */
+  --ink: #e9ede6;
+  --ink-foreground: #161a16;
+  --ink-shadow:
+    inset 0 1px 0 #ffffff, inset 0 -2px 0 rgb(0 0 0 / 0.16), 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 0 28px rgb(214 240 205 / 0.16);
 }
 
 @theme inline {
@@ -61,6 +100,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
@@ -75,6 +116,8 @@
   /* Warm and low, like a sheet of paper lying on another. */
   --shadow-sheet: 0 1px 2px rgb(36 41 35 / 0.04), 0 6px 16px -8px rgb(36 41 35 / 0.08);
   --shadow-lifted: 0 2px 4px rgb(36 41 35 / 0.05), 0 24px 48px -20px rgb(36 41 35 / 0.22);
+
+  --shadow-ink: var(--ink-shadow);
 
   --animate-sheet-in: sheet-in 180ms ease-out;
   --animate-fade-in: fade-in 180ms ease-out;
@@ -128,4 +171,12 @@
       transition-duration: 1ms !important;
     }
   }
+}
+
+/* A panel that catches a little light along its upper edge. */
+@utility edge-light {
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.045), transparent 9rem);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 32px 64px -32px rgb(0 0 0 / 0.9);
 }

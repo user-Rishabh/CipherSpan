@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { MathUtils, type Group } from 'three'
 
 import { SceneCanvas } from '@/components/three/scene-canvas'
+import { StudioLight } from '@/components/three/studio-light'
 
 const SHEET: [number, number, number] = [2.3, 2.3, 0.16]
 
@@ -31,20 +32,20 @@ function BrandSheets({ isStill }: { isStill: boolean }) {
   return (
     <group ref={rootRef} rotation={[0.28, -0.5, 0]} scale={1.15}>
       <group ref={backRef} position={[-0.55, 0.55, -0.4]}>
-        <RoundedBox args={SHEET} radius={0.075} smoothness={4} castShadow receiveShadow>
-          <meshStandardMaterial color="#f7f5ef" roughness={0.7} />
+        <RoundedBox args={SHEET} radius={0.075} smoothness={4}>
+          <meshStandardMaterial color="#c9d0c6" roughness={0.28} metalness={0.5} />
         </RoundedBox>
       </group>
-      <RoundedBox args={[1.18, 1.18, 0.2]} radius={0.075} smoothness={4} castShadow receiveShadow>
-        <meshStandardMaterial color="#8fa588" roughness={0.5} />
+      <RoundedBox args={[1.18, 1.18, 0.2]} radius={0.075} smoothness={4}>
+        <meshBasicMaterial color="#9ccf8b" />
       </RoundedBox>
       <group ref={frontRef} position={[0.55, -0.55, 0.4]}>
-        <RoundedBox args={SHEET} radius={0.075} smoothness={4} castShadow>
+        <RoundedBox args={SHEET} radius={0.075} smoothness={4}>
           <meshStandardMaterial
             color="#ffffff"
             roughness={0.4}
             transparent
-            opacity={0.2}
+            opacity={0.08}
             depthWrite={false}
           />
         </RoundedBox>
@@ -62,9 +63,8 @@ function BrandSheets({ isStill }: { isStill: boolean }) {
             args={[width, height, 0.18]}
             radius={0.045}
             position={[x, y, 0]}
-            castShadow
           >
-            <meshStandardMaterial color="#ffffff" roughness={0.6} />
+            <meshStandardMaterial color="#c9d0c6" roughness={0.28} metalness={0.5} />
           </RoundedBox>
         ))}
       </group>
@@ -76,8 +76,7 @@ function BrandSheets({ isStill }: { isStill: boolean }) {
 export default function BrandScene({ isStill, isPaused }: BrandSceneProps) {
   return (
     <SceneCanvas isStill={isStill} isPaused={isPaused}>
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[-3, 5, 8]} intensity={1.9} castShadow shadow-radius={8} />
+      <StudioLight />
       <BrandSheets isStill={isStill} />
     </SceneCanvas>
   )

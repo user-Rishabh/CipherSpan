@@ -126,6 +126,8 @@ The session is only a mark in the tab's `sessionStorage` that the user has passe
 
 ### Design
 
+The landing page and the sign-in are dark, the app itself is light. The dark values are the class `night` in `src/index.css`, set by `useNightTheme` and, before the first paint, by a small script in `index.html`.
+
 Colours, radii and shadows are defined once in `src/index.css`. `--primary` (#71866B) is the accent for marks, progress and focus. It is too light for small text and for white text on buttons, so those use `--primary-strong`. In the same way, `--muted-foreground` is a darker step of the secondary grey, `--subtle` (#858A80).
 
 The 3D scene is in `src/components/three` and is loaded separately. It pauses when it is out of view and stands still if the user prefers reduced motion. Without WebGL, with data saving on, or while it loads, a drawing of the same scene is shown.

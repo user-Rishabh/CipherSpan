@@ -6,12 +6,14 @@ import { LandingHeader, SECTIONS } from '@/components/landing/landing-header'
 import { PrivacySection } from '@/components/landing/privacy-section'
 import { ScrollStory } from '@/components/landing/story/scroll-story'
 import { Brand } from '@/components/layout/brand-mark'
+import { useNightTheme } from '@/hooks/use-night-theme'
 import { ROUTES } from '@/lib/routes'
 
 const footerLink =
   'rounded-sm outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50'
 
 export function LandingPage() {
+  useNightTheme()
   return (
     <>
       <title>CipherSpan | Find duplicate files and keep the right copy</title>

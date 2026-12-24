@@ -1,7 +1,14 @@
 import { QuadraticBezierLine, RoundedBox } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, type ComponentRef, type RefObject } from 'react'
-import { MathUtils, Vector3, type Group, type Mesh, type MeshStandardMaterial } from 'three'
+import {
+  AdditiveBlending,
+  MathUtils,
+  Vector3,
+  type Group,
+  type Mesh,
+  type MeshBasicMaterial,
+} from 'three'
 
 import {
   getBeamX,
@@ -15,9 +22,11 @@ import {
   type Triple,
 } from '@/components/landing/story/story-data'
 import { getFileTexture } from '@/components/three/file-texture'
+import { getGlowTexture } from '@/components/three/glow-texture'
+import { StudioLight } from '@/components/three/studio-light'
 
 const CARD: [number, number, number] = [1.12, 1.48, 0.07]
-const SAGE = '#71866b'
+const SAGE = '#9ccf8b'
 /** A frame after a pause must not make everything jump. */
 const MAX_DELTA = 1 / 20
 
@@ -41,6 +50,8 @@ type Shared = {
   motionRef: RefObject<Motion>
   groupsRef: RefObject<Map<string, Group>>
   isStill: boolean
+  /** The headline stands in the middle of wide screens, with the files around it. */
+  isWide: boolean
 }
 
 function mix(a: Triple, b: Triple, amount: number, axis: 0 | 1 | 2): number {
@@ -53,9 +64,11 @@ function FileCard({
   motionRef,
   groupsRef,
   isStill,
+  isWide,
 }: Shared & { file: StoryFile; index: number }) {
-  const faceRef = useRef<MeshStandardMaterial>(null)
+  const faceRef = useRef<MeshBasicMaterial>(null)
   const markerRef = useRef<Mesh>(null)
+  const glowRef = useRef<MeshBasicMaterial>(null)
   const isGrouped = file.role !== 'single'
 
   useFrame(({ clock }) => {
@@ -63,8 +76,8 @@ function FileCard({
     if (!group) return
     const { progress, entrance } = motionRef.current
     const { stage, amount } = getTransition(progress, index)
-    const from = getPose(file, index, stage)
-    const to = getPose(file, index, stage + 1)
+    const from = getPose(file, index, stage, isWide)
+    const to = getPose(file, index, stage + 1, isWide)
 
     // Loose at the start, calm once the files are being worked on.
     const looseness = isStill ? 0 : 1 - smooth(progress) * 0.72
@@ -99,6 +112,11 @@ function FileCard({
       const map = getFileTexture(file.pattern, isGrouped && isRead)
       if (faceRef.current.map !== map) faceRef.current.map = map
     }
+    // Light from below the file: bright when it is chosen, faint when it is kept.
+    if (glowRef.current) {
+      const chosen = smooth((progress - 2.4) / 0.4)
+      glowRef.current.opacity = chosen * (0.62 - smooth((progress - 3.2) / 0.5) * 0.34)
+    }
     markerRef.current?.scale.setScalar(
       Math.max(0.001, smooth((progress - 2.35 - file.pattern * 0.08) / 0.3)),
     )
@@ -111,22 +129,32 @@ function FileCard({
         else groupsRef.current.delete(file.id)
       }}
     >
-      <RoundedBox args={CARD} radius={0.035} smoothness={3} castShadow receiveShadow>
-        <meshStandardMaterial color="#ffffff" roughness={0.75} />
+      <RoundedBox args={CARD} radius={0.035} smoothness={3}>
+        <meshStandardMaterial color="#3b453f" roughness={0.3} metalness={0.5} />
       </RoundedBox>
-      <mesh position={[0, 0, CARD[2] / 2 + 0.002]} receiveShadow>
+      <mesh position={[0, 0, CARD[2] / 2 + 0.002]}>
         <planeGeometry args={[CARD[0] - 0.1, CARD[1] - 0.1]} />
-        <meshStandardMaterial
-          ref={faceRef}
-          map={getFileTexture(file.pattern, false)}
-          roughness={0.85}
-        />
+        <meshBasicMaterial ref={faceRef} map={getFileTexture(file.pattern, false)} />
       </mesh>
       {file.role === 'master' && (
-        <mesh ref={markerRef} position={[CARD[0] / 2 - 0.02, CARD[1] / 2 - 0.02, 0.06]} castShadow>
-          <sphereGeometry args={[0.12, 24, 16]} />
-          <meshStandardMaterial color={SAGE} roughness={0.45} />
-        </mesh>
+        <>
+          <mesh position={[0, 0, -0.9]}>
+            <planeGeometry args={[4.4, 4.8]} />
+            <meshBasicMaterial
+              ref={glowRef}
+              map={getGlowTexture()}
+              color={SAGE}
+              transparent
+              opacity={0}
+              depthWrite={false}
+              blending={AdditiveBlending}
+            />
+          </mesh>
+          <mesh ref={markerRef} position={[CARD[0] / 2 - 0.02, CARD[1] / 2 - 0.02, 0.06]}>
+            <sphereGeometry args={[0.12, 24, 16]} />
+            <meshBasicMaterial color="#b9ecaa" />
+          </mesh>
+        </>
       )}
     </group>
   )
@@ -185,12 +213,19 @@ function ScanBeam({ motionRef }: Pick<Shared, 'motionRef'>) {
   return (
     <group ref={beamRef} visible={false} position={[0, 0, 0.5]}>
       <mesh>
-        <planeGeometry args={[0.035, 6.4]} />
-        <meshBasicMaterial color={SAGE} />
+        <planeGeometry args={[0.03, 6.4]} />
+        <meshBasicMaterial color="#e2ffd8" />
       </mesh>
-      <mesh position={[-0.45, 0, -0.01]}>
-        <planeGeometry args={[0.9, 6.4]} />
-        <meshBasicMaterial color={SAGE} transparent opacity={0.13} depthWrite={false} />
+      <mesh position={[0, 0, -0.01]}>
+        <planeGeometry args={[2.6, 9]} />
+        <meshBasicMaterial
+          map={getGlowTexture()}
+          color={SAGE}
+          transparent
+          opacity={0.75}
+          depthWrite={false}
+          blending={AdditiveBlending}
+        />
       </mesh>
     </group>
   )
@@ -205,28 +240,22 @@ function Tray({ motionRef }: Pick<Shared, 'motionRef'>) {
     trayRef.current.visible = amount > 0.01
     trayRef.current.position.set(TRAY[0], TRAY[1] - (1 - amount) * 2.5, TRAY[2])
   })
-  const wall = <meshStandardMaterial color="#343c35" roughness={0.65} />
+  const wall = <meshStandardMaterial color="#2a312d" roughness={0.3} metalness={0.6} />
   return (
     <group ref={trayRef} visible={false} rotation={[0.38, 0, 0]}>
-      <RoundedBox
-        args={[3.4, 0.1, 1.5]}
-        radius={0.045}
-        position={[0, -0.25, 0]}
-        receiveShadow
-        castShadow
-      >
+      <RoundedBox args={[3.4, 0.1, 1.5]} radius={0.045} position={[0, -0.25, 0]}>
         {wall}
       </RoundedBox>
-      <RoundedBox args={[3.4, 0.55, 0.1]} radius={0.045} position={[0, 0, -0.72]} receiveShadow>
+      <RoundedBox args={[3.4, 0.55, 0.1]} radius={0.045} position={[0, 0, -0.72]}>
         {wall}
       </RoundedBox>
-      <RoundedBox args={[3.4, 0.55, 0.1]} radius={0.045} position={[0, 0, 0.72]} castShadow>
+      <RoundedBox args={[3.4, 0.55, 0.1]} radius={0.045} position={[0, 0, 0.72]}>
         {wall}
       </RoundedBox>
-      <RoundedBox args={[0.1, 0.55, 1.5]} radius={0.045} position={[-1.66, 0, 0]} castShadow>
+      <RoundedBox args={[0.1, 0.55, 1.5]} radius={0.045} position={[-1.66, 0, 0]}>
         {wall}
       </RoundedBox>
-      <RoundedBox args={[0.1, 0.55, 1.5]} radius={0.045} position={[1.66, 0, 0]} castShadow>
+      <RoundedBox args={[0.1, 0.55, 1.5]} radius={0.045} position={[1.66, 0, 0]}>
         {wall}
       </RoundedBox>
     </group>
@@ -240,6 +269,7 @@ export function StoryScene({
   inputRef: RefObject<StoryInput>
   isStill: boolean
 }) {
+  const placeRef = useRef<Group>(null)
   const rootRef = useRef<Group>(null)
   const motionRef = useRef<Motion>({ progress: 0, entrance: 0 })
   const groupsRef = useRef(new Map<string, Group>())
@@ -273,6 +303,10 @@ export function StoryScene({
       motion.progress = MathUtils.damp(motion.progress, progress, 5, delta)
       motion.entrance = Math.min(1, motion.entrance + delta / 2)
     }
+    // Makes room for the text once the first chapter begins.
+    placeRef.current?.position.setX(
+      isWide ? smooth((motion.progress - 0.15) / 0.65) * viewport.width * 0.215 : 0,
+    )
     const root = rootRef.current
     if (!root || isStill) return
     // The view drifts a little with each chapter and follows the pointer.
@@ -281,28 +315,11 @@ export function StoryScene({
     root.rotation.x = MathUtils.damp(root.rotation.x, -pointerY * 0.09, 3, delta)
   }, -1)
 
-  const shared = { motionRef, groupsRef, isStill }
+  const shared = { motionRef, groupsRef, isStill, isWide }
   return (
     <>
-      <ambientLight intensity={2.1} color="#fbfcff" />
-      <directionalLight
-        position={[-2.2, 4.5, 10]}
-        intensity={1.35}
-        color="#fffaf2"
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-radius={14}
-        shadow-blurSamples={16}
-        shadow-bias={-0.0006}
-        shadow-camera-left={-9}
-        shadow-camera-right={9}
-        shadow-camera-top={7}
-        shadow-camera-bottom={-7}
-      />
-      <group
-        position={[isWide ? viewport.width * 0.215 : 0, isWide ? 0 : viewport.height * 0.2, 0]}
-        scale={scale}
-      >
+      <StudioLight />
+      <group ref={placeRef} position={[0, isWide ? 0 : viewport.height * 0.2, 0]} scale={scale}>
         <group ref={rootRef}>
           {STORY_FILES.map((file, index) => (
             <FileCard key={file.id} file={file} index={index} {...shared} />
@@ -314,11 +331,6 @@ export function StoryScene({
           <Tray motionRef={motionRef} />
         </group>
       </group>
-      {/* An invisible wall that only catches the shadows, so the files seem to float on the page. */}
-      <mesh position={[0, 0, -3.2]} receiveShadow>
-        <planeGeometry args={[60, 40]} />
-        <shadowMaterial opacity={0.075} color="#3a3f35" />
-      </mesh>
     </>
   )
 }

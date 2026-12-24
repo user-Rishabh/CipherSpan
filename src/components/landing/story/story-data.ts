@@ -103,6 +103,62 @@ const SCATTER: readonly [Triple, Triple][] = [
   ],
 ]
 
+/** The same for wide screens, where the files leave the middle free for the headline. */
+const RING: readonly [Triple, Triple][] = [
+  [
+    [-5.1, 0.5, 1.1],
+    [0.05, 0.5, -0.1],
+  ],
+  [
+    [4.7, 2.7, -0.9],
+    [-0.12, -0.45, 0.2],
+  ],
+  [
+    [-4.6, -2.5, -0.4],
+    [0.2, 0.5, 0.16],
+  ],
+  [
+    [5.4, -0.5, 0.8],
+    [0.04, -0.5, 0.08],
+  ],
+  [
+    [-4.5, 3, -1.4],
+    [-0.2, 0.4, -0.2],
+  ],
+  [
+    [4.3, -2.9, -0.7],
+    [0.25, -0.45, -0.16],
+  ],
+  [
+    [-1.9, -3.5, -0.9],
+    [0.45, 0.2, 0.12],
+  ],
+  [
+    [7.2, 1.3, -1.9],
+    [0, -0.6, 0.1],
+  ],
+  [
+    [-7.3, -1, -1.8],
+    [0, 0.65, 0.1],
+  ],
+  [
+    [1.6, -3.9, -2],
+    [0.45, -0.12, -0.2],
+  ],
+  [
+    [-7.4, 2.4, -3],
+    [0.08, 0.5, 0.25],
+  ],
+  [
+    [7.4, -2.5, -2.8],
+    [-0.05, -0.5, -0.2],
+  ],
+  [
+    [-0.3, -4.9, -3.6],
+    [0.4, 0.1, 0.06],
+  ],
+]
+
 /** Mixes the files in the grid, so that duplicates do not stand side by side yet. */
 const GRID_ORDER = [6, 2, 11, 8, 0, 4, 9, 12, 1, 7, 3, 10, 5]
 const KEPT = STORY_FILES.filter(({ role }) => role !== 'copy')
@@ -113,11 +169,11 @@ const flat: Triple = [0, 0, 0]
 export const TRAY: Triple = [0, -2.95, 0.5]
 
 /** Where a file is in one chapter. */
-export function getPose(file: StoryFile, index: number, stage: number): Pose {
+export function getPose(file: StoryFile, index: number, stage: number, isWide = true): Pose {
   switch (stage) {
     case 0: {
-      const [position, tilt] = SCATTER[index] ?? [flat, flat]
-      return { position: [position[0] * 0.9 + 0.1, position[1], position[2]], tilt, scale: 1 }
+      const [position, tilt] = (isWide ? RING : SCATTER)[index] ?? [flat, flat]
+      return { position, tilt, scale: 1 }
     }
     case 1: {
       const slot = GRID_ORDER.indexOf(index)

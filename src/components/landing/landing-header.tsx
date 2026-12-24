@@ -15,8 +15,8 @@ const linkClass =
 
 export function LandingHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background">
-      <div className="mx-auto flex h-16 max-w-[76rem] items-center gap-6 px-4 sm:px-8">
+    <header className="pointer-events-none sticky top-0 z-40 -mb-20 h-20 px-3 pt-3 sm:px-5">
+      <div className="edge-light pointer-events-auto mx-auto flex h-15 max-w-[76rem] items-center gap-6 rounded-lg border border-white/8 bg-card/75 pr-3 pl-4 backdrop-blur-xl sm:pl-5">
         <Link
           to={ROUTES.landing}
           className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -24,7 +24,7 @@ export function LandingHeader() {
           <Brand />
         </Link>
         <nav aria-label="Main" className="flex-1 max-md:hidden">
-          <ul className="flex">
+          <ul className="flex justify-center">
             {SECTIONS.map(({ id, label }) => (
               <li key={id}>
                 <a href={`#${id}`} className={linkClass}>

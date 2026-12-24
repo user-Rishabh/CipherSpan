@@ -10,6 +10,11 @@
       content="Find exact duplicate files across your computer and Google Drive, with every file processed on your own device."
     />
     <title>CipherSpan</title>
+    <script>
+      // The public pages are dark. Without this, they would flash white while they load.
+      if (['/', '/sign-in', '/welcome'].includes(location.pathname))
+        document.documentElement.classList.add('night')
+    </script>
   </head>
   <body>
     <div id="root"></div>

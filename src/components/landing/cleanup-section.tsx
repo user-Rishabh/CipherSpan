@@ -15,7 +15,7 @@ const CHECKS = [
 
 export function CleanupSection() {
   return (
-    <section id="cleanup" className="scroll-mt-16 border-t">
+    <section id="cleanup" className="scroll-mt-20 border-t">
       <div className="mx-auto grid max-w-[76rem] gap-12 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-20 lg:py-28">
         <div>
           <h2 className="text-[2rem] leading-tight font-semibold tracking-[-0.03em] sm:text-[2.5rem]">

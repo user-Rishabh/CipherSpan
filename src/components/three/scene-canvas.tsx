@@ -15,7 +15,6 @@ export function SceneCanvas({ isStill, isPaused, children }: SceneCanvasProps) {
   return (
     <Canvas
       flat
-      shadows="variance"
       dpr={[1, 1.75]}
       frameloop={isPaused ? 'never' : isStill ? 'demand' : 'always'}
       camera={{ position: [0, 0, 11], fov: 36 }}

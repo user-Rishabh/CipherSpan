@@ -30,7 +30,7 @@ function Chapter({ id, title, children }: { id: ChapterId; title: string; childr
     >
       {/* The text waits beside the scene while its animation plays. */}
       <div className="sticky bottom-6 w-full lg:top-0 lg:bottom-auto lg:flex lg:h-svh lg:max-w-[27rem] lg:items-center">
-        <div className="pointer-events-auto max-lg:rounded-xl max-lg:border max-lg:bg-card max-lg:p-6 max-lg:shadow-lifted">
+        <div className="pointer-events-auto max-lg:rounded-xl max-lg:border max-lg:bg-card/90 max-lg:p-6 max-lg:backdrop-blur-xl">
           <h2 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.03em] sm:text-[2.75rem]">
             {title}
           </h2>
@@ -112,16 +112,24 @@ export function ScrollStory() {
 
   return (
     <div ref={storyRef} className="relative">
-      <div className="sticky top-0 -mb-[100svh] h-svh">
-        <ThreeFrame
-          className="absolute inset-0"
-          fallback={
-            <SceneFallback className="absolute inset-x-0 top-16 h-1/2 lg:inset-y-0 lg:right-10 lg:left-auto lg:h-full lg:w-1/2" />
-          }
-        >
-          {(options) => <StoryCanvas inputRef={inputRef} {...options} />}
-        </ThreeFrame>
-        <ChapterRail active={active} />
+      {/* Fills the story, so that the scene leaves together with the last chapter. */}
+      <div className="absolute inset-0">
+        <div className="sticky top-0 h-svh">
+          {/* A faint light behind the files, so that the page is not simply black. */}
+          <div
+            className="absolute inset-0 bg-[radial-gradient(55%_50%_at_50%_104%,rgb(156_207_139/0.13),transparent)]"
+            aria-hidden
+          />
+          <ThreeFrame
+            className="absolute inset-0"
+            fallback={
+              <SceneFallback className="absolute inset-x-0 top-16 opacity-70 h-1/2 lg:inset-y-0 lg:right-10 lg:left-auto lg:h-full lg:w-1/2" />
+            }
+          >
+            {(options) => <StoryCanvas inputRef={inputRef} {...options} />}
+          </ThreeFrame>
+          <ChapterRail active={active} />
+        </div>
       </div>
 
       <div className="pointer-events-none relative mx-auto max-w-[76rem] px-4 sm:px-8">
@@ -129,23 +137,18 @@ export function ScrollStory() {
           id="story-intro"
           className="flex min-h-[125svh] items-end pb-6 lg:min-h-[140svh] lg:items-start lg:pb-0"
         >
-          <div className="sticky bottom-6 lg:top-0 lg:bottom-auto lg:flex lg:h-svh lg:max-w-[30rem] xl:max-w-[34rem] lg:items-center">
-            <div className="pointer-events-auto">
-              <h1 className="text-[2.5rem] leading-[1.04] font-semibold tracking-[-0.04em] sm:text-[3.5rem] xl:text-[4rem]">
-                Find every duplicate file. Keep the right one.
+          <div className="sticky bottom-10 w-full lg:top-0 lg:bottom-auto lg:flex lg:h-svh lg:items-center lg:justify-center">
+            <div className="pointer-events-auto mx-auto max-w-[40rem] text-center">
+              <h1 className="text-[2.75rem] leading-[1.03] font-semibold tracking-[-0.04em] sm:text-[4rem] xl:text-[4.75rem]">
+                Find every duplicate. Keep the right one.
               </h1>
-              <p className="mt-5 max-w-lg leading-relaxed text-pretty text-muted-foreground sm:mt-6 sm:text-lg">
+              <p className="mx-auto mt-5 max-w-[29rem] leading-relaxed text-pretty text-muted-foreground sm:mt-6 sm:text-lg">
                 CipherSpan compares files by their content, on your computer and in Google Drive.
-                Scroll to see how it works.
               </p>
-              <div className="mt-7 flex flex-wrap gap-3 sm:mt-9">
-                <Button asChild size="lg" variant="ink">
-                  <Link to={ROUTES.signIn}>Get Started</Link>
-                </Button>
-                <Button asChild size="lg" variant="outline">
-                  <Link to={ROUTES.signIn}>Sign In</Link>
-                </Button>
-              </div>
+              <Button asChild size="lg" variant="ink" className="mt-8 sm:mt-10">
+                <Link to={ROUTES.signIn}>Get Started</Link>
+              </Button>
+              <p className="mt-5 text-sm text-subtle">Scroll to see how it works</p>
             </div>
           </div>
         </section>

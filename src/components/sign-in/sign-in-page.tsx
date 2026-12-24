@@ -8,6 +8,7 @@ import { Brand } from '@/components/layout/brand-mark'
 import { SceneFrame } from '@/components/three/scene-frame'
 import { Button } from '@/components/ui/button'
 import { useGoogleDrive } from '@/hooks/use-google-drive'
+import { useNightTheme } from '@/hooks/use-night-theme'
 import { useHasSession } from '@/hooks/use-session'
 import { HOME_ROUTE, ROUTES } from '@/lib/routes'
 import { session } from '@/lib/session'
@@ -23,6 +24,7 @@ function getDestination(state: unknown): string {
 export function SignInPage() {
   const { auth, configStatus, connect, cancelConnect } = useGoogleDrive()
   const hasSession = useHasSession()
+  useNightTheme()
   const { state } = useLocation()
   const isConnecting = auth.status === 'connecting'
   const problem = auth.status === 'disconnected' ? auth.problem : null
@@ -46,7 +48,7 @@ export function SignInPage() {
       </div>
 
       <div className="relative flex items-center justify-center px-4 py-10 max-lg:pt-40 sm:px-10">
-        <div className="w-full max-w-md rounded-xl border bg-card p-7 shadow-lifted sm:p-10">
+        <div className="w-full max-w-md edge-light rounded-xl border bg-card p-7 sm:p-10">
           <Link
             to={ROUTES.landing}
             className="inline-block rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"

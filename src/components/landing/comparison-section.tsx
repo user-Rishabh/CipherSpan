@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 interface ExampleFile {
   name: string
   location: string
-  /** Shortened for display. */
+  /** The first bytes, as they are usually written. */
   fingerprint: string
 }
 
@@ -11,26 +11,47 @@ const SAME: readonly [ExampleFile, ExampleFile] = [
   {
     name: 'Lisbon trip.mp4',
     location: 'Videos',
-    fingerprint: '9f2c 41d8 … 7be0',
+    fingerprint: '9f 2c 41 d8 7b e0 15 a3',
   },
   {
     name: 'VID_0042 (1).mp4',
     location: 'Downloads',
-    fingerprint: '9f2c 41d8 … 7be0',
+    fingerprint: '9f 2c 41 d8 7b e0 15 a3',
   },
 ]
 const DIFFERENT: readonly [ExampleFile, ExampleFile] = [
   {
     name: 'Contract.pdf',
     location: 'Documents',
-    fingerprint: '03aa e61f … 52c9',
+    fingerprint: '03 aa e6 1f 52 c9 d4 70',
   },
   {
     name: 'Contract.pdf',
     location: 'Google Drive',
-    fingerprint: 'c871 0b9d … e4f6',
+    fingerprint: 'c8 71 0b 9d e4 f6 2a 88',
   },
 ]
+
+/** The start of a fingerprint as a row of keys. They light up when both files have the same. */
+function Fingerprint({ value, isLit }: { value: string; isLit: boolean }) {
+  return (
+    <p className="mt-3 grid grid-cols-8 gap-1 sm:gap-1.5">
+      {value.split(' ').map((byte, index) => (
+        <span
+          key={index}
+          className={cn(
+            'flex h-9 items-center justify-center rounded-sm border font-mono text-[0.8125rem] shadow-[inset_0_1px_0_rgb(255_255_255/0.08),inset_0_-2px_0_rgb(0_0_0/0.45)] sm:h-11 sm:text-sm',
+            isLit
+              ? 'border-primary/45 bg-primary/14 text-primary-strong'
+              : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {byte}
+        </span>
+      ))}
+    </p>
+  )
+}
 
 function Comparison({
   files,
@@ -42,35 +63,33 @@ function Comparison({
   caption: string
 }) {
   return (
-    <figure className="rounded-xl border bg-card p-6 shadow-sheet sm:p-8">
-      <div className="relative space-y-3 pl-6">
-        <span
-          className={cn(
-            'absolute top-8 bottom-8 left-0 w-4 rounded-l-md border-y-2 border-l-2',
-            isSame ? 'border-primary' : 'border-dashed border-input',
-          )}
-          aria-hidden
-        />
+    <figure
+      className={cn(
+        'edge-light flex flex-col rounded-xl border bg-card p-5 sm:p-8',
+        isSame && 'border-primary/25',
+      )}
+    >
+      <div className="space-y-7">
         {files.map(({ name, location, fingerprint }) => (
-          <div key={location} className="rounded-lg border px-4 py-3">
-            <p className="font-medium">{name}</p>
-            <p className="mt-0.5 flex flex-wrap justify-between gap-x-4 text-sm text-muted-foreground">
-              {location}
-              <span className={cn('font-mono', isSame && 'text-primary-strong')}>
-                {fingerprint}
-              </span>
+          <div key={location}>
+            <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <span className="font-medium">{name}</span>
+              <span className="text-sm text-muted-foreground">{location}</span>
             </p>
+            <Fingerprint value={fingerprint} isLit={isSame} />
           </div>
         ))}
       </div>
-      <figcaption className="mt-5 leading-relaxed">{caption}</figcaption>
+      <figcaption className="mt-8 border-t pt-5 leading-relaxed text-muted-foreground">
+        {caption}
+      </figcaption>
     </figure>
   )
 }
 
 export function ComparisonSection() {
   return (
-    <section id="comparison" className="scroll-mt-20 border-t bg-card/60">
+    <section id="comparison" className="scroll-mt-20 border-t">
       <div className="mx-auto max-w-[76rem] px-4 py-20 sm:px-8 lg:py-28">
         <h2 className="max-w-2xl text-[2rem] leading-tight font-semibold tracking-[-0.03em] sm:text-[2.5rem]">
           Compared by content, not by name
@@ -91,7 +110,9 @@ export function ComparisonSection() {
             caption="The same name, but different fingerprints. Both are left alone."
           />
         </div>
-        <p className="mt-4 text-sm text-muted-foreground">Example files.</p>
+        <p className="mt-4 text-sm text-muted-foreground">
+          Example files, with the start of each fingerprint.
+        </p>
       </div>
     </section>
   )

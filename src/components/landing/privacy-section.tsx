@@ -27,38 +27,42 @@ const FACTS = [
 
 export function PrivacySection() {
   return (
-    <section id="privacy" className="scroll-mt-16 bg-sidebar text-white">
+    <section id="privacy" className="scroll-mt-20 border-t">
       <div className="mx-auto max-w-[76rem] px-4 py-20 sm:px-8 lg:py-28">
         <h2 className="max-w-2xl text-[2rem] leading-tight font-semibold tracking-[-0.03em] sm:text-[2.5rem]">
           Your files stay yours
         </h2>
         <dl className="mt-12 grid gap-x-12 gap-y-8 md:grid-cols-3">
           {FACTS.map(({ title, description }) => (
-            <div key={title} className="border-t border-sidebar-border pt-5">
+            <div key={title} className="border-t pt-5">
               <dt className="text-lg font-semibold">{title}</dt>
-              <dd className="mt-2 leading-relaxed text-sidebar-foreground">{description}</dd>
+              <dd className="mt-2 leading-relaxed text-muted-foreground">{description}</dd>
             </div>
           ))}
         </dl>
-        <div className="mt-20 grid items-center gap-8 border-t border-sidebar-border pt-12 lg:grid-cols-2">
-          <div>
-            <p className="max-w-md text-[2rem] leading-tight font-semibold tracking-[-0.03em] sm:text-[2.5rem]">
-              See what your copies are taking up
-            </p>
-            <Button asChild size="lg" className="mt-8 bg-white text-foreground hover:bg-white/90">
-              <Link to={ROUTES.signIn}>Get Started</Link>
-            </Button>
-          </div>
+      </div>
+      <div className="relative overflow-hidden border-t">
+        <div
+          className="absolute inset-0 bg-[radial-gradient(45%_70%_at_50%_30%,rgb(156_207_139/0.14),transparent)]"
+          aria-hidden
+        />
+        <div className="relative mx-auto max-w-[76rem] px-4 pb-24 text-center sm:px-8 lg:pb-32">
           <ThreeFrame
             className="h-80 sm:h-[26rem]"
             fallback={
               <span className="flex h-full items-center justify-center">
-                <BrandMark onDark className="size-40" />
+                <BrandMark className="size-40" />
               </span>
             }
           >
             {(options) => <BrandScene {...options} />}
           </ThreeFrame>
+          <p className="mx-auto max-w-2xl text-[2.25rem] leading-tight font-semibold tracking-[-0.035em] text-balance sm:text-[3.25rem]">
+            See what your copies are taking up
+          </p>
+          <Button asChild size="lg" variant="ink" className="mt-9">
+            <Link to={ROUTES.signIn}>Get Started</Link>
+          </Button>
         </div>
       </div>
     </section>
