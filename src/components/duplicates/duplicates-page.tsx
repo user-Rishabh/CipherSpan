@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { DuplicateGroups } from '@/components/duplicates/duplicate-groups'
 import { DuplicateSummary } from '@/components/duplicates/duplicate-summary'
 import { PageHeader } from '@/components/layout/page-header'
+import { SectionTabs } from '@/components/layout/section-tabs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -39,7 +40,7 @@ function PendingDetection({ view, onDetect }: { view: PendingView; onDetect: () 
           {...UNAVAILABLE[view.reason]}
           action={
             <Button asChild variant="outline">
-              <Link to={ROUTES.scan}>Go to Scan Files</Link>
+              <Link to={ROUTES.scan}>Go to Local Files</Link>
             </Button>
           }
         />
@@ -81,9 +82,10 @@ export function DuplicatesPage() {
   return (
     <>
       <PageHeader
-        title="Duplicates"
+        title="Duplicate Groups"
         description="Files with exactly the same content, whatever their names or folders."
       />
+      <SectionTabs section="duplicates" />
       <div className="mt-8 space-y-8">
         {view.status === 'completed' ? (
           <>

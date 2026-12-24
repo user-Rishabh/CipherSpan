@@ -1,0 +1,27 @@
+import { useSyncExternalStore } from 'react'
+
+import { useIsCleaning } from '@/hooks/use-cleanup'
+import { useIsCleaningDrive } from '@/hooks/use-drive-cleanup'
+import { driveScanner } from '@/hooks/use-google-drive'
+import { useIsHashing } from '@/hooks/use-hashing'
+import { useScannerState } from '@/hooks/use-local-scanner'
+import { ROUTES } from '@/lib/routes'
+
+/** Work that goes on while the user looks at other pages, most critical first. */
+export function useActivity(): { label: string; to: string } | null {
+  const isCleaning = useIsCleaning()
+  const isCleaningDrive = useIsCleaningDrive()
+  const isHashing = useIsHashing()
+  const isScanning = useScannerState(({ progress }) => progress.status === 'scanning')
+  const isScanningDrive = useSyncExternalStore(
+    driveScanner.subscribe,
+    () => driveScanner.getState().progress.status === 'scanning',
+  )
+
+  if (isCleaning) return { label: 'Cleaning up local files', to: ROUTES.cleanup }
+  if (isCleaningDrive) return { label: 'Moving Drive files to the trash', to: ROUTES.driveCleanup }
+  if (isHashing) return { label: 'Calculating file hashes', to: ROUTES.scan }
+  if (isScanning) return { label: 'Scanning a folder', to: ROUTES.scan }
+  if (isScanningDrive) return { label: 'Scanning Google Drive', to: ROUTES.drive }
+  return null
+}

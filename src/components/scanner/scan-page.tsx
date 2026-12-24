@@ -24,7 +24,7 @@ export function ScanPage() {
   return (
     <>
       <PageHeader
-        title="Scan Files"
+        title="Local Files"
         description="Choose a folder and CipherSpan lists every file inside it, including subfolders. Scanning only reads your files, on this device. Nothing is moved, changed or uploaded."
       />
 

@@ -6,7 +6,7 @@ export function Card({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="card"
-      className={cn('rounded-lg border bg-card text-card-foreground', className)}
+      className={cn('rounded-lg border bg-card shadow-sheet text-card-foreground', className)}
       {...props}
     />
   )

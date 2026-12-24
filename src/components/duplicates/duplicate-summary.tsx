@@ -44,9 +44,9 @@ export function DuplicateSummary({ totals }: { totals: DuplicateTotals }) {
           didn't finish.{' '}
           <Link
             to={ROUTES.scan}
-            className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
+            className="rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
           >
-            Review in Scan Files
+            Review in Local Files
           </Link>
         </p>
       )}

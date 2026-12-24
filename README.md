@@ -8,7 +8,7 @@ CipherSpan is a privacy-first web app for finding exact duplicate files across y
 - **Intent-aware:** master-copy suggestions come with reasons you can check.
 - **You decide:** unwanted copies wait in a staging area. Nothing is deleted automatically.
 
-## Status: Phase 11, Google Drive cleanup
+## Status: Phase 11, with a redesigned interface
 
 You can scan a folder, find files with exactly the same content, choose which copy to keep, and delete the extra copies you approve. Everything runs in the browser. Nothing is deleted without your explicit confirmation, and every file is checked again just before it is deleted.
 
@@ -44,9 +44,9 @@ Known limits:
 - A file edited after the scan is not hashed until you scan again, because its recorded details are out of date.
 - Deleting needs a browser that can both rename and delete opened files. CipherSpan checks this and refuses to run otherwise.
 - Cleanup works only in the same visit as the scan, because file access ends when the page is closed or reloaded.
-- If the browser or computer stops during a deletion, one file can be left with a name that starts with `cipherspan-`. The Cleanup page then shows which file it was.
+- If the browser or computer stops during a deletion, one file can be left with a name that starts with `cipherspan-`. Cleanup History then shows which file it was.
 - Hard links are separate names for the same data. Browsers do not reveal them, so they are listed as duplicates although removing one frees no space.
-- Scan results, hashes and the Duplicates page are kept in memory and are lost when the page is closed or reloaded. Staging plans and cleanup records are saved in the browser's IndexedDB, which clearing site data also deletes.
+- Scan results, hashes and duplicate groups are kept in memory and are lost when the page is closed or reloaded. Staging plans and cleanup records are saved in the browser's IndexedDB, which clearing site data also deletes.
 - Recommendations recognise English names only, such as "Copy of" and "Downloads". They judge names, folders and dates, and cannot tell which file is the original.
 - Google Drive listing covers My Drive and files shared with you. Shared drives and files in the trash are left out.
 - Google Docs, Sheets and Slides, shortcuts, and files without a size or without any checksum from Google are listed but cannot be compared. CipherSpan does not download them or ask for more access to get around this.
@@ -108,14 +108,39 @@ Google classes both scopes as restricted, so an External app needs Google's veri
 
 ## Stack
 
-React, TypeScript, Vite, Tailwind CSS, shadcn/ui conventions on Radix primitives, Lucide icons and React Router. The Instrument Sans font is bundled, so the app makes no third-party font requests. Google's sign-in script is loaded only when the Google Drive page is opened.
+React, TypeScript, Vite, Tailwind CSS, shadcn/ui conventions on Radix primitives, Lucide icons and React Router. The 3D illustrations use Three.js with React Three Fiber and Drei. The Instrument Sans font is bundled, so the app makes no third-party font requests. Google's sign-in script is loaded on the sign-in page and the Google Drive pages.
+
+## Pages and routes
+
+All addresses are in `src/lib/routes.ts`.
+
+| Address | Page |
+| --- | --- |
+| `/` | Redirects to `ENTRY_ROUTE`, which is the sign-in page for now |
+| `/sign-in` | Continue with Google, or use local files only |
+| `/welcome` | Marketing page, not linked yet |
+| `/overview` and the other pages | The app. Without a session, they lead to the sign-in page and back |
+
+To put the marketing page first, set `ENTRY_ROUTE` to `ROUTES.landing`. Nothing else has to change.
+
+The session is only a mark in the tab's `sessionStorage` that the user has passed the sign-in page. It is not access control: the app has no server and no accounts of its own, and all data belongs to the browser it runs in. The Google sign-in stays in memory, so after a reload the user stays in the app and connects Google Drive again. Signing out forgets both and reloads the page.
+
+### Design
+
+Colours, radii and shadows are defined once in `src/index.css`. `--primary` (#71866B) is the accent for marks, progress and focus. It is too light for small text and for white text on buttons, so those use `--primary-strong`. In the same way, `--muted-foreground` is a darker step of the secondary grey, `--subtle` (#858A80).
+
+The 3D scene is in `src/components/three` and is loaded separately. It pauses when it is out of view and stands still if the user prefers reduced motion. Without WebGL, with data saving on, or while it loads, a drawing of the same scene is shown.
 
 ## Structure
 
 ```text
 src/
 ├── components/     UI only, grouped by feature
-│   ├── layout/     App shell, sidebar, page header, error pages
+│   ├── layout/     App shell, sidebar, top bar, section tabs, error pages
+│   ├── sign-in/    Sign-in page
+│   ├── landing/    Marketing page
+│   ├── three/      3D illustration and its still version
+│   ├── intelligence/ Master Intelligence page
 │   ├── dashboard/  Overview page
 │   ├── scanner/    Scan page, progress, results and storage source display
 │   ├── duplicates/ Duplicates page, summary and group list

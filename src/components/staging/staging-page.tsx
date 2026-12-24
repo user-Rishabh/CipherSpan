@@ -2,6 +2,7 @@ import { Inbox } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { PageHeader } from '@/components/layout/page-header'
+import { SectionTabs } from '@/components/layout/section-tabs'
 import { SavedPlans } from '@/components/staging/saved-plans'
 import { StagingDashboard } from '@/components/staging/staging-dashboard'
 import { Button } from '@/components/ui/button'
@@ -29,9 +30,10 @@ export function StagingPage() {
   return (
     <>
       <PageHeader
-        title="Staging"
+        title="Staging & Review"
         description="Choose which copy to keep in each group, and plan what could be removed. Nothing is deleted on this page."
       />
+      <SectionTabs section="staging" />
       <div className="mt-8 space-y-8">
         {!isPersistent && (
           <p role="alert" className="text-sm text-destructive">

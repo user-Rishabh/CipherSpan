@@ -54,7 +54,7 @@ export function DriveCleanupHistory({ reports }: { reports: readonly DriveCleanu
   return (
     <section aria-labelledby="drive-history-heading">
       <h2 id="drive-history-heading" className="font-semibold">
-        Earlier Drive cleanups
+        Google Drive
       </h2>
       <Card className="mt-3 overflow-hidden">
         <ul className="divide-y">

@@ -1,42 +1,49 @@
-import { Fragment } from 'react'
+import { Link } from 'react-router'
 
-import { BrandMark } from '@/components/layout/brand-mark'
 import { SourceItem } from '@/components/scanner/source-item'
 import { Card } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
+import { formatBytes, formatCount } from '@/lib/format'
+import type { SourceFacts } from '@/lib/overview'
+import { ROUTES } from '@/lib/routes'
 import type { FileSource } from '@/types'
 
-/** The line joining two sources is dashed until both are connected. */
-function SourceLink({ connected }: { connected: boolean }) {
-  const line = cn(
-    'flex-1 border-input max-md:border-t md:border-l',
-    connected ? 'border-solid border-primary' : 'border-dashed',
-  )
-  return (
-    <div className="flex items-center max-md:px-5 md:flex-col" aria-hidden>
-      <span className={line} />
-      <BrandMark className={cn('m-2.5 size-6', !connected && 'opacity-45 grayscale')} />
-      <span className={line} />
-    </div>
-  )
+interface SourceStatusProps {
+  sources: readonly FileSource[]
+  facts: readonly SourceFacts[]
+  scanning: Readonly<Record<FileSource['kind'], boolean>>
 }
 
-export function SourceStatus({ sources }: { sources: readonly FileSource[] }) {
-  const allConnected = sources.every((source) => source.connection.status === 'connected')
+function describeListing(facts: SourceFacts | undefined, isScanning: boolean): string {
+  if (isScanning) return 'Scan in progress'
+  if (!facts || facts.filesListed === null) return 'Not scanned on this visit'
+  return `${formatCount(facts.filesListed)} ${facts.filesListed === 1 ? 'file' : 'files'}, ${formatBytes(facts.bytesListed ?? 0)}`
+}
 
+export function SourceStatus({ sources, facts, scanning }: SourceStatusProps) {
   return (
-    <section aria-labelledby="sources-heading">
-      <h2 id="sources-heading" className="font-semibold">
-        Storage sources
-      </h2>
-      <Card className="mt-3 flex flex-col md:flex-row">
-        {sources.map((source, index) => (
-          <Fragment key={source.id}>
-            {index > 0 && <SourceLink connected={allConnected} />}
-            <SourceItem source={source} className="flex-1 p-5" />
-          </Fragment>
+    <Card className="flex flex-col">
+      <h2 className="px-5 pt-5 font-semibold">Storage</h2>
+      <ul className="flex flex-1 flex-col divide-y">
+        {sources.map((source) => (
+          <li key={source.id} className="flex flex-1 flex-col justify-center gap-3 p-5">
+            <SourceItem source={source} />
+            <div className="flex flex-wrap items-center justify-between gap-2 pl-9 text-sm">
+              <span className="tabular-nums">
+                {describeListing(
+                  facts.find(({ kind }) => kind === source.kind),
+                  scanning[source.kind],
+                )}
+              </span>
+              <Link
+                to={source.kind === 'local' ? ROUTES.scan : ROUTES.drive}
+                className="rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                {source.kind === 'local' ? 'Open Local Files' : 'Open Google Drive'}
+              </Link>
+            </div>
+          </li>
         ))}
-      </Card>
-    </section>
+      </ul>
+    </Card>
   )
 }

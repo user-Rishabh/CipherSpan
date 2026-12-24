@@ -1,6 +1,6 @@
 import { FileSearch, History } from 'lucide-react'
 import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { TablePagination } from '@/components/scanner/table-pagination'
 import { StagingGroupCard } from '@/components/staging/staging-group-card'
@@ -28,6 +28,12 @@ const STATUS_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
   })),
 ]
 
+/** Master Intelligence links to one group by the name of its file. */
+function getInitialQuery(state: unknown): string {
+  const query = (state as { query?: unknown } | null)?.query
+  return typeof query === 'string' ? query : ''
+}
+
 function StaleNotice({ session }: { session: StagingSession }) {
   const isDrive = useStagingContext().source === 'google-drive'
   return (
@@ -39,7 +45,7 @@ function StaleNotice({ session }: { session: StagingSession }) {
         You can keep planning, but{' '}
         <Link
           to={isDrive ? ROUTES.drive : ROUTES.scan}
-          className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
+          className="rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
         >
           {isDrive ? 'scan Google Drive again' : 'scan the folder again'}
         </Link>{' '}
@@ -66,7 +72,8 @@ export function StagingDashboard({
 }: StagingDashboardProps) {
   const { staging } = useStagingContext()
   const { groups, decisions } = session
-  const [query, setQuery] = useState('')
+  const { state } = useLocation()
+  const [query, setQuery] = useState(() => getInitialQuery(state))
   const [status, setStatus] = useState<StatusFilter>('all')
   const [page, setPage] = useState(0)
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(new Set())

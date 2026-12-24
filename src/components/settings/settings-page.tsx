@@ -13,7 +13,7 @@ const PRIVACY_COMMITMENTS = [
   {
     title: 'Plans and records saved in this browser',
     description:
-      'Staging plans and cleanup records, including file names and locations, are saved only in this browser. You can delete them on the Staging and Cleanup pages.',
+      'Staging plans and cleanup records, including file names and locations, are saved only in this browser. You can delete them in Staging & Review and in Cleanup History.',
   },
   {
     title: 'Google Drive scans are read-only',

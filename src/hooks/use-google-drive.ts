@@ -70,6 +70,14 @@ const actions = {
   cancelScan: driveScanner.cancel,
 }
 
+/** Ends the sign-in on this page. Google keeps the permission until it is disconnected. */
+export function signOutOfGoogle(): void {
+  driveScanner.clear()
+  lastAccount = null
+  cleanupAuth.release()
+  auth.release()
+}
+
 export function useGoogleAuthState() {
   return useSyncExternalStore(auth.subscribe, auth.getState)
 }

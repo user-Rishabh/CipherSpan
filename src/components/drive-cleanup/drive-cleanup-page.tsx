@@ -1,13 +1,12 @@
 import { Inbox } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { DriveNav } from '@/components/drive/drive-nav'
 import { DriveCleanupAccess } from '@/components/drive-cleanup/drive-cleanup-access'
-import { DriveCleanupHistory } from '@/components/drive-cleanup/drive-cleanup-history'
 import { DriveCleanupPreview } from '@/components/drive-cleanup/drive-cleanup-preview'
 import { DriveCleanupProgressPanel } from '@/components/drive-cleanup/drive-cleanup-progress'
 import { DriveCleanupReportView } from '@/components/drive-cleanup/drive-cleanup-report-view'
 import { PageHeader } from '@/components/layout/page-header'
+import { SectionTabs } from '@/components/layout/section-tabs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -77,21 +76,29 @@ function CleanupBody() {
 
 export function DriveCleanupPage() {
   const { state } = useDriveCleanup()
-  // The newest record is already shown in full while its result is open.
-  const past = state.pastReports.filter(
-    ({ sessionId }) => state.status !== 'finished' || sessionId !== state.report?.sessionId,
-  )
+  const isInterrupted = state.pastReports[0]?.status === 'interrupted'
 
   return (
     <>
       <PageHeader
-        title="Google Drive Cleanup"
+        title="Clean Up Google Drive"
         description="Review staged files one last time and move the ones you approve to the Google Drive trash. CipherSpan never deletes Drive files permanently."
       />
-      <DriveNav />
+      <SectionTabs section="cleanup" />
       <div className="mt-8 space-y-8">
         <CleanupBody />
-        {past.length > 0 && <DriveCleanupHistory reports={past} />}
+        {isInterrupted && (
+          <p role="alert" className="text-sm text-destructive">
+            Your last cleanup was cut off.{' '}
+            <Link
+              to={ROUTES.cleanupHistory}
+              className="rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              Check its files in Cleanup History
+            </Link>
+            .
+          </p>
+        )}
       </div>
     </>
   )

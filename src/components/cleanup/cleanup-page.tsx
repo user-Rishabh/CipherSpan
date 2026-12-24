@@ -1,11 +1,11 @@
 import { Inbox, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { CleanupHistory } from '@/components/cleanup/cleanup-history'
 import { CleanupPreview } from '@/components/cleanup/cleanup-preview'
 import { CleanupProgressPanel } from '@/components/cleanup/cleanup-progress-panel'
 import { CleanupReportView } from '@/components/cleanup/cleanup-report-view'
 import { PageHeader } from '@/components/layout/page-header'
+import { SectionTabs } from '@/components/layout/section-tabs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -41,7 +41,7 @@ function CleanupBody() {
               ? 'Files can only be deleted right after they were scanned, hashed and compared in this visit. Your saved plan is kept, and its decisions can be reused in Staging.'
               : 'Find duplicates in a folder, then stage the groups you want to clean up. They will be listed here for a last review.'
           }
-          action={<LinkButton to={ROUTES.scan}>Go to Scan Files</LinkButton>}
+          action={<LinkButton to={ROUTES.scan}>Go to Local Files</LinkButton>}
         />
       </Card>
     )
@@ -87,20 +87,29 @@ function CleanupBody() {
 
 export function CleanupPage() {
   const { state } = useCleanup()
-  // The newest record is already shown in full while its result is open.
-  const past = state.pastReports.filter(
-    ({ sessionId }) => state.status !== 'finished' || sessionId !== state.report?.sessionId,
-  )
+  const isInterrupted = state.pastReports[0]?.status === 'interrupted'
 
   return (
     <>
       <PageHeader
-        title="Cleanup"
+        title="Clean Up Local Files"
         description="Review staged files one last time and delete the ones you approve. Each file is checked again just before it is deleted."
       />
+      <SectionTabs section="cleanup" />
       <div className="mt-8 space-y-8">
         <CleanupBody />
-        {past.length > 0 && <CleanupHistory reports={past} />}
+        {isInterrupted && (
+          <p role="alert" className="text-sm text-destructive">
+            Your last cleanup was cut off.{' '}
+            <Link
+              to={ROUTES.cleanupHistory}
+              className="rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              Check its files in Cleanup History
+            </Link>
+            .
+          </p>
+        )}
       </div>
     </>
   )

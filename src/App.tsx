@@ -1,40 +1,84 @@
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import type { ComponentType } from 'react'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 
-import { CleanupPage } from '@/components/cleanup/cleanup-page'
-import { OverviewPage } from '@/components/dashboard/overview-page'
-import { DriveCleanupPage } from '@/components/drive-cleanup/drive-cleanup-page'
-import { DriveDuplicatesPage } from '@/components/drive/drive-duplicates-page'
-import { DrivePage } from '@/components/drive/drive-page'
-import { DriveStagingPage } from '@/components/drive/drive-staging-page'
-import { DuplicatesPage } from '@/components/duplicates/duplicates-page'
 import { AppLayout } from '@/components/layout/app-layout'
 import { NotFoundPage } from '@/components/layout/not-found-page'
+import { PageLoader } from '@/components/layout/page-loader'
 import { RouteError } from '@/components/layout/route-error'
-import { ScanPage } from '@/components/scanner/scan-page'
-import { SettingsPage } from '@/components/settings/settings-page'
-import { StagingPage } from '@/components/staging/staging-page'
-import { ROUTES } from '@/lib/routes'
+import { SignInPage } from '@/components/sign-in/sign-in-page'
+import { ENTRY_ROUTE, MOVED_ROUTES, ROUTES } from '@/lib/routes'
+
+/** Loads a page when it is first opened. */
+function page(path: string, load: () => Promise<ComponentType>) {
+  return { path, lazy: async () => ({ Component: await load() }) }
+}
+
+const APP_PAGES = [
+  page(ROUTES.overview, () =>
+    import('@/components/dashboard/overview-page').then((module) => module.OverviewPage),
+  ),
+  page(ROUTES.scan, () =>
+    import('@/components/scanner/scan-page').then((module) => module.ScanPage),
+  ),
+  page(ROUTES.drive, () =>
+    import('@/components/drive/drive-page').then((module) => module.DrivePage),
+  ),
+  page(ROUTES.duplicates, () =>
+    import('@/components/duplicates/duplicates-page').then((module) => module.DuplicatesPage),
+  ),
+  page(ROUTES.driveDuplicates, () =>
+    import('@/components/drive/drive-duplicates-page').then((module) => module.DriveDuplicatesPage),
+  ),
+  page(ROUTES.staging, () =>
+    import('@/components/staging/staging-page').then((module) => module.StagingPage),
+  ),
+  page(ROUTES.driveStaging, () =>
+    import('@/components/drive/drive-staging-page').then((module) => module.DriveStagingPage),
+  ),
+  page(ROUTES.intelligence, () =>
+    import('@/components/intelligence/intelligence-page').then((module) => module.IntelligencePage),
+  ),
+  page(ROUTES.cleanup, () =>
+    import('@/components/cleanup/cleanup-page').then((module) => module.CleanupPage),
+  ),
+  page(ROUTES.driveCleanup, () =>
+    import('@/components/drive-cleanup/drive-cleanup-page').then(
+      (module) => module.DriveCleanupPage,
+    ),
+  ),
+  page(ROUTES.cleanupHistory, () =>
+    import('@/components/cleanup/cleanup-history-page').then((module) => module.CleanupHistoryPage),
+  ),
+  page(ROUTES.settings, () =>
+    import('@/components/settings/settings-page').then((module) => module.SettingsPage),
+  ),
+]
 
 const router = createBrowserRouter([
   {
-    element: <AppLayout />,
     errorElement: <RouteError />,
+    HydrateFallback: PageLoader,
     children: [
+      { index: true, element: <Navigate to={ENTRY_ROUTE} replace /> },
+      { path: ROUTES.signIn, element: <SignInPage /> },
+      page(ROUTES.landing, () =>
+        import('@/components/landing/landing-page').then((module) => module.LandingPage),
+      ),
       {
-        // Catches page errors inside the layout, so navigation stays usable.
-        errorElement: <RouteError />,
+        element: <AppLayout />,
         children: [
-          { path: ROUTES.overview, element: <OverviewPage /> },
-          { path: ROUTES.scan, element: <ScanPage /> },
-          { path: ROUTES.drive, element: <DrivePage /> },
-          { path: ROUTES.driveDuplicates, element: <DriveDuplicatesPage /> },
-          { path: ROUTES.driveStaging, element: <DriveStagingPage /> },
-          { path: ROUTES.driveCleanup, element: <DriveCleanupPage /> },
-          { path: ROUTES.duplicates, element: <DuplicatesPage /> },
-          { path: ROUTES.staging, element: <StagingPage /> },
-          { path: ROUTES.cleanup, element: <CleanupPage /> },
-          { path: ROUTES.settings, element: <SettingsPage /> },
-          { path: '*', element: <NotFoundPage /> },
+          {
+            // Catches page errors inside the layout, so navigation stays usable.
+            errorElement: <RouteError />,
+            children: [
+              ...APP_PAGES,
+              ...Object.entries(MOVED_ROUTES).map(([path, to]) => ({
+                path,
+                element: <Navigate to={to} replace />,
+              })),
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
         ],
       },
     ],

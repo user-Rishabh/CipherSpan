@@ -6,7 +6,7 @@ const STYLES: Record<StagingStatus, string> = {
   unreviewed: 'bg-secondary text-muted-foreground',
   'under-review': 'bg-secondary text-foreground',
   ready: 'bg-accent text-accent-foreground',
-  staged: 'bg-primary text-primary-foreground',
+  staged: 'bg-primary-strong text-primary-foreground',
   excluded: 'border border-input text-muted-foreground',
   'needs-attention': 'bg-destructive/10 text-destructive',
 }

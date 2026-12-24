@@ -1,8 +1,8 @@
 import { Inbox } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { DriveNav } from '@/components/drive/drive-nav'
 import { PageHeader } from '@/components/layout/page-header'
+import { SectionTabs } from '@/components/layout/section-tabs'
 import { SavedPlans } from '@/components/staging/saved-plans'
 import { StagingDashboard } from '@/components/staging/staging-dashboard'
 import { Button } from '@/components/ui/button'
@@ -27,10 +27,11 @@ export function DriveStagingPage() {
   return (
     <StagingContext value={CONTEXT}>
       <PageHeader
-        title="Google Drive Staging"
+        title="Staging & Review"
+        documentTitle="Google Drive Staging & Review"
         description="Choose which file to keep in each group, and mark the others as proposed for removal. Nothing in Google Drive is changed on this page."
       />
-      <DriveNav />
+      <SectionTabs section="staging" />
       <div className="mt-8 space-y-8">
         {!isPersistent && (
           <p role="alert" className="text-sm text-destructive">

@@ -71,7 +71,7 @@ export function CleanupReportView({
           Back to Preview
         </Button>
         <Button asChild variant="outline">
-          <Link to={ROUTES.scan}>Go to Scan Files</Link>
+          <Link to={ROUTES.scan}>Go to Local Files</Link>
         </Button>
       </div>
     </Card>

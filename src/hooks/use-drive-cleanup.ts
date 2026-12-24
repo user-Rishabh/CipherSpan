@@ -87,6 +87,13 @@ export function useDriveCleanup() {
   return { state, access, plan, hasStagingPlan: session !== null }
 }
 
+export function useIsCleaningDrive(): boolean {
+  return useSyncExternalStore(
+    driveCleanup.subscribe,
+    () => driveCleanup.getState().status === 'running',
+  )
+}
+
 export function useTrashedIds(): ReadonlySet<string> {
   return useSyncExternalStore(driveCleanup.subscribe, () => driveCleanup.getState().trashedIds)
 }

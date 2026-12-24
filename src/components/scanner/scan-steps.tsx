@@ -26,7 +26,7 @@ export function ScanSteps() {
       <ol className="mt-5 grid gap-6 md:grid-cols-3">
         {STEPS.map((step, index) => (
           <li key={step.title} className="flex gap-3 text-sm">
-            <span className="w-3 shrink-0 font-semibold text-primary tabular-nums">
+            <span className="w-3 shrink-0 font-semibold text-primary-strong tabular-nums">
               {index + 1}
             </span>
             <div>

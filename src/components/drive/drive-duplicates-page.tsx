@@ -4,10 +4,10 @@ import { Link } from 'react-router'
 
 import { DriveDuplicateSummary } from '@/components/drive/drive-duplicate-summary'
 import { DriveGroupCard } from '@/components/drive/drive-group-card'
-import { DriveNav } from '@/components/drive/drive-nav'
 import { DriveUnverifiedFiles } from '@/components/drive/drive-unverified-files'
 import { DuplicateGroups } from '@/components/duplicates/duplicate-groups'
 import { PageHeader } from '@/components/layout/page-header'
+import { SectionTabs } from '@/components/layout/section-tabs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -101,10 +101,11 @@ export function DriveDuplicatesPage() {
   return (
     <>
       <PageHeader
-        title="Google Drive Duplicates"
+        title="Duplicate Groups"
+        documentTitle="Google Drive Duplicate Groups"
         description="Files within your Google Drive that have exactly the same content, whatever their names or folders."
       />
-      <DriveNav />
+      <SectionTabs section="duplicates" />
       <div className="mt-8 space-y-8">{getContent()}</div>
     </>
   )

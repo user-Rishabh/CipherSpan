@@ -4,30 +4,37 @@
 :root {
   color-scheme: light;
 
-  --background: #f4f6f8;
-  --foreground: #1d2530;
+  --background: #f7f5ef;
+  --foreground: #242923;
   --card: #ffffff;
-  --card-foreground: #1d2530;
+  --card-foreground: #242923;
   --popover: #ffffff;
-  --popover-foreground: #1d2530;
-  --primary: #2558c9;
+  --popover-foreground: #242923;
+
+  /* The accent marks things: progress, active items, focus and illustrations. */
+  --primary: #71866b;
+  /* A deeper step of it, for text and buttons, where the accent is too light to read. */
+  --primary-strong: #52664c;
   --primary-foreground: #ffffff;
-  --secondary: #e9edf1;
-  --secondary-foreground: #1d2530;
-  --muted: #eef1f4;
-  --muted-foreground: #576272;
-  --accent: #e8effc;
-  --accent-foreground: #1c469f;
-  --destructive: #b3261e;
-  --success: #1c7549;
-  --border: #dce1e7;
-  --input: #c6ced7;
-  --ring: #2558c9;
-  --sidebar: #eaeef2;
-  --sidebar-foreground: #465161;
-  --sidebar-accent: #ffffff;
-  --sidebar-border: #d7dde4;
-  --radius: 0.625rem;
+  --secondary: #eceae1;
+  --secondary-foreground: #242923;
+  --muted: #f7f5ef;
+  /* Secondary text that has to be read. Meets 4.5:1 on cards and on the background. */
+  --muted-foreground: #666c61;
+  /* Secondary text and icons that only accompany something else. */
+  --subtle: #858a80;
+  --accent: #e9eee6;
+  --accent-foreground: #44573f;
+  --destructive: #a43d2b;
+  --success: #4c7048;
+  --border: #e8e6de;
+  --input: #d6d3c7;
+  --ring: #71866b;
+  --sidebar: #222923;
+  --sidebar-foreground: #b4b9ae;
+  --sidebar-accent: #323a32;
+  --sidebar-border: #363e36;
+  --radius: 0.75rem;
 }
 
 @theme inline {
@@ -40,11 +47,13 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-subtle: var(--subtle);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
@@ -57,10 +66,15 @@
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-border: var(--sidebar-border);
 
-  /* Controls use md; panels use lg. */
-  --radius-sm: calc(var(--radius) - 4px);
+  /* Controls use md, panels lg, and large surfaces such as the sign-in panel xl. */
+  --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 3px);
   --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 8px);
+
+  /* Warm and low, like a sheet of paper lying on another. */
+  --shadow-sheet: 0 1px 2px rgb(36 41 35 / 0.04), 0 6px 16px -8px rgb(36 41 35 / 0.08);
+  --shadow-lifted: 0 2px 4px rgb(36 41 35 / 0.05), 0 24px 48px -20px rgb(36 41 35 / 0.22);
 
   --animate-sheet-in: sheet-in 180ms ease-out;
   --animate-fade-in: fade-in 180ms ease-out;
@@ -99,6 +113,10 @@
   h2,
   h3 {
     text-wrap: balance;
+  }
+
+  ::selection {
+    background: rgb(113 134 107 / 0.28);
   }
 
   @media (prefers-reduced-motion: reduce) {

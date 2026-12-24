@@ -1,0 +1,119 @@
+import { CircleAlert, HardDrive, LoaderCircle } from 'lucide-react'
+import { useEffect } from 'react'
+import { Navigate, useLocation } from 'react-router'
+
+import { DriveConfigError } from '@/components/drive/drive-config-error'
+import { SIGN_IN_MESSAGES } from '@/components/drive/drive-labels'
+import { Brand } from '@/components/layout/brand-mark'
+import { SceneFrame } from '@/components/three/scene-frame'
+import { Button } from '@/components/ui/button'
+import { useGoogleDrive } from '@/hooks/use-google-drive'
+import { useHasSession } from '@/hooks/use-session'
+import { HOME_ROUTE } from '@/lib/routes'
+import { session } from '@/lib/session'
+
+/** The page the user wanted to open before being sent here. */
+function getDestination(state: unknown): string {
+  const from = (state as { from?: unknown } | null)?.from
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')
+    ? from
+    : HOME_ROUTE
+}
+
+export function SignInPage() {
+  const { auth, configStatus, connect, cancelConnect } = useGoogleDrive()
+  const hasSession = useHasSession()
+  const { state } = useLocation()
+  const isConnecting = auth.status === 'connecting'
+  const problem = auth.status === 'disconnected' ? auth.problem : null
+
+  // The Google sign-in itself is the only thing that opens the app this way.
+  useEffect(() => {
+    if (auth.status === 'connected') session.start()
+  }, [auth.status])
+
+  if (hasSession) return <Navigate to={getDestination(state)} replace />
+
+  return (
+    <main className="relative grid min-h-svh lg:grid-cols-[minmax(0,1.15fr)_minmax(28rem,1fr)]">
+      <title>Sign in | CipherSpan</title>
+
+      <div className="relative max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:h-72 max-lg:opacity-50">
+        <SceneFrame className="absolute inset-0 lg:inset-y-10" />
+        <p className="absolute bottom-10 left-12 max-w-xs text-sm leading-relaxed text-muted-foreground max-lg:hidden">
+          Files with the same pattern have the same content, whatever they are called.
+        </p>
+      </div>
+
+      <div className="relative flex items-center justify-center px-4 py-10 max-lg:pt-40 sm:px-10">
+        <div className="w-full max-w-md rounded-xl border bg-card p-7 shadow-lifted sm:p-10">
+          <Brand className="text-lg [&_svg]:size-9" />
+          <h1 className="mt-9 text-[1.75rem] leading-tight font-semibold tracking-[-0.025em]">
+            Sign in to your files
+          </h1>
+          <p className="mt-2.5 leading-relaxed text-pretty text-muted-foreground">
+            Find exact duplicates in Google Drive and on this computer, and decide which copy stays.
+          </p>
+
+          <div className="mt-8">
+            {configStatus === 'ready' ? (
+              <>
+                <Button
+                  size="lg"
+                  variant="ink"
+                  className="w-full"
+                  disabled={isConnecting}
+                  onClick={connect}
+                >
+                  {isConnecting && <LoaderCircle className="animate-spin" aria-hidden />}
+                  {isConnecting ? 'Waiting for Google' : 'Continue with Google'}
+                </Button>
+                {isConnecting ? (
+                  <p
+                    role="status"
+                    className="mt-3 flex items-center justify-between gap-3 text-sm text-muted-foreground"
+                  >
+                    Finish signing in with the Google window.
+                    <Button variant="ghost" onClick={cancelConnect}>
+                      Cancel
+                    </Button>
+                  </p>
+                ) : (
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    Google will ask you to let CipherSpan see the details of your Drive files, such
+                    as names and sizes. It can't open or change them.
+                  </p>
+                )}
+                {problem && (
+                  <p role="alert" className="mt-4 flex gap-2.5 text-sm text-destructive">
+                    <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    {SIGN_IN_MESSAGES[problem]}
+                  </p>
+                )}
+              </>
+            ) : (
+              <DriveConfigError problem={configStatus} />
+            )}
+          </div>
+
+          <div className="mt-8 border-t pt-6">
+            <Button
+              size="lg"
+              variant="outline"
+              className="w-full"
+              disabled={isConnecting}
+              onClick={session.start}
+            >
+              <HardDrive aria-hidden />
+              Use Local Files Only
+            </Button>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              No account needed. Your files stay on this computer, and you can connect Google Drive
+              later.
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+  )
+}

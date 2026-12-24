@@ -18,7 +18,7 @@ export function DriveLink({ name, href, className }: DriveLinkProps) {
       aria-label={`Open ${name} in Google Drive`}
       title="Open in Google Drive"
       className={cn(
-        'inline-block shrink-0 rounded-sm p-1 text-muted-foreground outline-none hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/40',
+        'inline-block shrink-0 rounded-sm p-1 text-muted-foreground outline-none hover:text-primary-strong focus-visible:ring-[3px] focus-visible:ring-ring/40',
         className,
       )}
     >

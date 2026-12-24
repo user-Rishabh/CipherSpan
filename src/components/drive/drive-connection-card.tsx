@@ -52,7 +52,7 @@ export function DriveConnectionCard({
                 href={PERMISSIONS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                className="rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
               >
                 your Google Account
               </a>

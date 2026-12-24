@@ -20,13 +20,13 @@ export function SheetContent({
       <Dialog.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] animate-sheet-in border-r bg-background shadow-xl outline-none',
+          'fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] animate-sheet-in bg-sidebar text-white shadow-xl outline-none',
           className,
         )}
         {...props}
       >
         {children}
-        <Dialog.Close className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-md outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/40">
+        <Dialog.Close className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-md outline-none hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-ring/40">
           <X className="size-5" aria-hidden />
           <span className="sr-only">Close menu</span>
         </Dialog.Close>

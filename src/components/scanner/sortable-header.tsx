@@ -28,7 +28,7 @@ export function SortableHeader({ label, numeric = false, direction, onSort }: So
       >
         {label}
         <Icon
-          className={cn('size-3.5', direction ? 'text-primary' : 'text-muted-foreground/60')}
+          className={cn('size-3.5', direction ? 'text-primary-strong' : 'text-muted-foreground/60')}
           aria-hidden
         />
       </button>

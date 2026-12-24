@@ -1,73 +1,98 @@
+import type { ReactNode } from 'react'
+
 import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { formatBytes, formatCount } from '@/lib/format'
-import type { LoadState, ScanSummary } from '@/types'
+import { sumKnown, type SourceFacts } from '@/lib/overview'
+import type { CleanupReport, DriveCleanupReport } from '@/types'
 
 interface Metric {
   label: string
-  description: string
-  /** Null when this scan did not calculate the value. */
-  format: (scan: ScanSummary) => string | null
+  value: string | null
+  /** Said instead of the value when there is none. */
+  missing: string
+  detail: ReactNode
 }
 
-const METRICS: readonly Metric[] = [
-  {
-    label: 'Files Scanned',
-    description: 'Checked in your latest scan',
-    format: (scan) => formatCount(scan.filesScanned),
-  },
-  {
-    label: 'Duplicate Groups',
-    description: 'Sets of identical files',
-    format: ({ duplicateGroups }) =>
-      duplicateGroups === null ? null : formatCount(duplicateGroups),
-  },
-  {
-    label: 'Potential Space Recovery',
-    description: 'Used by extra copies',
-    format: ({ recoverableBytes }) =>
-      recoverableBytes === null ? null : formatBytes(recoverableBytes),
-  },
-]
+function count(value: number | null): string | null {
+  return value === null ? null : formatCount(value)
+}
 
-function MetricValue({ metric, history }: { metric: Metric; history: SummaryCardsProps['history'] }) {
-  if (history.status === 'loading') return <Skeleton className="h-8 w-20" />
-
-  const latest = history.status === 'ready' ? history.data[0] : undefined
-  const value = latest ? metric.format(latest) : null
-  if (value !== null) return value
-
-  return (
-    <>
-      <span aria-hidden className="text-muted-foreground">
-        –
-      </span>
-      <span className="sr-only">{latest ? 'Not calculated yet' : 'No data yet'}</span>
-    </>
-  )
+/** "12 local, 30 in Google Drive", leaving out what is not known. */
+function split(sources: readonly SourceFacts[], getValue: (facts: SourceFacts) => number | null) {
+  const parts = sources.flatMap((facts) => {
+    const value = count(getValue(facts))
+    return value === null ? [] : [`${value} ${facts.kind === 'local' ? 'local' : 'in Google Drive'}`]
+  })
+  return parts.join(', ')
 }
 
 interface SummaryCardsProps {
-  history: LoadState<readonly ScanSummary[]>
+  sources: readonly SourceFacts[]
+  localReports: readonly CleanupReport[]
+  driveReports: readonly DriveCleanupReport[]
 }
 
-export function SummaryCards({ history }: SummaryCardsProps) {
+export function SummaryCards({ sources, localReports, driveReports }: SummaryCardsProps) {
+  const deletedBytes = localReports.reduce((sum, { totals }) => sum + totals.recoveredBytes, 0)
+  const trashedBytes = driveReports.reduce((sum, { totals }) => sum + totals.trashedBytes, 0)
+  const hasCleanups = localReports.length + driveReports.length > 0
+  const groups = sumKnown(sources.map(({ duplicateGroups }) => duplicateGroups))
+  const reviewed = sumKnown(sources.map(({ reviewedGroups }) => reviewedGroups))
+
+  const metrics: readonly Metric[] = [
+    {
+      label: 'Files listed',
+      value: count(sumKnown(sources.map(({ filesListed }) => filesListed))),
+      missing: 'No scan on this visit',
+      detail: split(sources, ({ filesListed }) => filesListed),
+    },
+    {
+      label: 'Duplicate groups',
+      value: count(groups),
+      missing: 'Nothing compared yet',
+      detail: split(sources, ({ duplicateGroups }) => duplicateGroups),
+    },
+    {
+      label: 'Groups reviewed',
+      value: count(reviewed),
+      missing: 'No plan yet',
+      detail:
+        groups !== null && reviewed !== null && groups > 0
+          ? `of ${formatCount(groups)}`
+          : 'No groups to review',
+    },
+    {
+      label: 'Cleaned up',
+      value: hasCleanups ? formatBytes(deletedBytes + trashedBytes) : null,
+      missing: 'No cleanup yet',
+      detail: [
+        localReports.length > 0 && `${formatBytes(deletedBytes)} deleted here`,
+        driveReports.length > 0 && `${formatBytes(trashedBytes)} moved to Drive trash`,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    },
+  ]
+
   return (
-    <section aria-labelledby="summary-heading">
-      <h2 id="summary-heading" className="font-semibold">
-        Latest results
-      </h2>
-      <dl className="mt-3 grid gap-3 sm:grid-cols-3 sm:gap-4">
-        {METRICS.map((metric) => (
-          <Card key={metric.label} className="flex flex-col p-5">
-            <dt className="text-sm font-medium">{metric.label}</dt>
-            <dd className="mt-3 flex h-8 items-center text-2xl font-semibold tabular-nums">
-              <MetricValue metric={metric} history={history} />
+    <Card>
+      <dl className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
+        {metrics.map(({ label, value, missing, detail }) => (
+          <div key={label} className="flex flex-col p-5">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="mt-2 text-[1.75rem] leading-8 font-semibold tracking-[-0.02em]">
+              {value ?? (
+                <span className="text-subtle" aria-hidden>
+                  –
+                </span>
+              )}
             </dd>
-            <dd className="mt-2 text-sm text-muted-foreground">{metric.description}</dd>
-          </Card>
+            <dd className="mt-1.5 text-sm text-muted-foreground">
+              {value === null ? missing : detail}
+            </dd>
+          </div>
         ))}
       </dl>
-    </section>
+    </Card>
   )
 }

@@ -54,7 +54,7 @@ export function CleanupHistory({ reports }: { reports: readonly CleanupReport[] 
   return (
     <section aria-labelledby="history-heading">
       <h2 id="history-heading" className="font-semibold">
-        Earlier cleanups
+        Local files
       </h2>
       <Card className="mt-3 overflow-hidden">
         <ul className="divide-y">

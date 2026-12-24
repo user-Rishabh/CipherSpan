@@ -2,7 +2,6 @@ import { DriveConfigError } from '@/components/drive/drive-config-error'
 import { DriveConnectionCard } from '@/components/drive/drive-connection-card'
 import { DriveDetectionPanel } from '@/components/drive/drive-detection-panel'
 import { DriveFilesTable } from '@/components/drive/drive-files-table'
-import { DriveNav } from '@/components/drive/drive-nav'
 import { DriveScanProgressCard } from '@/components/drive/drive-scan-progress'
 import { DriveScanSummary } from '@/components/drive/drive-scan-summary'
 import { PageHeader } from '@/components/layout/page-header'
@@ -20,7 +19,6 @@ export function DrivePage() {
         title="Google Drive"
         description="List your Drive files and see which ones can be compared exactly. A scan reads file details only. It can't open, change or delete anything in your Drive."
       />
-      <DriveNav />
       <div className="mt-8 space-y-8">
         {drive.configStatus !== 'ready' ? (
           <DriveConfigError problem={drive.configStatus} />
