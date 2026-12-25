@@ -8,8 +8,7 @@ import type {
 } from '@/types'
 
 export type CleanupSupport =
-  | { supported: true }
-  | { supported: false; reason: 'cannot-remove' | 'cannot-rename' }
+  { supported: true } | { supported: false; reason: 'cannot-remove' | 'cannot-rename' }
 
 /**
  * File operations for one scanned folder. Every method works on the original

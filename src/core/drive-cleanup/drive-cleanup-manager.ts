@@ -33,6 +33,7 @@ import type {
 export const CLEANUP_CONCURRENCY = 3
 
 const MESSAGES = {
+  noOwner: 'You are signed out, so nothing was changed. Sign in again.',
   changed: 'The plan changed after you confirmed it. Check the files and confirm again.',
   noAccess: 'Cleanup access to Google Drive is not on, so nothing was moved. Turn it on first.',
   busy: 'Another tab is cleaning up Google Drive. Wait until it has finished.',
@@ -50,6 +51,8 @@ const STOPPING: Partial<Record<DriveCleanupReason, string>> = {
 }
 
 export interface DriveCleanupManagerOptions {
+  /** Who the records belong to. Nothing is cleaned up without an owner. */
+  getOwnerId: () => string | null
   /** The plan as it is now, or null when it does not match the current scan. */
   getPlan: () => DriveCleanupPlan | null
   /** Null unless the user has turned on cleanup for the account of the plan. */
@@ -78,6 +81,16 @@ interface Task {
   approved: DriveApprovedFile
 }
 
+const INITIAL_STATE: DriveCleanupState = {
+  status: 'idle',
+  selection: new Map(),
+  progress: null,
+  report: null,
+  pastReports: [],
+  trashedIds: new Set(),
+  startError: null,
+}
+
 /**
  * Moves files the user approved to the Google Drive trash. The selection in the
  * preview is not enough: `start` needs the final approval, and every file is checked
@@ -85,16 +98,10 @@ interface Task {
  */
 export class DriveCleanupManager {
   readonly #options: DriveCleanupManagerOptions
-  readonly #state = new ObservableState<DriveCleanupState>({
-    status: 'idle',
-    selection: new Map(),
-    progress: null,
-    report: null,
-    pastReports: [],
-    trashedIds: new Set(),
-    startError: null,
-  })
+  readonly #state = new ObservableState<DriveCleanupState>(INITIAL_STATE)
   #loading: Promise<void> | null = null
+  /** Counts the owners, so that late answers for an earlier one are recognized. */
+  #owners = 0
   #active: ActiveCleanup | null = null
 
   constructor(options: DriveCleanupManagerOptions) {
@@ -104,13 +111,27 @@ export class DriveCleanupManager {
   readonly getState = this.#state.get
   readonly subscribe = this.#state.subscribe
 
-  /** Loads the records of earlier cleanups. */
+  /** Loads the records of earlier cleanups of the current owner. */
   readonly load = (): Promise<void> => {
-    this.#loading ??= this.#options.store.load().then(
-      (pastReports) => this.#patch({ pastReports, trashedIds: collectTrashed(pastReports) }),
+    if (this.#loading) return this.#loading
+    const run = this.#owners
+    this.#loading = this.#options.store.load().then(
+      (pastReports) => {
+        // The answer to a question of the previous owner must not reach the next one.
+        if (run !== this.#owners) return
+        this.#patch({ pastReports, trashedIds: collectTrashed(pastReports) })
+      },
       () => undefined,
     )
     return this.#loading
+  }
+
+  /** Forgets everything in memory, for example because the owner changes. */
+  readonly forget = (): void => {
+    if (this.#state.get().status === 'running') throw new Error('A cleanup is running')
+    this.#owners += 1
+    this.#loading = null
+    this.#state.set(INITIAL_STATE)
   }
 
   /** Selects files, or removes them from the selection. Changes nothing in Drive. */
@@ -150,6 +171,11 @@ export class DriveCleanupManager {
     if (this.#state.get().status === 'running') return
     const plan = this.#options.getPlan()
     const access = this.#options.getAccess()
+    const ownerId = this.#options.getOwnerId()
+    if (ownerId === null) {
+      this.#patch({ startError: MESSAGES.noOwner })
+      return
+    }
     const tasks = matchApproval(plan, approval)
     if (!plan || !tasks) {
       this.#patch({ startError: MESSAGES.changed })
@@ -161,7 +187,7 @@ export class DriveCleanupManager {
     }
 
     const active: ActiveCleanup = {
-      session: createSession(plan, approval, tasks),
+      session: createSession(ownerId, plan, approval, tasks),
       records: tasks.map(createRecord),
       current: new Set(),
       controller: new AbortController(),
@@ -212,6 +238,7 @@ export class DriveCleanupManager {
 
   /** Removes the record of an earlier cleanup. Files are not affected. */
   readonly deleteReport = async (sessionId: string): Promise<void> => {
+    if (!this.#state.get().pastReports.some((report) => report.sessionId === sessionId)) return
     await this.#options.store.deleteSession(sessionId)
     const { pastReports } = this.#state.get()
     this.#patch({ pastReports: pastReports.filter((report) => report.sessionId !== sessionId) })
@@ -370,6 +397,7 @@ function collectTrashed(reports: readonly DriveCleanupReport[]): ReadonlySet<str
 }
 
 function createSession(
+  ownerId: string,
   plan: DriveCleanupPlan,
   approval: DriveCleanupApproval,
   tasks: readonly Task[],
@@ -389,6 +417,7 @@ function createSession(
     ]),
   )
   return {
+    ownerId,
     sessionId: crypto.randomUUID(),
     scanId: plan.scanId,
     account: plan.account,

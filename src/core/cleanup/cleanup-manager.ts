@@ -20,6 +20,7 @@ import type {
 const PUBLISH_INTERVAL_MS = 200
 
 const MESSAGES = {
+  noOwner: 'You are signed out, so nothing was changed. Sign in again.',
   changed: 'The plan changed after you confirmed it. Check the files and confirm again.',
   unsupported: "This browser can't delete files safely. Use an up-to-date Chrome or Edge.",
   denied: 'Permission to change this folder was not given, so nothing was deleted.',
@@ -37,6 +38,8 @@ export interface FileHasher {
 }
 
 export interface CleanupManagerOptions {
+  /** Who the records belong to. Nothing is cleaned up without an owner. */
+  getOwnerId: () => string | null
   /** The plan as it is now, or null when it does not match the current scan. */
   getPlan: () => CleanupPlan | null
   getAccess: () => CleanupAccess | null
@@ -51,6 +54,16 @@ interface ActiveCleanup {
   progress: CleanupProgress
 }
 
+const INITIAL_STATE: CleanupState = {
+  status: 'idle',
+  selection: new Map(),
+  progress: null,
+  report: null,
+  pastReports: [],
+  deletedIds: new Set(),
+  startError: null,
+}
+
 /**
  * Deletes files the user approved, one at a time. The selection made in the
  * preview is not enough: `start` needs the final approval, and every file is
@@ -58,16 +71,10 @@ interface ActiveCleanup {
  */
 export class CleanupManager {
   readonly #options: CleanupManagerOptions
-  readonly #state = new ObservableState<CleanupState>({
-    status: 'idle',
-    selection: new Map(),
-    progress: null,
-    report: null,
-    pastReports: [],
-    deletedIds: new Set(),
-    startError: null,
-  })
+  readonly #state = new ObservableState<CleanupState>(INITIAL_STATE)
   #loading: Promise<void> | null = null
+  /** Counts the owners, so that late answers for an earlier one are recognized. */
+  #owners = 0
   #active: ActiveCleanup | null = null
 
   constructor(options: CleanupManagerOptions) {
@@ -77,13 +84,27 @@ export class CleanupManager {
   readonly getState = this.#state.get
   readonly subscribe = this.#state.subscribe
 
-  /** Loads the records of earlier cleanups. */
+  /** Loads the records of earlier cleanups of the current owner. */
   readonly load = (): Promise<void> => {
-    this.#loading ??= this.#options.store.load().then(
-      (pastReports) => this.#patch({ pastReports, deletedIds: collectDeleted(pastReports) }),
+    if (this.#loading) return this.#loading
+    const run = this.#owners
+    this.#loading = this.#options.store.load().then(
+      (pastReports) => {
+        // The answer to a question of the previous owner must not reach the next one.
+        if (run !== this.#owners) return
+        this.#patch({ pastReports, deletedIds: collectDeleted(pastReports) })
+      },
       () => undefined,
     )
     return this.#loading
+  }
+
+  /** Forgets everything in memory, for example because the owner changes. */
+  readonly forget = (): void => {
+    if (this.#state.get().status === 'running') throw new Error('A cleanup is running')
+    this.#owners += 1
+    this.#loading = null
+    this.#state.set(INITIAL_STATE)
   }
 
   /** Selects files for deletion, or removes them from the selection. Deletes nothing. */
@@ -123,6 +144,11 @@ export class CleanupManager {
     if (this.#state.get().status === 'running') return
     const plan = this.#options.getPlan()
     const access = this.#options.getAccess()
+    const ownerId = this.#options.getOwnerId()
+    if (ownerId === null) {
+      this.#patch({ startError: MESSAGES.noOwner })
+      return
+    }
 
     // The approval must fit the plan exactly, and name every file once.
     const isUnique =
@@ -159,7 +185,7 @@ export class CleanupManager {
     }
 
     const active: ActiveCleanup = {
-      session: createSession(plan, approval, items),
+      session: createSession(ownerId, plan, approval, items),
       records: items.map(createRecord),
       progress: createProgress(items.length),
     }
@@ -187,6 +213,7 @@ export class CleanupManager {
 
   /** Removes the record of an earlier cleanup. */
   readonly deleteReport = async (sessionId: string): Promise<void> => {
+    if (!this.#state.get().pastReports.some((report) => report.sessionId === sessionId)) return
     await this.#options.store.deleteSession(sessionId)
     const { pastReports } = this.#state.get()
     this.#patch({ pastReports: pastReports.filter((report) => report.sessionId !== sessionId) })
@@ -341,6 +368,7 @@ function createProgress(total: number): CleanupProgress {
 }
 
 function createSession(
+  ownerId: string,
   plan: CleanupPlan,
   approval: CleanupApproval,
   items: readonly CleanupItem[],
@@ -358,6 +386,7 @@ function createSession(
     ]),
   )
   return {
+    ownerId,
     sessionId: crypto.randomUUID(),
     scanId: plan.scanId,
     rootName: plan.rootName,

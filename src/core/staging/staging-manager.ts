@@ -12,6 +12,13 @@ import type { DecisionChange, StagingState, StagingStore } from '@/core/staging/
 import { getStagingStatus, validateForStaging } from '@/core/staging/staging-validator'
 import type { StagingDecision, StagingGroup, StagingSession } from '@/types'
 
+const INITIAL_STATE: StagingState = {
+  isLoaded: false,
+  session: null,
+  otherSessions: [],
+  isPersistent: true,
+}
+
 /**
  * Owns the cleanup plans. It records decisions only: it has no access to file
  * handles and cannot change, move or delete a file.
@@ -19,13 +26,10 @@ import type { StagingDecision, StagingGroup, StagingSession } from '@/types'
 export class StagingManager {
   readonly #store: StagingStore
   readonly #getOtherPlans: () => readonly OtherPlans[]
-  readonly #state = new ObservableState<StagingState>({
-    isLoaded: false,
-    session: null,
-    otherSessions: [],
-    isPersistent: true,
-  })
+  readonly #state = new ObservableState<StagingState>(INITIAL_STATE)
   #loading: Promise<void> | null = null
+  /** Counts the owners, so that late answers for an earlier one are recognized. */
+  #owners = 0
 
   /** `getOtherPlans` lists plans that can contain the same files. */
   constructor(store: StagingStore, getOtherPlans: () => readonly OtherPlans[] = () => []) {
@@ -42,9 +46,19 @@ export class StagingManager {
     return this.#loading
   }
 
+  /** Forgets everything in memory, for example because the owner changes. */
+  readonly forget = (): void => {
+    this.#owners += 1
+    this.#loading = null
+    this.#state.set(INITIAL_STATE)
+  }
+
   /** Starts a plan for a detection, or updates the plan of the same scan. */
   readonly syncDetection = async (result: StagingInput, rootName: string): Promise<void> => {
+    const owner = this.#owners
     await this.load()
+    // The files were compared for someone who has left since.
+    if (owner !== this.#owners) return
     const { session, otherSessions } = this.#state.get()
     const all = session ? [session, ...otherSessions] : otherSessions
     const existing = all.find(({ scanId }) => scanId === result.scanId)
@@ -164,10 +178,14 @@ export class StagingManager {
   }
 
   async #restore(): Promise<void> {
+    const owner = this.#owners
     try {
-      const [session = null, ...others] = (await this.#store.load()).map(refreshSession)
+      const saved = await this.#store.load()
+      if (owner !== this.#owners) return
+      const [session = null, ...others] = saved.map(refreshSession)
       this.#patch({ isLoaded: true, session, otherSessions: this.#dropEmpty(others) })
     } catch {
+      if (owner !== this.#owners) return
       this.#patch({ isLoaded: true, isPersistent: false })
     }
   }
@@ -239,7 +257,9 @@ export class StagingManager {
 
   /** A failed save must be visible, or the user would trust a plan that is not kept. */
   #persist(write: Promise<void>): void {
+    const owner = this.#owners
     write.catch(() => {
+      if (owner !== this.#owners) return
       if (this.#state.get().isPersistent) this.#patch({ isPersistent: false })
     })
   }
@@ -251,4 +271,3 @@ const reopened = { intent: 'open', stagedAt: null, groupChanged: false } as cons
 function staged(decision: StagingDecision): StagingDecision {
   return { ...decision, intent: 'staged', stagedAt: new Date().toISOString() }
 }
-

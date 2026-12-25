@@ -1,16 +1,16 @@
 import { CircleAlert, HardDrive, LoaderCircle } from 'lucide-react'
-import { useEffect } from 'react'
-import { Link, Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 
 import { DriveConfigError } from '@/components/drive/drive-config-error'
 import { SIGN_IN_MESSAGES } from '@/components/drive/drive-labels'
 import { Brand } from '@/components/layout/brand-mark'
 import { SceneFrame } from '@/components/three/scene-frame'
 import { Button } from '@/components/ui/button'
+import { SWITCHED_PARAMETER } from '@/hooks/account'
 import { useGoogleDrive } from '@/hooks/use-google-drive'
 import { useHasSession } from '@/hooks/use-session'
 import { HOME_ROUTE, ROUTES } from '@/lib/routes'
-import { session } from '@/lib/session'
+import { startAsGuest } from '@/lib/owner'
 
 /** The page the user wanted to open before being sent here. */
 function getDestination(state: unknown): string {
@@ -27,10 +27,8 @@ export function SignInPage() {
   const isConnecting = auth.status === 'connecting'
   const problem = auth.status === 'disconnected' ? auth.problem : null
 
-  // The Google sign-in itself is the only thing that opens the app this way.
-  useEffect(() => {
-    if (auth.status === 'connected') session.start()
-  }, [auth.status])
+  const [parameters] = useSearchParams()
+  const hasSwitched = parameters.has(SWITCHED_PARAMETER)
 
   if (hasSession) return <Navigate to={getDestination(state)} replace />
 
@@ -59,6 +57,13 @@ export function SignInPage() {
           <p className="mt-2.5 leading-relaxed text-pretty text-muted-foreground">
             Find exact duplicates in Google Drive and on this computer, and decide which copy stays.
           </p>
+
+          {hasSwitched && (
+            <p role="status" className="mt-6 rounded-md border bg-muted p-4 text-sm leading-relaxed">
+              You chose another Google account, so the previous one was signed out. Continue with
+              Google to open CipherSpan with the new account.
+            </p>
+          )}
 
           <div className="mt-8">
             {configStatus === 'ready' ? (
@@ -107,14 +112,14 @@ export function SignInPage() {
               variant="outline"
               className="w-full"
               disabled={isConnecting}
-              onClick={session.start}
+              onClick={startAsGuest}
             >
               <HardDrive aria-hidden />
               Use Local Files Only
             </Button>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              No account needed. Your files stay on this computer, and you can connect Google Drive
-              later.
+              No account needed. Your files stay on this computer. Plans and history last only until
+              you close the tab, unless you connect Google Drive.
             </p>
           </div>
         </div>

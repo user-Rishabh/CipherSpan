@@ -49,7 +49,9 @@ export function createFakeDrive(pages: readonly (readonly unknown[])[]) {
     if (replacement) return replacement
     init.signal?.throwIfAborted()
 
-    if (url.pathname.endsWith('/about')) return json({ user: { emailAddress: 'a@example.com' } })
+    if (url.pathname.endsWith('/about')) {
+      return json({ user: { permissionId: '1001', emailAddress: 'a@example.com' } })
+    }
     if (url.pathname.endsWith('/files/root')) return json({ id: 'ROOT' })
     const index = Number(url.searchParams.get('pageToken')?.replace('page-', '') ?? 0)
     return json({

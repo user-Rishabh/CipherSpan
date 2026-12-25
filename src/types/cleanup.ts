@@ -69,6 +69,8 @@ export type CleanupSessionStatus =
 
 /** The audit record of one cleanup, without its files. */
 export interface CleanupSession {
+  /** Who ran the cleanup: the stable ID of the account, not its email address. */
+  ownerId: string
   sessionId: string
   scanId: string
   rootName: string

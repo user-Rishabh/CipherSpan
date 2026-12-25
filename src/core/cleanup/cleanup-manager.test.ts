@@ -11,9 +11,9 @@ import type { CleanupApproval, CleanupStore } from '@/core/cleanup/cleanup-types
 import { createFileHasher } from '@/core/cleanup/file-hasher'
 import { detectDuplicates } from '@/core/deduplication/duplicate-grouper'
 import { createSession, OPEN_DECISION } from '@/core/staging/staging-session'
-import { Database } from '@/storage/database'
 import { IndexedDbCleanupStore } from '@/storage/indexed-db-cleanup-store'
 import { IndexedDbStagingStore } from '@/storage/indexed-db-staging-store'
+import { createTestDatabase, TEST_OWNER } from '@/test/test-database'
 import { FakeDisk, stubFileHandleApi } from '@/test/fake-disk'
 import { createBrokenWorker, createHashingWorker } from '@/test/fake-worker'
 import { DETECTED_AT, hashedFiles } from '@/test/staging-fixtures'
@@ -81,10 +81,11 @@ function setup(
   }
   for (const path of Object.values(KEEP)) if (path in contents) decide(path)
 
-  const store = options.store ?? new IndexedDbCleanupStore(new Database(() => factory))
+  const store = options.store ?? new IndexedDbCleanupStore(createTestDatabase(() => factory))
   const access = createLocalCleanupAccess(disk.root())
   const hashFile = vi.fn(async (file: File) => hashOf(await file.text()))
   const manager: CleanupManager = new CleanupManager({
+    getOwnerId: () => TEST_OWNER,
     getPlan: () =>
       world.plan && buildCleanupPlan(world.plan, world.files, manager.getState().deletedIds),
     getAccess: () => access,
@@ -121,7 +122,11 @@ describe('successful cleanup', () => {
     const { disk, clean } = setup()
     const report = await clean('Copies/film.mp4')
     expect(outcomes(report)).toEqual([['Copies/film.mp4', 'deleted', null]])
-    expect(disk.paths()).toEqual(Object.keys(FILES).filter((p) => p !== 'Copies/film.mp4').sort())
+    expect(disk.paths()).toEqual(
+      Object.keys(FILES)
+        .filter((p) => p !== 'Copies/film.mp4')
+        .sort(),
+    )
     expect(disk.files.get('Keep/film.mp4')?.content).toBe('film content')
   })
 
@@ -548,7 +553,7 @@ describe('report and audit record', () => {
   })
 
   it('deletes nothing without an audit record', async () => {
-    const real = new IndexedDbCleanupStore(new Database(() => factory))
+    const real = new IndexedDbCleanupStore(createTestDatabase(() => factory))
     const { disk, manager, approve, store } = setup({ store: real })
     vi.spyOn(store, 'saveSession').mockRejectedValue(new Error('full'))
     await manager.start(approve('Copies/film.mp4'))
@@ -570,7 +575,7 @@ describe('report and audit record', () => {
 
   it('keeps existing staging plans when the database is upgraded', async () => {
     const old = await new Promise<IDBDatabase>((resolve) => {
-      const request = factory.open('cipherspan', 1)
+      const request = factory.open(`cipherspan/${TEST_OWNER}`, 1)
       request.onupgradeneeded = () => {
         request.result.createObjectStore('staging-sessions', { keyPath: 'scanId' })
         request.result.createObjectStore('staging-decisions', { keyPath: ['scanId', 'groupId'] })
@@ -579,10 +584,13 @@ describe('report and audit record', () => {
     })
     const { plan } = setup()
     if (!plan) throw new Error('No plan')
-    old.transaction('staging-sessions', 'readwrite').objectStore('staging-sessions').put(plan)
+    old
+      .transaction('staging-sessions', 'readwrite')
+      .objectStore('staging-sessions')
+      .put({ ...plan, ownerId: TEST_OWNER })
     old.close()
 
-    const database = new Database(() => factory)
+    const database = createTestDatabase(() => factory)
     const [restored] = await new IndexedDbStagingStore(database).load()
     expect(restored?.scanId).toBe('s1')
     expect(await new IndexedDbCleanupStore(database).load()).toEqual([])

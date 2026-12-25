@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { DriveClient } from '@/adapters/google-drive/drive-client'
 import { readDriveEntry } from '@/adapters/google-drive/drive-metadata'
-import { createDriveSource } from '@/adapters/google-drive/drive-source'
+import { createDriveSource, loadAccount } from '@/adapters/google-drive/drive-source'
 import { GoogleAuth } from '@/adapters/google-drive/google-auth'
 import { isEligible } from '@/core/deduplication/duplicate-matcher'
 import { DriveScanManager } from '@/core/drive/drive-scan-manager'
@@ -23,7 +23,7 @@ async function setup(pages: readonly (readonly unknown[])[]) {
   const auth = new GoogleAuth({
     clientId: 'id',
     loadIdentity: createFakeIdentity().load,
-    loadAccount: async () => null,
+    loadAccount: async () => ({ id: '1001', email: 'a@example.com' }),
   })
   await auth.connect()
   const manager = new DriveScanManager(createDriveSource(new DriveClient(auth, drive.fetcher)))
@@ -44,6 +44,19 @@ function originOf(file: FileNode | undefined) {
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+describe('account', () => {
+  it('is identified by the ID from Google, not by the email address', async () => {
+    const { drive, auth } = await setup([[]])
+    const client = new DriveClient(auth, drive.fetcher)
+    expect(await loadAccount(client)).toEqual({ id: '1001', email: 'a@example.com' })
+    expect(drive.requests.at(-1)?.url.searchParams.get('fields')).toBe(
+      'user(permissionId,emailAddress)',
+    )
+    drive.intercept(() => json({ user: { emailAddress: 'a@example.com' } }))
+    expect(await loadAccount(client)).toBeNull()
+  })
 })
 
 describe('metadata', () => {
@@ -231,7 +244,11 @@ describe('listing', () => {
   it('counts entries without usable details', async () => {
     const { manager, progress } = await setup([[driveFile('a'), { id: 'broken' }]])
     await manager.start()
-    expect(progress()).toMatchObject({ filesDiscovered: 1, failedRequests: 0, unreadableEntries: 1 })
+    expect(progress()).toMatchObject({
+      filesDiscovered: 1,
+      failedRequests: 0,
+      unreadableEntries: 1,
+    })
   })
 
   it('counts a file once when it moves between pages', async () => {
@@ -275,7 +292,10 @@ describe('listing', () => {
     )
     const { manager, progress } = await setup(pages)
     await manager.start()
-    expect(progress()).toMatchObject({ filesDiscovered: 100_000, filesByClass: { comparable: 100_000 } })
+    expect(progress()).toMatchObject({
+      filesDiscovered: 100_000,
+      filesByClass: { comparable: 100_000 },
+    })
     expect(manager.getState().files[1]?.relativePath).toBe('My Drive/Folder 1/0-1.pdf')
   })
 })
@@ -299,11 +319,7 @@ describe('folders', () => {
 
   it('survives folders that contain each other', async () => {
     const { manager } = await setup([
-      [
-        driveFolder('x', 'X', 'y'),
-        driveFolder('y', 'Y', 'x'),
-        driveFile('a', { parents: ['x'] }),
-      ],
+      [driveFolder('x', 'X', 'y'), driveFolder('y', 'Y', 'x'), driveFile('a', { parents: ['x'] })],
     ])
     await manager.start()
     expect(manager.getState().files[0]?.relativePath).toContain('X/a.pdf')

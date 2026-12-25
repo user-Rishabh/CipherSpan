@@ -18,8 +18,9 @@ import type { OtherPlans } from '@/core/staging/staging-conflicts'
 import { StagingManager } from '@/core/staging/staging-manager'
 import type { PlanSource } from '@/core/staging/staging-types'
 import { checkGroup, getStagingStatus } from '@/core/staging/staging-validator'
-import { CROSS_DATABASE_NAME, Database } from '@/storage/database'
+import { CROSS_DATABASE_NAME } from '@/storage/database'
 import { IndexedDbStagingStore } from '@/storage/indexed-db-staging-store'
+import { createTestDatabase } from '@/test/test-database'
 import { driveFile } from '@/test/fake-google'
 import { hashedFiles } from '@/test/staging-fixtures'
 import type { FileNode, HashFailureReason } from '@/types'
@@ -345,7 +346,7 @@ async function createPlans() {
   const factory = new IDBFactory()
   const create = (source: PlanSource) =>
     new StagingManager(
-      new IndexedDbStagingStore(new Database(() => factory, `plans-${source}`)),
+      new IndexedDbStagingStore(createTestDatabase(() => factory, `plans-${source}`)),
       () =>
         sources
           .filter((other) => other !== source)
@@ -508,7 +509,7 @@ describe('staging', () => {
       otherSessions: [],
     }
     const store = new IndexedDbStagingStore(
-      new Database(() => new IDBFactory(), CROSS_DATABASE_NAME),
+      createTestDatabase(() => new IDBFactory(), CROSS_DATABASE_NAME),
     )
     const manager = new StagingManager(store, () => [unread])
     await manager.syncDetection({ scanId: result.scanId, groups: result.groups.both }, 'Docs')

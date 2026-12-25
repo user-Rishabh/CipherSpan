@@ -1,4 +1,5 @@
 import type { DriveClient } from '@/adapters/google-drive/drive-client'
+import type { GoogleAccount } from '@/adapters/google-drive/google-auth'
 import { FILE_FIELDS, readDriveEntry } from '@/adapters/google-drive/drive-metadata'
 import {
   DriveError,
@@ -56,11 +57,17 @@ async function* listPages(
   } while (pageToken !== null)
 }
 
-/** Email address of the signed-in account, for display. */
-export async function loadAccountEmail(client: Pick<DriveClient, 'get'>): Promise<string | null> {
-  const { user } = asFields(await client.get('about', { fields: 'user(emailAddress)' }))
-  const { emailAddress } = asFields(user)
-  return typeof emailAddress === 'string' ? emailAddress : null
+/**
+ * Who the token belongs to, as Google says. The permission ID stays the same for an account,
+ * while its email address can change.
+ */
+export async function loadAccount(client: Pick<DriveClient, 'get'>): Promise<GoogleAccount | null> {
+  const { user } = asFields(
+    await client.get('about', { fields: 'user(permissionId,emailAddress)' }),
+  )
+  const { permissionId, emailAddress } = asFields(user)
+  if (typeof permissionId !== 'string' || permissionId === '') return null
+  return { id: permissionId, email: typeof emailAddress === 'string' ? emailAddress : null }
 }
 
 function asFields(value: unknown): Record<string, unknown> {

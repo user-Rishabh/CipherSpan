@@ -128,7 +128,7 @@ The opening of the landing page is a 3D scene that follows the scroll position. 
 
 To keep the animation smooth, `scene-canvas.tsx` prepares all materials and textures before a scene is shown, draws fewer pixels on slow computers, and stops while a scene is off screen. Values that change on every frame stay out of React state and reuse their buffers.
 
-The session is only a mark in the tab's `sessionStorage` that the user has passed the sign-in page. It is not access control: the app has no server and no accounts of its own, and all data belongs to the browser it runs in. The Google sign-in stays in memory, so after a reload the user stays in the app and connects Google Drive again. Signing out forgets both and reloads the page.
+Google says who signed in, and that answer stays in memory only. After a reload, a Google user signs in again and returns to the same page. See [How users are kept apart](#how-users-are-kept-apart).
 
 ### Design
 
@@ -264,10 +264,24 @@ Disconnecting withdraws CipherSpan's access at Google and clears the list. Saved
 2. Files are grouped by exact size, then by a checksum of the full content: SHA-256 with SHA-256. If Google gives no SHA-256 for a file, it is matched by MD5, which local files always have too. It shares the checksum rules with the Drive detection, so an MD5 is never compared with a SHA-256.
 3. Groups are kept apart as in both places, only on this computer, or only in Google Drive. A file is **unverified** if the other side has a file of the same size but there is no checksum that could confirm a match. A size that the other side doesn't have rules out a match without a checksum.
 4. A result belongs to exactly two lists. A new scan, new hashes or a deletion on this computer clears it. Moving Drive files to the trash doesn't, because the running cleanup still needs it. Its ID comes from the two scans, so repeating a comparison updates the same plan.
-5. Groups in both places go to a staging plan of their own, in the IndexedDB database `cipherspan-cross`. The cleanup of local files never reads it.
+5. Groups in both places go to a staging plan of their own, in the IndexedDB database `cipherspan-cross/<owner>`. The cleanup of local files never reads it.
 6. `staging-conflicts.ts` compares the three kinds of plans before a group is staged. A file can be proposed for removal by one plan only, and never while another plan keeps it. Otherwise two plans could together remove every copy.
 
 If the scanned folder is synced with Google Drive, a local copy and its Drive copy are one file. Checksums cannot reveal that, so the app shows a warning.
+
+### How users are kept apart
+
+1. **Identity.** `about.user.permissionId` from the Drive API is the ID of an account. It stays the same when the email address changes. `src/lib/owner.ts` holds it in memory and never reads it from storage, an address or a form. Without this ID, the sign-in fails.
+2. **Storage.** Each owner has IndexedDB databases of their own, for example `cipherspan/google:<ID>`. `Database.begin` takes the owner itself and fails if there is none, so no query can reach or forget another user. Every record is also stamped with its owner, and the stores check it on each read, write and deletion.
+3. **Sign-out.** Memory is cleared at once, and then the page is replaced. Other tabs of the same user sign out too. A copy of the page that the Back button brings back is loaded again.
+4. **Another account.** `admitAccount` in `src/hooks/account.ts` decides before anything in the app learns that an account is connected. If someone else was signed in, the whole page goes first and the new user signs in on a fresh one. A running cleanup blocks the change.
+5. **Late answers.** The managers count owners, so records that were requested for an earlier user are dropped.
+6. **Exports.** `src/lib/report-export.ts` compares the owner of the record with the signed-in user before it creates a JSON or CSV file.
+7. **Without an account.** A random ID stands for the tab. Its records are deleted on sign-out, or by the next visit after the tab was closed. If the user connects Google Drive in the same tab, they move to that account.
+
+Records from versions before 0.15.0 have no owner. They are shown to nobody and can be deleted in Settings.
+
+This keeps users apart within the app. It is not encryption: someone with access to the same browser profile and its developer tools can read what is stored there. Shared computers need separate browser or operating system profiles.
 
 ### How Google Drive cleanup works
 

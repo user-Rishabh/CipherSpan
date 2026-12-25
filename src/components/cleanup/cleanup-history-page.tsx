@@ -2,6 +2,7 @@ import { History } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { CleanupHistory } from '@/components/cleanup/cleanup-history'
+import { HistoryScope } from '@/components/cleanup/history-scope'
 import { DriveCleanupHistory } from '@/components/drive-cleanup/drive-cleanup-history'
 import { PageHeader } from '@/components/layout/page-header'
 import { SectionTabs } from '@/components/layout/section-tabs'
@@ -20,10 +21,11 @@ export function CleanupHistoryPage() {
     <>
       <PageHeader
         title="Cleanup History"
-        description="Every cleanup started in this browser, with the result for each file. Files on this computer are deleted. Files in Google Drive are moved to its trash."
+        description="Your cleanups in this browser, with the result for each file. Files on this computer are deleted. Files in Google Drive are moved to its trash."
       />
       <SectionTabs section="cleanup" />
       <div className="mt-8 space-y-8">
+        <HistoryScope />
         {local.length > 0 && <CleanupHistory reports={local} />}
         {drive.length > 0 && <DriveCleanupHistory reports={drive} />}
         {local.length + drive.length === 0 && (

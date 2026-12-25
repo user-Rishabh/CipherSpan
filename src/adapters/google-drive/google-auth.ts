@@ -15,24 +15,47 @@ export type SignInProblem =
   | 'permission-missing'
   /** Signed in with an account other than the expected one. */
   | 'wrong-account'
+  /** Google did not say who signed in, so the data could not be kept apart from others. */
+  | 'account-unknown'
+  /** Another account was signed in, and a cleanup for it is still running. */
+  | 'account-busy'
+  /** Another account was signed in. It has to be signed out completely first. */
+  | 'account-switched'
   | 'failed'
 
 /** What the interface may know. The access token is deliberately not part of it. */
 export type GoogleAuthState =
   | { status: 'disconnected'; problem: SignInProblem | null; wasRevoked: boolean | null }
   | { status: 'connecting' }
-  | { status: 'connected'; account: string | null; connectedAt: IsoDateString }
+  | {
+      status: 'connected'
+      /** Google's own ID of the account. It stays the same if the email address changes. */
+      accountId: string
+      /** The email address, as a label only. */
+      account: string | null
+      connectedAt: IsoDateString
+    }
   | { status: 'expired' }
+
+export interface GoogleAccount {
+  id: string
+  email: string | null
+}
 
 export interface GoogleAuthOptions {
   clientId: string
   /** The only permission this sign-in asks for. Read-only metadata by default. */
   scope?: string
   /** The one account that is accepted, if it matters. Null when it is unknown. */
-  getRequiredAccount?: () => string | null
+  getRequiredAccount?: () => GoogleAccount | null
   loadIdentity: () => Promise<GoogleOAuth>
-  /** Looks up the email address of the signed-in account. */
-  loadAccount: () => Promise<string | null>
+  /** Asks Google who the token belongs to. */
+  loadAccount: () => Promise<GoogleAccount | null>
+  /**
+   * Decides about an account before anything learns that it is connected. Returns why it is
+   * not accepted, or null.
+   */
+  admitAccount?: (account: GoogleAccount) => Promise<SignInProblem | null>
 }
 
 class SignInError extends Error {
@@ -82,16 +105,24 @@ export class GoogleAuth {
       if (!isCurrent()) return false
       this.#acceptToken(response)
 
-      // Only a label, so the connection works without it.
       const account = await this.#options.loadAccount().catch(() => null)
       if (!isCurrent()) return false
       // Google can reject even a new token, for example after a policy change.
       if (!this.#token) throw new SignInError('failed')
       const { getRequiredAccount } = this.#options
-      if (getRequiredAccount && (account === null || account !== getRequiredAccount())) {
+      if (getRequiredAccount && (account === null || account.id !== getRequiredAccount()?.id)) {
         throw new SignInError('wrong-account')
       }
-      this.#state.set({ status: 'connected', account, connectedAt: new Date().toISOString() })
+      if (account === null) throw new SignInError('account-unknown')
+      const problem = (await this.#options.admitAccount?.(account)) ?? null
+      if (!isCurrent()) return false
+      if (problem) throw new SignInError(problem)
+      this.#state.set({
+        status: 'connected',
+        accountId: account.id,
+        account: account.email,
+        connectedAt: new Date().toISOString(),
+      })
       return true
     } catch (error) {
       if (!isCurrent()) return false
@@ -155,7 +186,7 @@ export class GoogleAuth {
     const oauth = await this.#options.loadIdentity().catch(() => {
       throw new SignInError('library-unavailable')
     })
-    const loginHint = this.#options.getRequiredAccount?.()
+    const loginHint = this.#options.getRequiredAccount?.()?.email
     return new Promise((resolve, reject) => {
       oauth
         .initTokenClient({

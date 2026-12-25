@@ -1,26 +1,29 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
 import { DriveClient } from '@/adapters/google-drive/drive-client'
-import { createDriveSource, loadAccountEmail } from '@/adapters/google-drive/drive-source'
+import { createDriveSource, loadAccount } from '@/adapters/google-drive/drive-source'
 import { createDriveTrash } from '@/adapters/google-drive/drive-trash'
-import { GoogleAuth } from '@/adapters/google-drive/google-auth'
+import { GoogleAuth, type GoogleAccount } from '@/adapters/google-drive/google-auth'
 import { DRIVE_CLEANUP_SCOPE, googleConfig } from '@/adapters/google-drive/google-config'
 import { loadGoogleIdentity } from '@/adapters/google-drive/google-identity'
 import { DriveScanManager } from '@/core/drive/drive-scan-manager'
+import { admitAccount } from '@/hooks/account'
+import { followOwner } from '@/lib/owner'
 
 const auth: GoogleAuth = new GoogleAuth({
   // Never used without a client ID, because the page then offers no way to connect.
   clientId: googleConfig.status === 'ready' ? googleConfig.clientId : '',
   loadIdentity: loadGoogleIdentity,
-  loadAccount: () => loadAccountEmail(client),
+  loadAccount: () => loadAccount(client),
+  admitAccount,
 })
 const client = new DriveClient(auth)
 export const driveScanner = new DriveScanManager(createDriveSource(client))
 
-let lastAccount: string | null = null
+let lastAccount: GoogleAccount | null = null
 
 /** The account whose files are listed, even if its sign-in has expired since. */
-export function getScannedAccount(): string | null {
+export function getScannedAccount(): GoogleAccount | null {
   return lastAccount
 }
 
@@ -32,7 +35,7 @@ export const cleanupAuth: GoogleAuth = new GoogleAuth({
   clientId: googleConfig.status === 'ready' ? googleConfig.clientId : '',
   scope: DRIVE_CLEANUP_SCOPE,
   loadIdentity: loadGoogleIdentity,
-  loadAccount: () => loadAccountEmail(cleanupClient),
+  loadAccount: () => loadAccount(cleanupClient),
   getRequiredAccount: getScannedAccount,
 })
 const cleanupClient = new DriveClient(cleanupAuth)
@@ -43,11 +46,11 @@ async function connect(): Promise<boolean> {
   const state = auth.getState()
   if (isConnected && state.status === 'connected') {
     // Never show one account's files under the name of another.
-    if (state.account === null || state.account !== lastAccount) {
+    if (state.accountId !== lastAccount?.id) {
       driveScanner.clear()
       cleanupAuth.release()
     }
-    lastAccount = state.account
+    lastAccount = { id: state.accountId, email: state.account }
   }
   return isConnected
 }
@@ -71,12 +74,16 @@ const actions = {
 }
 
 /** Ends the sign-in on this page. Google keeps the permission until it is disconnected. */
-export function signOutOfGoogle(): void {
+function signOutOfGoogle(): void {
   driveScanner.clear()
   lastAccount = null
   cleanupAuth.release()
   auth.release()
 }
+
+followOwner((ownerId) => {
+  if (ownerId === null) signOutOfGoogle()
+})
 
 export function useGoogleAuthState() {
   return useSyncExternalStore(auth.subscribe, auth.getState)
@@ -94,4 +101,8 @@ export function useGoogleDrive() {
     scan: useSyncExternalStore(driveScanner.subscribe, driveScanner.getState),
     ...actions,
   }
+}
+
+export function getAccountLabel(account: GoogleAccount | null): string {
+  return account?.email ?? 'your Google account'
 }

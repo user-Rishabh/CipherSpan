@@ -21,9 +21,10 @@ import { detectDriveDuplicates } from '@/core/drive/drive-duplicates'
 import { DriveIndex } from '@/core/drive/drive-index'
 import type { OtherPlans } from '@/core/staging/staging-conflicts'
 import { StagingManager } from '@/core/staging/staging-manager'
-import { CROSS_DATABASE_NAME, Database, DRIVE_DATABASE_NAME } from '@/storage/database'
+import { CROSS_DATABASE_NAME, DRIVE_DATABASE_NAME } from '@/storage/database'
 import { IndexedDbDriveCleanupStore } from '@/storage/indexed-db-drive-cleanup-store'
 import { IndexedDbStagingStore } from '@/storage/indexed-db-staging-store'
+import { createTestDatabase, TEST_OWNER } from '@/test/test-database'
 import { FakeDisk } from '@/test/fake-disk'
 import { apiError, TOKEN } from '@/test/fake-google'
 import { createHashingWorker } from '@/test/fake-worker'
@@ -81,9 +82,9 @@ async function setup({ local = LOCAL, drive: files = REMOTE, keep = KEEP, exclud
   )
   const detection = detectDriveDuplicates('d1', driveFiles, NOW)
 
-  const driveDatabase = new Database(() => factory, DRIVE_DATABASE_NAME)
+  const driveDatabase = createTestDatabase(() => factory, DRIVE_DATABASE_NAME)
   const crossPlans: StagingManager = new StagingManager(
-    new IndexedDbStagingStore(new Database(() => factory, CROSS_DATABASE_NAME)),
+    new IndexedDbStagingStore(createTestDatabase(() => factory, CROSS_DATABASE_NAME)),
     () => [{ source: 'google-drive', ...drivePlans.getState() }],
   )
   const drivePlans: StagingManager = new StagingManager(
@@ -111,6 +112,7 @@ async function setup({ local = LOCAL, drive: files = REMOTE, keep = KEEP, exclud
   }
   const tokens = { getAccessToken: () => TOKEN, rejectToken: vi.fn() }
   const manager: DriveCleanupManager = new DriveCleanupManager({
+    getOwnerId: () => TEST_OWNER,
     getPlan: () => {
       const { trashedIds } = manager.getState()
       const plan = (
@@ -339,7 +341,7 @@ describe('plans for both kinds of groups', () => {
       id === 'x' && method === 'PATCH' ? apiError(403, 'insufficientFilePermissions') : null
     const read = async () => {
       const open = (name: string) =>
-        new IndexedDbStagingStore(new Database(() => factory, name)).load()
+        new IndexedDbStagingStore(createTestDatabase(() => factory, name)).load()
       return structuredClone([await open(CROSS_DATABASE_NAME), await open(DRIVE_DATABASE_NAME)])
     }
     const before = [structuredClone([crossPlans.getState(), drivePlans.getState()]), await read()]

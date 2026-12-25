@@ -9,16 +9,20 @@ import { useActivity } from '@/hooks/use-activity'
 import { useIsCleaning } from '@/hooks/use-cleanup'
 import { useIsCleaningDrive } from '@/hooks/use-drive-cleanup'
 import { useFileSources } from '@/hooks/use-file-sources'
-import { signOut } from '@/hooks/use-session'
+import { signOut } from '@/hooks/account'
+import { useOwner } from '@/hooks/use-session'
 import { ROUTES } from '@/lib/routes'
 
 const itemClass =
   'flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm outline-none data-disabled:cursor-default data-disabled:text-muted-foreground data-highlighted:bg-muted'
 
-function AccountMenu({ email }: { email: string | null }) {
+function AccountMenu() {
+  const owner = useOwner()
+  const isGuest = owner?.kind !== 'google'
+  const email = isGuest ? null : owner.email
   const isCleaningLocal = useIsCleaning()
   const isCleaning = useIsCleaningDrive() || isCleaningLocal
-  const name = email ?? 'Local files only'
+  const name = isGuest ? 'Local files only' : (email ?? 'Google account')
 
   return (
     <DropdownMenu.Root>
@@ -38,9 +42,9 @@ function AccountMenu({ email }: { email: string | null }) {
           <DropdownMenu.Label className="px-2.5 pt-1.5 pb-2.5 text-sm">
             <span className="block font-medium break-all">{name}</span>
             <span className="mt-0.5 block text-[0.8125rem] leading-snug text-muted-foreground">
-              {email
-                ? 'Signed in with Google on this page only.'
-                : 'Google Drive is not connected.'}
+              {isGuest
+                ? 'No account. History lasts until you close this tab.'
+                : 'Signed in until you sign out, reload or close this page.'}
             </span>
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="mx-1 mb-1.5 h-px bg-border" />
@@ -93,7 +97,7 @@ export function TopBar() {
             <ConnectionLabel status={drive.connection.status} />
           </Link>
         )}
-        <AccountMenu email={drive?.accountEmail ?? null} />
+        <AccountMenu />
       </div>
     </header>
   )

@@ -45,16 +45,16 @@ export function DriveCleanupAccess({ access }: { access: GoogleAuthState }) {
         <div>
           <h2 className="text-base font-semibold">Cleanup needs another permission</h2>
           <p className="mt-1.5 max-w-prose">
-            Your Drive connection can only read file details. To move files to the trash, Google will
-            ask you to let CipherSpan{' '}
+            Your Drive connection can only read file details. To move files to the trash, Google
+            will ask you to let CipherSpan{' '}
             <strong className="font-semibold">
               see, edit, create and delete all of your Google Drive files
             </strong>
             . Google offers no narrower permission for this.
           </p>
           <p className="mt-2 max-w-prose text-muted-foreground">
-            CipherSpan uses it to check the files you approve and to move them to the trash. It never
-            deletes files permanently, and scans keep using the read-only permission.
+            CipherSpan uses it to check the files you approve and to move them to the trash. It
+            never deletes files permanently, and scans keep using the read-only permission.
           </p>
           {message && (
             <p role="alert" className="mt-3 flex gap-2.5 text-destructive">

@@ -1,11 +1,9 @@
 import { STATUS_LABELS } from '@/components/drive-cleanup/drive-cleanup-labels'
 import { DriveCleanupResults } from '@/components/drive-cleanup/drive-cleanup-results'
-import { Button } from '@/components/ui/button'
+import { ReportExportButtons } from '@/components/cleanup/report-export-buttons'
 import { Card } from '@/components/ui/card'
 import { ConfirmButton } from '@/components/ui/confirm-button'
-import { DRIVE_REPORT_FILE_NAME } from '@/core/drive-cleanup/drive-cleanup-report'
 import { driveCleanup } from '@/hooks/use-drive-cleanup'
-import { downloadJson } from '@/lib/download'
 import { formatBytes, formatCount, formatDateTime } from '@/lib/format'
 import type { DriveCleanupReport } from '@/types'
 
@@ -27,12 +25,7 @@ function PastCleanup({ report }: { report: DriveCleanupReport }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button
-            variant="outline"
-            onClick={() => downloadJson(DRIVE_REPORT_FILE_NAME, JSON.stringify(report, null, 2))}
-          >
-            Export Report
-          </Button>
+          <ReportExportButtons report={report} />
           <ConfirmButton
             label="Delete Record"
             confirmLabel="Confirm Delete Record"

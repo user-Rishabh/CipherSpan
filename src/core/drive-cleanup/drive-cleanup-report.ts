@@ -5,8 +5,6 @@ import type {
   DriveCleanupTotals,
 } from '@/types'
 
-export const DRIVE_REPORT_FILE_NAME = 'cipherspan-drive-cleanup-report.json'
-
 const NOTICE =
   'Files listed as trashed were moved to the Google Drive trash. CipherSpan did not permanently delete any file. Trashed files can be restored in Google Drive and use storage until the trash is emptied. Google permanently deletes files that have been in the trash for 30 days.'
 

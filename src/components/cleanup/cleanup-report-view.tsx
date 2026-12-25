@@ -1,12 +1,11 @@
-import { CircleAlert, CircleCheck, CircleSlash, Download } from 'lucide-react'
+import { CircleAlert, CircleCheck, CircleSlash } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { CleanupFileResults } from '@/components/cleanup/cleanup-file-results'
 import { StatList } from '@/components/scanner/stat-list'
 import { Button } from '@/components/ui/button'
+import { ReportExportButtons } from '@/components/cleanup/report-export-buttons'
 import { Card } from '@/components/ui/card'
-import { REPORT_FILE_NAME } from '@/core/cleanup/cleanup-report'
-import { downloadJson } from '@/lib/download'
 import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
 import { cn } from '@/lib/utils'
@@ -63,10 +62,7 @@ export function CleanupReportView({
       </div>
       <CleanupFileResults files={report.files} rootName={report.rootName} />
       <div className="flex flex-wrap gap-3 rounded-b-lg border-t bg-muted/60 p-5">
-        <Button onClick={() => downloadJson(REPORT_FILE_NAME, JSON.stringify(report, null, 2))}>
-          <Download aria-hidden />
-          Export Report
-        </Button>
+        <ReportExportButtons report={report} />
         <Button variant="outline" onClick={onDone}>
           Back to Preview
         </Button>

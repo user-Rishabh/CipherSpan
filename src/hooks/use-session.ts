@@ -1,17 +1,12 @@
 import { useSyncExternalStore } from 'react'
 
-import { signOutOfGoogle } from '@/hooks/use-google-drive'
-import { ROUTES } from '@/lib/routes'
-import { session } from '@/lib/session'
+import { getOwner, subscribeToOwner, type Owner } from '@/lib/owner'
 
-export function useHasSession(): boolean {
-  return useSyncExternalStore(session.subscribe, session.isActive)
+/** Who is using the app. Null until someone signs in or goes on without an account. */
+export function useOwner(): Owner | null {
+  return useSyncExternalStore(subscribeToOwner, getOwner)
 }
 
-/** Forgets the Google sign-in and everything else in memory. Saved plans stay. */
-export function signOut(): void {
-  signOutOfGoogle()
-  session.end()
-  // Loading the page anew also drops the scanned files and folder access.
-  window.location.assign(ROUTES.signIn)
+export function useHasSession(): boolean {
+  return useOwner() !== null
 }

@@ -11,9 +11,10 @@ import type { DriveCleanupApproval } from '@/core/drive-cleanup/drive-cleanup-ty
 import { detectDriveDuplicates } from '@/core/drive/drive-duplicates'
 import { DriveIndex } from '@/core/drive/drive-index'
 import { StagingManager } from '@/core/staging/staging-manager'
-import { Database, DRIVE_DATABASE_NAME } from '@/storage/database'
+import { DRIVE_DATABASE_NAME } from '@/storage/database'
 import { IndexedDbDriveCleanupStore } from '@/storage/indexed-db-drive-cleanup-store'
 import { IndexedDbStagingStore } from '@/storage/indexed-db-staging-store'
+import { createTestDatabase, TEST_OWNER } from '@/test/test-database'
 import { apiError, json, TOKEN } from '@/test/fake-google'
 import { createMemoryDrive, raw, type Raw } from '@/test/memory-drive'
 
@@ -42,7 +43,7 @@ async function setup(files: readonly Raw[] = THREE) {
     if (entry.type === 'file') index.addFile(entry.file)
   }
   const detection = detectDriveDuplicates('s1', index.toFileNodes('s1', 'ROOT'), NOW)
-  const database = new Database(() => factory, DRIVE_DATABASE_NAME)
+  const database = createTestDatabase(() => factory, DRIVE_DATABASE_NAME)
   const staging = new StagingManager(new IndexedDbStagingStore(database))
   await staging.syncDetection(detection, 'me@example.com')
   for (const group of staging.getState().session?.groups ?? []) {
@@ -54,6 +55,7 @@ async function setup(files: readonly Raw[] = THREE) {
   const store = new IndexedDbDriveCleanupStore(database)
   const open = () => {
     const manager: DriveCleanupManager = new DriveCleanupManager({
+      getOwnerId: () => TEST_OWNER,
       getPlan: () => {
         const { session } = staging.getState()
         const { trashedIds } = manager.getState()
@@ -488,6 +490,7 @@ describe('repeated execution', () => {
     const approval = approve('b')
     const { staging, detection } = await setup()
     const manager = new DriveCleanupManager({
+      getOwnerId: () => TEST_OWNER,
       getPlan: () => {
         const { session } = staging.getState()
         return (

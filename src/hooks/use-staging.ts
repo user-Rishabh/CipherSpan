@@ -4,12 +4,18 @@ import { calculateStagingTotals } from '@/core/staging/staging-calculator'
 import { findStagingConflicts, type OtherPlans } from '@/core/staging/staging-conflicts'
 import { StagingManager } from '@/core/staging/staging-manager'
 import type { PlanSource } from '@/core/staging/staging-types'
-import { CROSS_DATABASE_NAME, Database, DRIVE_DATABASE_NAME } from '@/storage/database'
+import { followOwner, getOwnerId } from '@/lib/owner'
+import {
+  CROSS_DATABASE_NAME,
+  Database,
+  DATABASE_NAME,
+  DRIVE_DATABASE_NAME,
+} from '@/storage/database'
 import { IndexedDbStagingStore } from '@/storage/indexed-db-staging-store'
 import type { StagingDecision, StagingGroup } from '@/types'
 
-export const database = new Database()
-export const driveDatabase = new Database(() => indexedDB, DRIVE_DATABASE_NAME)
+export const database = new Database(() => indexedDB, DATABASE_NAME, getOwnerId)
+export const driveDatabase = new Database(() => indexedDB, DRIVE_DATABASE_NAME, getOwnerId)
 
 /** All plans, except the ones of the given source. */
 export function listOtherPlans(own: PlanSource): readonly OtherPlans[] {
@@ -31,7 +37,7 @@ export const driveStaging = createManager('google-drive', driveDatabase)
 /** Plans for files that are on both sides. No cleanup reads them. */
 export const crossStaging = createManager(
   'cross',
-  new Database(() => indexedDB, CROSS_DATABASE_NAME),
+  new Database(() => indexedDB, CROSS_DATABASE_NAME, getOwnerId),
 )
 
 const managers: Record<PlanSource, StagingManager> = {
@@ -40,7 +46,11 @@ const managers: Record<PlanSource, StagingManager> = {
   cross: crossStaging,
 }
 const PLAN_SOURCES = Object.keys(managers) as PlanSource[]
-for (const manager of Object.values(managers)) void manager.load()
+followOwner((ownerId) => {
+  for (const manager of Object.values(managers)) manager.forget()
+  if (ownerId === null) return
+  for (const manager of Object.values(managers)) void manager.load()
+})
 
 interface StagingContextValue {
   staging: StagingManager

@@ -1,11 +1,9 @@
 import { CleanupFileResults } from '@/components/cleanup/cleanup-file-results'
 import { SESSION_LABELS } from '@/components/cleanup/cleanup-labels'
-import { Button } from '@/components/ui/button'
+import { ReportExportButtons } from '@/components/cleanup/report-export-buttons'
 import { Card } from '@/components/ui/card'
 import { ConfirmButton } from '@/components/ui/confirm-button'
-import { REPORT_FILE_NAME } from '@/core/cleanup/cleanup-report'
 import { cleanup } from '@/hooks/use-cleanup'
-import { downloadJson } from '@/lib/download'
 import { formatBytes, formatCount, formatDateTime } from '@/lib/format'
 import type { CleanupReport } from '@/types'
 
@@ -26,12 +24,7 @@ function PastCleanup({ report }: { report: CleanupReport }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button
-            variant="outline"
-            onClick={() => downloadJson(REPORT_FILE_NAME, JSON.stringify(report, null, 2))}
-          >
-            Export Report
-          </Button>
+          <ReportExportButtons report={report} />
           <ConfirmButton
             label="Delete Record"
             confirmLabel="Confirm Delete Record"

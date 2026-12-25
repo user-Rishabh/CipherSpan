@@ -9,6 +9,8 @@ import {
 import type { TokenClientConfig } from '@/adapters/google-drive/google-identity'
 import { createFakeIdentity, TOKEN, tokenResponse } from '@/test/fake-google'
 
+const ACCOUNT = { id: '1001', email: 'a@example.com' }
+
 function setup(
   answer?: (config: TokenClientConfig) => void,
   options: Partial<GoogleAuthOptions> = {},
@@ -17,7 +19,7 @@ function setup(
   const auth = new GoogleAuth({
     clientId: 'client-id',
     loadIdentity: identity.load,
-    loadAccount: async () => 'a@example.com',
+    loadAccount: async () => ACCOUNT,
     ...options,
   })
   return { auth, identity }
@@ -76,10 +78,36 @@ describe('connecting', () => {
     expect(auth.getState()).toMatchObject({ problem: 'library-unavailable' })
   })
 
-  it('connects without a label when the account cannot be read', async () => {
-    const { auth } = setup(undefined, { loadAccount: () => Promise.reject(new Error()) })
+  it.each([
+    ['cannot be read', () => Promise.reject(new Error())],
+    ['has no ID', async () => null],
+  ])('does not connect when the account %s', async (_, loadAccount) => {
+    const admitAccount = vi.fn()
+    const { auth } = setup(undefined, { loadAccount, admitAccount })
+    expect(await auth.connect()).toBe(false)
+    expect(auth.getState()).toMatchObject({ problem: 'account-unknown' })
+    expect(auth.hasValidToken()).toBe(false)
+    expect(admitAccount).not.toHaveBeenCalled()
+  })
+
+  it('connects without an email address, which is only a label', async () => {
+    const { auth } = setup(undefined, { loadAccount: async () => ({ id: '1001', email: null }) })
     expect(await auth.connect()).toBe(true)
-    expect(auth.getState()).toMatchObject({ status: 'connected', account: null })
+    expect(auth.getState()).toMatchObject({ accountId: '1001', account: null })
+  })
+
+  it('tells nobody about an account before it is admitted', async () => {
+    const seen: unknown[] = []
+    const { auth } = setup(undefined, {
+      admitAccount: async (account) => {
+        seen.push(account, auth.getState())
+        return 'account-switched'
+      },
+    })
+    expect(await auth.connect()).toBe(false)
+    expect(seen).toEqual([ACCOUNT, { status: 'connecting' }])
+    expect(auth.getState()).toMatchObject({ problem: 'account-switched' })
+    expect(auth.hasValidToken()).toBe(false)
   })
 
   it('does not hang when Google rejects the new token at once', async () => {
@@ -132,7 +160,7 @@ describe('disconnecting', () => {
 describe('cleanup permission', () => {
   const CLEANUP = {
     scope: DRIVE_CLEANUP_SCOPE,
-    getRequiredAccount: () => 'a@example.com',
+    getRequiredAccount: () => ACCOUNT,
   }
   const granted = (config: TokenClientConfig) =>
     config.callback(tokenResponse({ scope: DRIVE_CLEANUP_SCOPE }))
@@ -159,12 +187,15 @@ describe('cleanup permission', () => {
     expect(await reading.auth.connect()).toBe(false)
   })
 
-  it.each(['b@example.com', null])('refuses the account %s', async (account) => {
-    const { auth } = setup(granted, { ...CLEANUP, loadAccount: async () => account })
-    expect(await auth.connect()).toBe(false)
-    expect(auth.getState()).toMatchObject({ problem: 'wrong-account' })
-    expect(auth.hasValidToken()).toBe(false)
-  })
+  it.each([{ id: '2002', email: 'a@example.com' }, null])(
+    'refuses the account %j',
+    async (account) => {
+      const { auth } = setup(granted, { ...CLEANUP, loadAccount: async () => account })
+      expect(await auth.connect()).toBe(false)
+      expect(auth.getState()).toMatchObject({ problem: 'wrong-account' })
+      expect(auth.hasValidToken()).toBe(false)
+    },
+  )
 
   it('turns off without withdrawing the other permission', async () => {
     const { auth, identity } = setup(granted, CLEANUP)

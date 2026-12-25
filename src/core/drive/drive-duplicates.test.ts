@@ -9,8 +9,9 @@ import { DriveIndex } from '@/core/drive/drive-index'
 import { calculateStagingTotals } from '@/core/staging/staging-calculator'
 import { StagingManager } from '@/core/staging/staging-manager'
 import { getStagingStatus } from '@/core/staging/staging-validator'
-import { Database, DRIVE_DATABASE_NAME } from '@/storage/database'
+import { DRIVE_DATABASE_NAME } from '@/storage/database'
 import { IndexedDbStagingStore } from '@/storage/indexed-db-staging-store'
+import { createTestDatabase } from '@/test/test-database'
 import { driveFile } from '@/test/fake-google'
 import { detection as localDetection } from '@/test/staging-fixtures'
 import type { FileNode } from '@/types'
@@ -44,9 +45,7 @@ const summarize = ({ groups, unverified }: ReturnType<typeof detect>) => ({
     group.fingerprint.algorithm,
     group.files.map((file) => file.id.slice(3)),
   ]),
-  unverified: Object.fromEntries(
-    unverified.map(({ file, reason }) => [file.id.slice(3), reason]),
-  ),
+  unverified: Object.fromEntries(unverified.map(({ file, reason }) => [file.id.slice(3), reason])),
 })
 
 const NO_MD5 = { md5Checksum: undefined }
@@ -188,9 +187,9 @@ describe('incomplete checksums', () => {
   })
 
   it('reports files without a size', () => {
-    expect(summarize(detect([raw('a', '1', { size: undefined }), raw('b', '1')])).unverified).toEqual(
-      { a: 'no-size' },
-    )
+    expect(
+      summarize(detect([raw('a', '1', { size: undefined }), raw('b', '1')])).unverified,
+    ).toEqual({ a: 'no-size' })
   })
 
   it('does not trust checksums that contradict each other', () => {
@@ -200,11 +199,7 @@ describe('incomplete checksums', () => {
       unverified: { a: 'contradictory', b: 'contradictory' },
     })
     // Two contents share one MD5, so the third file could be either of them.
-    const sameMd5 = [
-      raw('a', '1'),
-      raw('b', '2', { md5Checksum: md5('1') }),
-      raw('c', '1', NO_SHA),
-    ]
+    const sameMd5 = [raw('a', '1'), raw('b', '2', { md5Checksum: md5('1') }), raw('c', '1', NO_SHA)]
     expect(summarize(detect(sameMd5))).toEqual({ groups: [], unverified: { c: 'contradictory' } })
   })
 
@@ -226,7 +221,7 @@ describe('incomplete checksums', () => {
       variants.flatMap((changes, index) =>
         [0, 1].map((copy) =>
           raw(`${content}${index}${copy}`, content, {
-            size: String(100 + (index + copy) % 2),
+            size: String(100 + ((index + copy) % 2)),
             ...changes,
           }),
         ),
@@ -258,7 +253,7 @@ describe('staging', () => {
   })
 
   const open = (name?: string) =>
-    new StagingManager(new IndexedDbStagingStore(new Database(() => factory, name)))
+    new StagingManager(new IndexedDbStagingStore(createTestDatabase(() => factory, name)))
   const session = (manager: StagingManager) => {
     const { session } = manager.getState()
     if (!session) throw new Error('No session')
@@ -380,8 +375,9 @@ describe('staging', () => {
     for (const group of session(manager).groups) manager.retain(group.id, group.files[1]?.id ?? '')
     await manager.syncDetection(detect(files('1122'), 'd2'), 'x')
     manager.reuseDecisions('d1')
-    expect(session(manager).groups.map(({ id }) => session(manager).decisions[id]?.retainedFileId))
-      .toEqual(['d2:f1', 'd2:f3'])
+    expect(
+      session(manager).groups.map(({ id }) => session(manager).decisions[id]?.retainedFileId),
+    ).toEqual(['d2:f1', 'd2:f3'])
   })
 
   it('recommends by names and folders, and warns about files of others', async () => {

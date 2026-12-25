@@ -9,6 +9,7 @@ import { detector, useDuplicateDetection } from '@/hooks/use-duplicate-detection
 import { createHashingWorker } from '@/hooks/use-hashing'
 import { scanner, useScannerState } from '@/hooks/use-local-scanner'
 import { database, staging, useStaging } from '@/hooks/use-staging'
+import { blockOwnerChangeWhile, followOwner, getOwnerId } from '@/lib/owner'
 import { IndexedDbCleanupStore } from '@/storage/indexed-db-cleanup-store'
 import type { FileNode, StagingSession } from '@/types'
 
@@ -39,12 +40,17 @@ function getPlan(): CleanupPlan | null {
 }
 
 export const cleanup: CleanupManager = new CleanupManager({
+  getOwnerId,
   getPlan,
   getAccess: scanner.getCleanupAccess,
   createHasher: () => createFileHasher(createHashingWorker, DEFAULT_CHUNK_SIZE),
   store: new IndexedDbCleanupStore(database),
 })
-void cleanup.load()
+followOwner((ownerId) => {
+  cleanup.forget()
+  if (ownerId !== null) void cleanup.load()
+})
+blockOwnerChangeWhile(() => cleanup.getState().status === 'running')
 
 // Closing the page would leave the current file in an unknown state.
 window.addEventListener('beforeunload', (event) => {
@@ -74,7 +80,8 @@ export function useIsCleaning(): boolean {
 export function useDeletedCount(session: StagingSession): number {
   const { deletedIds } = useSyncExternalStore(cleanup.subscribe, cleanup.getState)
   return useMemo(
-    () => session.groups.flatMap(({ files }) => files).filter(({ id }) => deletedIds.has(id)).length,
+    () =>
+      session.groups.flatMap(({ files }) => files).filter(({ id }) => deletedIds.has(id)).length,
     [session, deletedIds],
   )
 }

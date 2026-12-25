@@ -103,10 +103,7 @@ describe('DriveClient', () => {
   it.each([
     [() => apiError(403, 'insufficientPermissions'), 'access-denied'],
     [() => apiError(403, 'accessNotConfigured'), 'api-disabled'],
-    [
-      () => json({ error: { details: [{ reason: 'SERVICE_DISABLED' }] } }, 403),
-      'api-disabled',
-    ],
+    [() => json({ error: { details: [{ reason: 'SERVICE_DISABLED' }] } }, 403), 'api-disabled'],
     [() => new Response('not json', { status: 403 }), 'access-denied'],
     [() => apiError(400, 'badRequest'), 'unexpected'],
     [() => apiError(404, 'notFound'), 'not-found'],

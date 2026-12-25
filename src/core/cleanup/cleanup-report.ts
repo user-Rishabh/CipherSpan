@@ -1,7 +1,5 @@
 import type { CleanupFileRecord, CleanupReport, CleanupSession, CleanupTotals } from '@/types'
 
-export const REPORT_FILE_NAME = 'cipherspan-cleanup-report.json'
-
 const NOTICE =
   'Files listed as deleted were removed by the browser. They may not be in the Recycle Bin, and CipherSpan cannot restore them. The recovered storage is the combined size of the deleted files.'
 

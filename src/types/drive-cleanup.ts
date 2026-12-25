@@ -80,6 +80,8 @@ export type DriveCleanupStatus = 'running' | 'completed' | 'cancelled' | 'stoppe
 
 /** The audit record of one Drive cleanup, without its files. */
 export interface DriveCleanupSession {
+  /** Who ran the cleanup: the stable ID of the account, not its email address. */
+  ownerId: string
   sessionId: string
   scanId: string
   account: string

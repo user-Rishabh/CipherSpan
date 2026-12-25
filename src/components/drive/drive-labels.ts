@@ -16,6 +16,11 @@ export const SIGN_IN_MESSAGES: Record<SignInProblem, string> = {
     'You signed in, but left out the permission to see file details. Connect again and tick that permission.',
   'wrong-account':
     'You chose another Google account, or the account could not be confirmed. Use the account whose files were scanned.',
+  'account-unknown':
+    "Google didn't say which account was used, so CipherSpan can't keep its data apart from others. Try again.",
+  'account-busy':
+    'A cleanup is still running for the account that is signed in. Wait until it has finished, then switch.',
+  'account-switched': 'You chose another Google account. The previous one is being signed out.',
   failed: "Google couldn't complete the sign-in. Try again.",
 }
 

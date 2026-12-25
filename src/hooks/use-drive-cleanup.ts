@@ -13,7 +13,13 @@ import { createLocalMasterVerifier } from '@/core/drive-cleanup/local-master-ver
 import { DEFAULT_CHUNK_SIZE } from '@/core/hashing/hash-utils'
 import { crossMatcher, getConfirmedCrossGroups } from '@/hooks/cross-matcher'
 import { driveDetector } from '@/hooks/use-drive-duplicates'
-import { cleanupAuth, driveScanner, driveTrash, getScannedAccount } from '@/hooks/use-google-drive'
+import {
+  cleanupAuth,
+  driveScanner,
+  driveTrash,
+  getAccountLabel,
+  getScannedAccount,
+} from '@/hooks/use-google-drive'
 import { createHashingWorker } from '@/hooks/use-hashing'
 import { scanner, useScannerState } from '@/hooks/use-local-scanner'
 import {
@@ -24,6 +30,7 @@ import {
   staging,
   useStaging,
 } from '@/hooks/use-staging'
+import { blockOwnerChangeWhile, followOwner, getOwnerId } from '@/lib/owner'
 import { IndexedDbDriveCleanupStore } from '@/storage/indexed-db-drive-cleanup-store'
 import type { StagingSession } from '@/types'
 
@@ -36,7 +43,8 @@ function getPlan(): DriveCleanupPlan | null {
   const account = getScannedAccount()
   const { files, progress } = driveScanner.getState()
   const { scanId } = progress
-  if (account === null || !scanId) return null
+  // The plans that are open belong to the owner, and so must the files.
+  if (account === null || !scanId || getOwnerId() !== `google:${account.id}`) return null
 
   // A saved plan counts only together with a comparison of this visit.
   const detection = driveDetector.getState()
@@ -48,7 +56,7 @@ function getPlan(): DriveCleanupPlan | null {
   if (plans.some(({ isLoaded }) => !isLoaded)) return null
 
   const { trashedIds } = driveCleanup.getState()
-  const inputs = [account, scanId, driveResult, cross?.result, trashedIds, ...plans]
+  const inputs = [account.id, scanId, driveResult, cross?.result, trashedIds, ...plans]
   if (cached && inputs.every((value, index) => value === cached?.inputs[index])) return cached.plan
 
   const build = (
@@ -60,7 +68,7 @@ function getPlan(): DriveCleanupPlan | null {
       ? buildDriveCleanupPlan(
           { source, session, confirmed, otherPlans: listOtherPlans(source) },
           scanId,
-          account,
+          getAccountLabel(account),
           trashedIds,
         )
       : null
@@ -76,13 +84,13 @@ function hasCleanupAccess(): boolean {
   const state = cleanupAuth.getState()
   return (
     state.status === 'connected' &&
-    state.account !== null &&
-    state.account === getScannedAccount() &&
+    state.accountId === getScannedAccount()?.id &&
     cleanupAuth.hasValidToken()
   )
 }
 
 export const driveCleanup: DriveCleanupManager = new DriveCleanupManager({
+  getOwnerId,
   getPlan,
   getAccess: () => (hasCleanupAccess() ? driveTrash : null),
   createLocalVerifier: () =>
@@ -98,7 +106,11 @@ export const driveCleanup: DriveCleanupManager = new DriveCleanupManager({
       return true
     }),
 })
-void driveCleanup.load()
+followOwner((ownerId) => {
+  driveCleanup.forget()
+  if (ownerId !== null) void driveCleanup.load()
+})
+blockOwnerChangeWhile(() => driveCleanup.getState().status === 'running')
 
 // Closing the page would leave the result of the current request unknown.
 window.addEventListener('beforeunload', (event) => {
