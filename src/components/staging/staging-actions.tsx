@@ -2,7 +2,14 @@ import { Button } from '@/components/ui/button'
 import { useStagingContext } from '@/hooks/use-staging'
 import type { StagingStatus } from '@/types'
 
-export function StagingActions({ groupId, status }: { groupId: string; status: StagingStatus }) {
+interface StagingActionsProps {
+  groupId: string
+  status: StagingStatus
+  /** Set while another plan has staged one of the files. */
+  isBlocked: boolean
+}
+
+export function StagingActions({ groupId, status, isBlocked }: StagingActionsProps) {
   const { staging } = useStagingContext()
   const isExcluded = status === 'excluded'
 
@@ -14,7 +21,7 @@ export function StagingActions({ groupId, status }: { groupId: string; status: S
         </Button>
       ) : (
         !isExcluded && (
-          <Button disabled={status !== 'ready'} onClick={() => staging.stage(groupId)}>
+          <Button disabled={status !== 'ready' || isBlocked} onClick={() => staging.stage(groupId)}>
             Stage Group
           </Button>
         )

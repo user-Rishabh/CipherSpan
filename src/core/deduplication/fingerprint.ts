@@ -17,15 +17,22 @@ export function getFingerprint({ sha256, fingerprint }: Matched): ContentFingerp
 export function getGroupChecks(group: Matched & Pick<StagingGroup, 'files' | 'sizeBytes'>) {
   const { algorithm, value } = getFingerprint(group)
   const { files, sizeBytes } = group
-  const isDriveOnly = files.every((file) => file.sourceKind === 'google-drive')
   return {
-    /** An MD5 is accepted only from Google. Local files always have both hashes. */
+    /**
+     * An MD5 is accepted only if a Drive file has nothing better. Local files always have
+     * both hashes, so a group without a Drive file has to match by SHA-256.
+     */
     hasValidHashes:
       algorithm === 'sha256'
         ? files.every((file) => isSha256(file.hashes.sha256))
-        : isDriveOnly && files.every((file) => isMd5(file.hashes.md5)),
-    isIdentical: files.every(
-      (file) => file.hashes[algorithm] === value && file.sizeBytes === sizeBytes,
-    ),
+        : files.some(({ sourceKind, hashes }) => sourceKind === 'google-drive' && !hashes.sha256) &&
+          files.every(
+            ({ sourceKind, hashes }) =>
+              isMd5(hashes.md5) && (sourceKind === 'google-drive' || isSha256(hashes.sha256)),
+          ),
+    isIdentical:
+      files.every((file) => file.hashes[algorithm] === value && file.sizeBytes === sizeBytes) &&
+      // Files that share an MD5 must not differ in the SHA-256 that some of them have.
+      new Set(files.flatMap(({ hashes }) => hashes.sha256 || [])).size <= 1,
   }
 }

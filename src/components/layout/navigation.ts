@@ -40,15 +40,17 @@ interface Tab {
   label: string
 }
 
-/** Pages of a section. Local files and Google Drive are always kept apart. */
+/** Pages of a section. Local files, Google Drive and files in both places are kept apart. */
 export const SECTION_TABS = {
   duplicates: [
     { to: ROUTES.duplicates, label: 'Local Files' },
     { to: ROUTES.driveDuplicates, label: 'Google Drive' },
+    { to: ROUTES.crossDuplicates, label: 'Both Places' },
   ],
   staging: [
     { to: ROUTES.staging, label: 'Local Files' },
     { to: ROUTES.driveStaging, label: 'Google Drive' },
+    { to: ROUTES.crossStaging, label: 'Both Places' },
   ],
   cleanup: [
     { to: ROUTES.cleanupHistory, label: 'History' },

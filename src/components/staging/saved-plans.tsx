@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card'
 import { countDecisions, findReusableDecisions } from '@/core/staging/staging-session'
 import { useStagingContext } from '@/hooks/use-staging'
 import { formatCount, formatDateTime } from '@/lib/format'
+import { getPlanName } from '@/lib/staging-list'
 import type { StagingSession } from '@/types'
 
 interface SavedPlansProps {
@@ -12,14 +13,14 @@ interface SavedPlansProps {
 }
 
 function SavedPlan({ plan, current }: { plan: StagingSession; current: StagingSession | null }) {
-  const { staging } = useStagingContext()
+  const { staging, source } = useStagingContext()
   const decisionCount = countDecisions(plan)
   const reusableCount = current ? findReusableDecisions(current, plan).length : 0
 
   return (
     <li className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
       <div className="min-w-0">
-        <h3 className="font-medium break-words">{plan.rootName}</h3>
+        <h3 className="font-medium break-words">{getPlanName(source, plan)}</h3>
         <p className="mt-1 text-sm text-muted-foreground">
           Compared {formatDateTime(plan.detectedAt)}, {formatCount(decisionCount)}{' '}
           {decisionCount === 1 ? 'decision' : 'decisions'}

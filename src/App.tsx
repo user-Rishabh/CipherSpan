@@ -29,6 +29,16 @@ const APP_PAGES = [
   page(ROUTES.driveDuplicates, () =>
     import('@/components/drive/drive-duplicates-page').then((module) => module.DriveDuplicatesPage),
   ),
+  page(ROUTES.crossDuplicates, () =>
+    import('@/components/cross-environment/cross-duplicates-page').then(
+      (module) => module.CrossDuplicatesPage,
+    ),
+  ),
+  page(ROUTES.crossStaging, () =>
+    import('@/components/cross-environment/cross-staging-page').then(
+      (module) => module.CrossStagingPage,
+    ),
+  ),
   page(ROUTES.staging, () =>
     import('@/components/staging/staging-page').then((module) => module.StagingPage),
   ),

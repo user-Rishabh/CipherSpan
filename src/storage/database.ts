@@ -1,6 +1,8 @@
 const DATABASE_NAME = 'cipherspan'
 /** Plans for Google Drive have a database of their own, so they never mix with local ones. */
 export const DRIVE_DATABASE_NAME = 'cipherspan-drive'
+/** Plans for files on both sides. No cleanup opens this one. */
+export const CROSS_DATABASE_NAME = 'cipherspan-cross'
 const DATABASE_VERSION = 2
 
 export const STORES = {

@@ -8,11 +8,13 @@ CipherSpan is a privacy-first web app for finding exact duplicate files across y
 - **Intent-aware:** master-copy suggestions come with reasons you can check.
 - **You decide:** unwanted copies wait in a staging area. Nothing is deleted automatically.
 
-## Status: Phase 11, with a redesigned interface
+## Status: Phases 1 to 11, with a redesigned interface
 
 You can scan a folder, find files with exactly the same content, choose which copy to keep, and delete the extra copies you approve. Everything runs in the browser. Nothing is deleted without your explicit confirmation, and every file is checked again just before it is deleted.
 
 You can also find identical files within Google Drive, without scanning a folder on the computer, and plan which copies are redundant. Scans use a read-only permission. If you turn on Drive cleanup, CipherSpan can also move the files you approve to the Google Drive trash. It never deletes Drive files permanently.
+
+Files that are both on this computer and in Google Drive can be found and planned for too. That part only compares and plans: no cleanup acts on it yet.
 
 **Deleted files may not go to the Recycle Bin, and CipherSpan cannot restore them.** Try it on a copy of a folder first.
 
@@ -26,7 +28,8 @@ You can also find identical files within Google Drive, without scanning a folder
 | Master-copy recommendations with reasons | Done |
 | Google sign-in and Google Drive listing | Done, needs a client ID (see [Google Drive setup](#google-drive-setup)) |
 | Duplicate detection and review within Google Drive | Done |
-| Matching between Google Drive and this computer | Not started |
+| Matching between Google Drive and this computer, with staging | Done |
+| Cleanup for files that are in both places | Not started |
 | Moving approved Drive files to the trash, with verification and a report | Done, needs a second permission |
 | Staging, saved decisions and plan export | Done |
 | Saved scan history | Not started |
@@ -148,6 +151,7 @@ src/
 │   ├── staging/    Staging page, group review and plan export
 │   ├── cleanup/    Cleanup preview, confirmation, progress and report
 │   ├── drive/      Google Drive connection, file list, duplicates and staging
+│   ├── cross-environment/ Files in both places: comparison and staging
 │   ├── drive-cleanup/ Drive cleanup permission, preview, confirmation, progress and report
 │   ├── settings/   Settings page
 │   └── ui/         Shared primitives
@@ -159,6 +163,7 @@ src/
 │   ├── deduplication/ Matching, grouping and storage calculations
 │   ├── intelligence/ Rules and scoring for recommendations
 │   ├── drive/      Drive scan lifecycle, file index and duplicate detection
+│   ├── cross-environment/ Matching of local files with Drive files
 │   ├── drive-cleanup/ Plan, verification, moving to the trash and report
 │   ├── staging/    Plans, validation rules, totals and the manifest
 │   ├── hashing/    Hashing sessions, worker pool and message protocol
@@ -251,6 +256,17 @@ Disconnecting withdraws CipherSpan's access at Google and clears the list. Saved
 2. Every file ends up in one of three classes. **Verified fingerprint match** means the same size and the same checksum of the same algorithm. **Not a duplicate** means it differs from every other file. **Unable to verify** covers everything else: Workspace files, missing sizes or checksums, files that have no algorithm in common, and checksums that contradict each other.
 3. The potential redundant storage of a group is (number of files - 1) x file size. It is reported apart from the size of files that were moved to the trash.
 4. The groups go to a staging plan of their own, with the same rules and recommendations as local plans. Drive plans use a separate IndexedDB database, `cipherspan-drive`, which the cleanup of local files never reads. They hold file details, Drive file IDs and links, and the account's email address, but never the sign-in.
+
+### How files in both places are found
+
+1. `cross-matcher.ts` gets the finished lists of a local scan and a Drive scan. It works on their details only, so it cannot read, upload, download or change a file, and it sends no request.
+2. Files are grouped by exact size, then by a checksum of the full content: SHA-256 with SHA-256. If Google gives no SHA-256 for a file, it is matched by MD5, which local files always have too. It shares the checksum rules with the Drive detection, so an MD5 is never compared with a SHA-256.
+3. Groups are kept apart as in both places, only on this computer, or only in Google Drive. A file is **unverified** if the other side has a file of the same size but there is no checksum that could confirm a match. A size that the other side doesn't have rules out a match without a checksum.
+4. A result belongs to exactly two lists. A new scan, new hashes or a cleanup clears it. Its ID comes from the two scans, so repeating a comparison updates the same plan.
+5. Groups in both places go to a staging plan of their own, in the IndexedDB database `cipherspan-cross`. No cleanup reads it.
+6. `staging-conflicts.ts` compares the three kinds of plans before a group is staged. A file can be proposed for removal by one plan only, and never while another plan keeps it. Otherwise two plans could together remove every copy.
+
+If the scanned folder is synced with Google Drive, a local copy and its Drive copy are one file. Checksums cannot reveal that, so the app shows a warning.
 
 ### How Google Drive cleanup works
 

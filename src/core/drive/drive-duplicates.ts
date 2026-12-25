@@ -51,8 +51,8 @@ export interface DriveDuplicateResult {
   totals: DriveDuplicateTotals
 }
 
-/** A Drive file with a size and at least one checksum. */
-interface Comparable {
+/** A file with a size and at least one checksum of its complete content. */
+export interface Comparable {
   file: FileNode
   sizeBytes: number
   checksums: DriveChecksums
@@ -149,7 +149,7 @@ export function detectDriveDuplicates(
   }
 }
 
-interface Cluster {
+export interface Cluster {
   files: readonly Comparable[]
   /** Every file of the cluster has this value, not only some of them. */
   algorithm: ChecksumAlgorithm
@@ -157,7 +157,7 @@ interface Cluster {
 }
 
 /** Splits files of one size into sets with identical content. */
-function clusterByChecksum(files: readonly Comparable[]): {
+export function clusterByChecksum(files: readonly Comparable[]): {
   clusters: readonly Cluster[]
   rejected: readonly UnverifiedFile[]
 } {

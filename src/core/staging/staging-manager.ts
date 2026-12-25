@@ -1,4 +1,5 @@
 import { ObservableState } from '@/core/observable-state'
+import { findStagingConflicts, type OtherPlans } from '@/core/staging/staging-conflicts'
 import {
   countDecisions,
   createSession,
@@ -17,6 +18,7 @@ import type { StagingDecision, StagingGroup, StagingSession } from '@/types'
  */
 export class StagingManager {
   readonly #store: StagingStore
+  readonly #getOtherPlans: () => readonly OtherPlans[]
   readonly #state = new ObservableState<StagingState>({
     isLoaded: false,
     session: null,
@@ -25,8 +27,10 @@ export class StagingManager {
   })
   #loading: Promise<void> | null = null
 
-  constructor(store: StagingStore) {
+  /** `getOtherPlans` lists plans that can contain the same files. */
+  constructor(store: StagingStore, getOtherPlans: () => readonly OtherPlans[] = () => []) {
     this.#store = store
+    this.#getOtherPlans = getOtherPlans
   }
 
   readonly getState = this.#state.get
@@ -196,9 +200,12 @@ export class StagingManager {
 
   #canStage(group: StagingGroup): boolean {
     const decision = this.#state.get().session?.decisions[group.id]
+    const others = this.#getOtherPlans()
     return (
       validateForStaging(group, decision).length === 0 &&
-      getStagingStatus(group, decision) === 'ready'
+      getStagingStatus(group, decision) === 'ready' &&
+      others.every(({ isLoaded }) => isLoaded) &&
+      findStagingConflicts(group, decision, others).length === 0
     )
   }
 

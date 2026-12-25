@@ -3,6 +3,7 @@ import { useId } from 'react'
 
 import { Fingerprint } from '@/components/duplicates/fingerprint'
 import { RecommendationPanel } from '@/components/staging/recommendation-panel'
+import { StagingConflicts } from '@/components/staging/staging-conflicts'
 import { StagingActions } from '@/components/staging/staging-actions'
 import { StagingFileList } from '@/components/staging/staging-file-list'
 import { ISSUE_MESSAGES } from '@/components/staging/staging-labels'
@@ -10,6 +11,7 @@ import { StagingStatusLabel } from '@/components/staging/staging-status-label'
 import { getFingerprint } from '@/core/deduplication/fingerprint'
 import { calculatePotentialBytes } from '@/core/staging/staging-calculator'
 import { getStagingStatus, validateForStaging } from '@/core/staging/staging-validator'
+import { useStagingConflicts } from '@/hooks/use-staging'
 import { formatBytes, formatCount } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { StagingDecision, StagingGroup } from '@/types'
@@ -30,8 +32,10 @@ export function StagingGroupCard({
   onToggle,
 }: StagingGroupCardProps) {
   const detailsId = useId()
+  const findConflicts = useStagingConflicts()
   const status = getStagingStatus(group, decision)
   const issues = status === 'excluded' ? [] : validateForStaging(group, decision)
+  const conflicts = status === 'staged' ? [] : findConflicts(group, decision)
   const name = group.files[0]?.name
 
   return (
@@ -96,7 +100,12 @@ export function StagingGroupCard({
                 {ISSUE_MESSAGES[issue]}
               </p>
             ))}
-            <StagingActions groupId={group.id} status={status} />
+            <StagingConflicts conflicts={conflicts} />
+            <StagingActions
+              groupId={group.id}
+              status={status}
+              isBlocked={conflicts.length > 0}
+            />
           </>
         )}
       </div>

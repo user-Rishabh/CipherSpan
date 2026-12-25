@@ -10,10 +10,11 @@ import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SearchInput } from '@/components/ui/search-input'
 import { Select } from '@/components/ui/select'
+import type { PlanSource } from '@/core/staging/staging-types'
 import { useStagingContext } from '@/hooks/use-staging'
 import { formatCount, formatDateTime } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
-import { filterStagingGroups, sortStagingGroups } from '@/lib/staging-list'
+import { filterStagingGroups, getPlanName, sortStagingGroups } from '@/lib/staging-list'
 import type { StagingSession, StagingStatus, StagingTotals } from '@/types'
 
 const PAGE_SIZE = 20
@@ -34,20 +35,27 @@ function getInitialQuery(state: unknown): string {
   return typeof query === 'string' ? query : ''
 }
 
+const SCAN_AGAIN: Record<PlanSource, string> = {
+  local: 'scan the folder again',
+  'google-drive': 'scan Google Drive again',
+  cross: 'scan the folder and Google Drive again',
+}
+
 function StaleNotice({ session }: { session: StagingSession }) {
-  const isDrive = useStagingContext().source === 'google-drive'
+  const { source } = useStagingContext()
+  const isDrive = source === 'google-drive'
   return (
     <Card role="note" className="flex gap-3 p-5 text-sm leading-relaxed">
       <History className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
       <p>
-        This plan describes <span className="font-medium">{session.rootName}</span> as it was on{' '}
+        This plan describes <span className="font-medium">{getPlanName(source, session)}</span> as it was on{' '}
         {formatDateTime(session.detectedAt)}. Files may have been changed, moved or deleted since.
         You can keep planning, but{' '}
         <Link
           to={isDrive ? ROUTES.drive : ROUTES.scan}
           className="rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
         >
-          {isDrive ? 'scan Google Drive again' : 'scan the folder again'}
+          {SCAN_AGAIN[source]}
         </Link>{' '}
         before you act on it.
       </p>

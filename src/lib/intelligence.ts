@@ -1,6 +1,6 @@
 import { getStagingStatus } from '@/core/staging/staging-validator'
+import type { PlanSource } from '@/core/staging/staging-types'
 import type {
-  FileSourceKind,
   MasterRecommendation,
   RecommendationConfidence,
   StagingFile,
@@ -14,7 +14,7 @@ export type AdviceOutcome = 'open' | 'followed' | 'overruled'
 
 export interface Advice {
   group: StagingGroup
-  source: FileSourceKind
+  source: PlanSource
   recommendation: MasterRecommendation
   /** Null when no copy stands out. */
   recommended: StagingFile | null
@@ -26,7 +26,7 @@ const ORDER: Record<RecommendationConfidence, number> = { high: 0, medium: 1, lo
 
 /** All advice for the open plans, the most certain first. */
 export function listAdvice(
-  sessions: readonly { source: FileSourceKind; session: StagingSession | null }[],
+  sessions: readonly { source: PlanSource; session: StagingSession | null }[],
 ): readonly Advice[] {
   return sessions
     .flatMap(({ source, session }) =>

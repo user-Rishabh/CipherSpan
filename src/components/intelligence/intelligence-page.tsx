@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Select } from '@/components/ui/select'
-import { driveStaging, useStaging } from '@/hooks/use-staging'
+import { crossStaging, driveStaging, useStaging } from '@/hooks/use-staging'
 import { formatCount } from '@/lib/format'
 import { listAdvice, type Advice } from '@/lib/intelligence'
 import { ROUTES } from '@/lib/routes'
@@ -84,13 +84,15 @@ function AdviceList({ advice }: { advice: readonly Advice[] }) {
 export function IntelligencePage() {
   const { session: local, isLoaded: isLocalLoaded } = useStaging()
   const { session: drive, isLoaded: isDriveLoaded } = useStaging(driveStaging)
+  const { session: cross, isLoaded: isCrossLoaded } = useStaging(crossStaging)
   const advice = useMemo(
     () =>
       listAdvice([
         { source: 'local', session: local },
         { source: 'google-drive', session: drive },
+        { source: 'cross', session: cross },
       ]),
-    [local, drive],
+    [local, drive, cross],
   )
   const count = (matches: (item: Advice) => boolean) => formatCount(advice.filter(matches).length)
 
@@ -131,7 +133,7 @@ export function IntelligencePage() {
           </Card>
         )}
         {advice.length > 0 && <AdviceList advice={advice} />}
-        {advice.length === 0 && isLocalLoaded && isDriveLoaded && (
+        {advice.length === 0 && isLocalLoaded && isDriveLoaded && isCrossLoaded && (
           <Card>
             <EmptyState
               icon={Lightbulb}

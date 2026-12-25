@@ -9,9 +9,10 @@ import { ConfirmButton } from '@/components/ui/confirm-button'
 import { Progress } from '@/components/ui/progress'
 import { getStagingStatus } from '@/core/staging/staging-validator'
 import { useDeletedCount } from '@/hooks/use-cleanup'
-import { useStagingContext } from '@/hooks/use-staging'
+import { useStagingConflicts, useStagingContext } from '@/hooks/use-staging'
 import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
+import { getPlanName } from '@/lib/staging-list'
 import type { StagingSession, StagingTotals } from '@/types'
 
 interface StagingSummaryProps {
@@ -22,13 +23,17 @@ interface StagingSummaryProps {
 
 export function StagingSummary({ session, totals, isCurrent }: StagingSummaryProps) {
   const { staging, source } = useStagingContext()
-  const isDrive = source === 'google-drive'
+  const isLocal = source === 'local'
+  const isCross = source === 'cross'
+  const findConflicts = useStagingConflicts()
   const readyCount = useMemo(
     () =>
       session.groups.filter(
-        (group) => getStagingStatus(group, session.decisions[group.id]) === 'ready',
+        (group) =>
+          getStagingStatus(group, session.decisions[group.id]) === 'ready' &&
+          findConflicts(group, session.decisions[group.id]).length === 0,
       ).length,
-    [session],
+    [session, findConflicts],
   )
   const deletedCount = useDeletedCount(session)
   const percent =
@@ -37,7 +42,7 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
   return (
     <Card>
       <div className="p-5">
-        <h2 className="font-semibold break-words">{isDrive ? 'Review plan' : 'Cleanup plan'} for {session.rootName}</h2>
+        <h2 className="font-semibold break-words">{isLocal ? 'Cleanup plan' : 'Review plan'} for {getPlanName(source, session)}</h2>
         <div className="mt-5">
           <StatList
             stats={[
@@ -63,6 +68,7 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
           />
           <p className="mt-3 text-sm text-muted-foreground">
             This is only a plan. Staging a group doesn't delete files or approve their deletion.
+            {isCross && ' CipherSpan has no cleanup for this plan yet.'}
           </p>
         </div>
         {deletedCount > 0 && (
@@ -75,7 +81,7 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
       </div>
 
       <div className="flex flex-wrap items-start gap-3 rounded-b-lg border-t bg-muted/60 p-5">
-        {!isDrive && (
+        {isLocal && (
           <ManifestExport
             session={session}
             stagedCount={totals.stagedGroups}
@@ -87,9 +93,9 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
             Stage {formatCount(readyCount)} Ready {readyCount === 1 ? 'Group' : 'Groups'}
           </Button>
         )}
-        {totals.stagedGroups > 0 && (
+        {totals.stagedGroups > 0 && !isCross && (
           <Button asChild variant="outline">
-            <Link to={isDrive ? ROUTES.driveCleanup : ROUTES.cleanup}>Go to Cleanup</Link>
+            <Link to={isLocal ? ROUTES.cleanup : ROUTES.driveCleanup}>Go to Cleanup</Link>
           </Button>
         )}
         <ConfirmButton

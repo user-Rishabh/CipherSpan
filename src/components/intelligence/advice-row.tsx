@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { getLocation } from '@/lib/file-list'
 import { formatBytes, formatCount } from '@/lib/format'
 import type { Advice, AdviceOutcome } from '@/lib/intelligence'
-import { ROUTES } from '@/lib/routes'
+import { PLAN_LABELS, PLAN_ROUTES } from '@/lib/staging-list'
 import { cn } from '@/lib/utils'
 import type { RecommendationConfidence } from '@/types'
 
@@ -51,7 +51,7 @@ export function AdviceRow({ advice }: { advice: Advice }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <ConfidenceMark level={recommendation.confidence} />
           <span className="text-sm text-muted-foreground">
-            {source === 'local' ? 'Local Files' : 'Google Drive'},{' '}
+            {PLAN_LABELS[source]},{' '}
             {formatCount(group.files.length)} copies, {formatBytes(group.sizeBytes)} each
           </span>
         </div>
@@ -81,7 +81,7 @@ export function AdviceRow({ advice }: { advice: Advice }) {
         <StagingStatusLabel status={status} />
         <Button asChild variant="outline">
           <Link
-            to={source === 'local' ? ROUTES.staging : ROUTES.driveStaging}
+            to={PLAN_ROUTES[source]}
             state={{ query: shown.name }}
           >
             Review Group

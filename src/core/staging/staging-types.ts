@@ -1,4 +1,7 @@
-import type { StagingDecision, StagingSession } from '@/types'
+import type { FileSourceKind, StagingDecision, StagingSession } from '@/types'
+
+/** What a plan covers: one side, or the files that exist on both. */
+export type PlanSource = FileSourceKind | 'cross'
 
 /** Null removes the decision, which makes the group unreviewed again. */
 export type DecisionChange = readonly [groupId: string, decision: StagingDecision | null]
