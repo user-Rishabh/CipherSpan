@@ -11,6 +11,7 @@ import { isSelectable, listSelectedDriveFiles } from '@/core/drive-cleanup/drive
 import type { DriveCleanupPlan } from '@/core/drive-cleanup/drive-cleanup-types'
 import { driveCleanup } from '@/hooks/use-drive-cleanup'
 import { formatBytes, formatCount } from '@/lib/format'
+import type { DriveCleanupReason } from '@/types'
 
 const PAGE_SIZE = 10
 
@@ -19,6 +20,9 @@ interface DriveCleanupPreviewProps {
   selection: ReadonlyMap<string, string>
   startError: string | null
   hasAccess: boolean
+  rootName: string
+  /** Files that an earlier attempt left in place, with the reason. */
+  problems: ReadonlyMap<string, DriveCleanupReason>
 }
 
 export function DriveCleanupPreview({
@@ -26,6 +30,8 @@ export function DriveCleanupPreview({
   selection,
   startError,
   hasAccess,
+  rootName,
+  problems,
 }: DriveCleanupPreviewProps) {
   const [page, setPage] = useState(0)
   const [isConfirming, setIsConfirming] = useState(false)
@@ -49,6 +55,7 @@ export function DriveCleanupPreview({
           <h2 className="font-semibold break-words">Cleanup preview for {plan.account}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Staging a group didn't approve anything. Select each file you want to move to the trash.
+            Only files in Google Drive are listed. Copies on this computer always stay.
           </p>
           <div className="mt-5">
             <StatList
@@ -103,7 +110,13 @@ export function DriveCleanupPreview({
 
       <section aria-label="Staged groups" className="space-y-4">
         {plan.groups.slice(start, start + PAGE_SIZE).map((group) => (
-          <DriveCleanupGroupCard key={group.id} group={group} selection={selection} />
+          <DriveCleanupGroupCard
+            key={group.id}
+            group={group}
+            selection={selection}
+            rootName={rootName}
+            problems={problems}
+          />
         ))}
         {plan.groups.length > PAGE_SIZE && (
           <Card>
@@ -126,6 +139,7 @@ export function DriveCleanupPreview({
         items={selected}
         totalBytes={selectedBytes}
         account={plan.account}
+        rootName={rootName}
         onClose={() => setIsConfirming(false)}
       />
     </>

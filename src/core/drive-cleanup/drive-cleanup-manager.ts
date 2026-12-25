@@ -1,9 +1,11 @@
 import {
   trashDriveFile,
+  type DriveCleanupContext,
   type DriveCleanupResult,
 } from '@/core/drive-cleanup/drive-cleanup-executor'
 import {
   findApprovedDriveFile,
+  getMasterId,
   isSelectable,
   listSelectedDriveFiles,
   type DriveCleanupItem,
@@ -17,6 +19,7 @@ import type {
   DriveCleanupStore,
   DriveTrashAccess,
 } from '@/core/drive-cleanup/drive-cleanup-types'
+import type { LocalMasterVerifier } from '@/core/drive-cleanup/local-master-verifier'
 import { ObservableState } from '@/core/observable-state'
 import type {
   DriveCleanupFileRecord,
@@ -51,6 +54,8 @@ export interface DriveCleanupManagerOptions {
   getPlan: () => DriveCleanupPlan | null
   /** Null unless the user has turned on cleanup for the account of the plan. */
   getAccess: () => DriveTrashAccess | null
+  /** Creates the check for copies to keep on this computer, once for each cleanup. */
+  createLocalVerifier: () => LocalMasterVerifier
   store: DriveCleanupStore
   /** Runs the task unless another tab is running one. Returns false in that case. */
   runExclusively: (task: () => Promise<void>) => Promise<boolean>
@@ -64,6 +69,8 @@ interface ActiveCleanup {
   controller: AbortController
   stopMessage: string | null
 }
+
+type Services = Pick<DriveCleanupContext, 'access' | 'localMasters'>
 
 interface Task {
   index: number
@@ -175,7 +182,12 @@ export class DriveCleanupManager {
           startError = MESSAGES.audit
           return
         }
-        await this.#run(active, tasks, access)
+        const localMasters = this.#options.createLocalVerifier()
+        try {
+          await this.#run(active, tasks, { access, localMasters })
+        } finally {
+          localMasters.close()
+        }
         await this.#finish(active)
       })
       .catch(() => false)
@@ -205,11 +217,7 @@ export class DriveCleanupManager {
     this.#patch({ pastReports: pastReports.filter((report) => report.sessionId !== sessionId) })
   }
 
-  async #run(
-    active: ActiveCleanup,
-    tasks: readonly Task[],
-    access: DriveTrashAccess,
-  ): Promise<void> {
+  async #run(active: ActiveCleanup, tasks: readonly Task[], services: Services): Promise<void> {
     const byGroup = new Map<string, Task[]>()
     for (const task of tasks) {
       const { id } = task.item.group
@@ -221,7 +229,7 @@ export class DriveCleanupManager {
       for (let group = queue.shift(); group && mayContinue(); group = queue.shift()) {
         for (const task of group) {
           if (!mayContinue()) break
-          await this.#process(active, task, access)
+          await this.#process(active, task, services)
         }
       }
     }
@@ -237,7 +245,7 @@ export class DriveCleanupManager {
   async #process(
     active: ActiveCleanup,
     { index, item, approved }: Task,
-    access: DriveTrashAccess,
+    services: Services,
   ): Promise<void> {
     const { relativePath, id } = item.file
     active.current.add(relativePath)
@@ -245,7 +253,7 @@ export class DriveCleanupManager {
     let result: DriveCleanupResult
     try {
       result = await trashDriveFile(item, {
-        access,
+        ...services,
         signal: active.controller.signal,
         isApproved: () => findApprovedDriveFile(this.#options.getPlan(), approved) !== null,
         // If the page dies now, this record tells the user to look the file up.
@@ -371,7 +379,8 @@ function createSession(
       group.id,
       {
         groupId: group.id,
-        fileId: group.master.driveFileId,
+        fileId: getMasterId(group.master),
+        source: group.master.kind,
         name: group.master.name,
         relativePath: group.master.relativePath,
         sizeBytes: group.sizeBytes,
@@ -406,7 +415,8 @@ function createRecord({ item: { group, file } }: Task, order: number): DriveClea
     relativePath: file.relativePath,
     sizeBytes: group.sizeBytes,
     fingerprint: group.fingerprint,
-    masterFileId: group.master.driveFileId,
+    masterFileId: getMasterId(group.master),
+    masterSource: group.master.kind,
     masterPath: group.master.relativePath,
     outcome: 'not-processed',
     reason: null,

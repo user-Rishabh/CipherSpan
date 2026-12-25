@@ -12,7 +12,7 @@ export const database = new Database()
 export const driveDatabase = new Database(() => indexedDB, DRIVE_DATABASE_NAME)
 
 /** All plans, except the ones of the given source. */
-function listOtherPlans(own: PlanSource): readonly OtherPlans[] {
+export function listOtherPlans(own: PlanSource): readonly OtherPlans[] {
   return PLAN_SOURCES.filter((source) => source !== own).map((source) => ({
     source,
     ...managers[source].getState(),

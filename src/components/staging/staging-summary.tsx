@@ -9,6 +9,7 @@ import { ConfirmButton } from '@/components/ui/confirm-button'
 import { Progress } from '@/components/ui/progress'
 import { getStagingStatus } from '@/core/staging/staging-validator'
 import { useDeletedCount } from '@/hooks/use-cleanup'
+import { useTrashedIds } from '@/hooks/use-drive-cleanup'
 import { useStagingConflicts, useStagingContext } from '@/hooks/use-staging'
 import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
@@ -36,6 +37,11 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
     [session, findConflicts],
   )
   const deletedCount = useDeletedCount(session)
+  const trashedIds = useTrashedIds()
+  const trashedCount = useMemo(
+    () => session.groups.flatMap(({ files }) => files).filter(({ id }) => trashedIds.has(id)).length,
+    [session, trashedIds],
+  )
   const percent =
     totals.potentialBytes > 0 ? Math.floor((totals.stagedBytes / totals.potentialBytes) * 100) : 0
 
@@ -68,7 +74,7 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
           />
           <p className="mt-3 text-sm text-muted-foreground">
             This is only a plan. Staging a group doesn't delete files or approve their deletion.
-            {isCross && ' CipherSpan has no cleanup for this plan yet.'}
+            {isCross && ' Only its Google Drive copies can be cleaned up. Copies on this computer stay.'}
           </p>
         </div>
         {deletedCount > 0 && (
@@ -76,6 +82,13 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
             {formatCount(deletedCount)} {deletedCount === 1 ? 'file' : 'files'} of this plan{' '}
             {deletedCount === 1 ? 'was' : 'were'} already deleted in Cleanup. Scan the folder again
             for an up-to-date plan.
+          </p>
+        )}
+        {trashedCount > 0 && (
+          <p className="mt-3 text-sm">
+            {formatCount(trashedCount)} {trashedCount === 1 ? 'file' : 'files'} of this plan{' '}
+            {trashedCount === 1 ? 'is' : 'are'} already in the Google Drive trash. Scan again for an
+            up-to-date plan.
           </p>
         )}
       </div>
@@ -93,7 +106,7 @@ export function StagingSummary({ session, totals, isCurrent }: StagingSummaryPro
             Stage {formatCount(readyCount)} Ready {readyCount === 1 ? 'Group' : 'Groups'}
           </Button>
         )}
-        {totals.stagedGroups > 0 && !isCross && (
+        {totals.stagedGroups > 0 && (
           <Button asChild variant="outline">
             <Link to={isLocal ? ROUTES.cleanup : ROUTES.driveCleanup}>Go to Cleanup</Link>
           </Button>

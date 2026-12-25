@@ -33,6 +33,8 @@ export const REASON_LABELS: Record<DriveCleanupReason, string> = {
   'master-changed': 'The file to keep changed since the scan.',
   'master-unverifiable':
     'Google no longer gives the checksum that is needed to verify the file to keep.',
+  'master-unreadable':
+    "The copy to keep on this computer couldn't be read, so it couldn't be verified. Scan the folder again.",
   'sign-in-expired': 'Cleanup access expired or was withdrawn.',
   'permission-denied': 'Google refused to move this file.',
   'api-disabled': "The Google Drive API isn't turned on for this app.",

@@ -1,10 +1,12 @@
 import type { DriveRequestOptions } from '@/core/drive/drive-types'
+import type { PlanSource } from '@/core/staging/staging-types'
 import type {
   ContentFingerprint,
   DriveChecksums,
   DriveCleanupFileRecord,
   DriveCleanupReport,
   DriveCleanupSession,
+  FileNode,
   IsoDateString,
   MasterRecommendation,
 } from '@/types'
@@ -39,12 +41,29 @@ export interface DriveCleanupFile {
   ownedByMe: boolean | null
 }
 
+/** A copy to keep on this computer. This cleanup only ever reads it. */
+export interface LocalMaster {
+  kind: 'local'
+  id: string
+  name: string
+  relativePath: string
+  modifiedAt: IsoDateString | null
+  /** The entry of the current scan, which gives access to the file. */
+  file: FileNode
+}
+
+export type DriveCleanupMaster = ({ kind: 'google-drive' } & DriveCleanupFile) | LocalMaster
+
 export interface DriveCleanupGroup {
   id: string
+  /** The staging plan that proposed this group. */
+  source: Exclude<PlanSource, 'local'>
   fingerprint: ContentFingerprint
   sizeBytes: number
-  master: DriveCleanupFile
-  /** Files that belong to someone else are listed, but cannot be selected. */
+  master: DriveCleanupMaster
+  /** Further copies on this computer. They are never part of this cleanup. */
+  otherLocalCopies: number
+  /** Drive files only. Ones that belong to someone else are listed, but cannot be selected. */
   candidates: readonly DriveCleanupFile[]
   recommendation: MasterRecommendation | null
   /** Changes whenever the group is staged again, so earlier approvals lapse. */

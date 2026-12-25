@@ -40,7 +40,7 @@ export function DriveCleanupProgressPanel({ progress, onCancel }: DriveCleanupPr
           stats={[
             { label: 'Approved files', value: formatCount(total) },
             { label: 'Moved to Trash', value: formatCount(trashed) },
-            { label: 'Skipped', value: formatCount(skipped) },
+            { label: 'Needs attention', value: formatCount(skipped) },
             { label: 'Failed', value: formatCount(failed) },
           ]}
         />

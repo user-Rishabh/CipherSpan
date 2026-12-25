@@ -14,7 +14,7 @@ You can scan a folder, find files with exactly the same content, choose which co
 
 You can also find identical files within Google Drive, without scanning a folder on the computer, and plan which copies are redundant. Scans use a read-only permission. If you turn on Drive cleanup, CipherSpan can also move the files you approve to the Google Drive trash. It never deletes Drive files permanently.
 
-Files that are both on this computer and in Google Drive can be found and planned for too. That part only compares and plans: no cleanup acts on it yet.
+Files that are both on this computer and in Google Drive can be found and planned for too. Their Drive copies can be moved to the trash like other Drive files. Copies on the computer are never deleted that way.
 
 **Deleted files may not go to the Recycle Bin, and CipherSpan cannot restore them.** Try it on a copy of a folder first.
 
@@ -29,7 +29,8 @@ Files that are both on this computer and in Google Drive can be found and planne
 | Google sign-in and Google Drive listing | Done, needs a client ID (see [Google Drive setup](#google-drive-setup)) |
 | Duplicate detection and review within Google Drive | Done |
 | Matching between Google Drive and this computer, with staging | Done |
-| Cleanup for files that are in both places | Not started |
+| Moving approved Drive copies of files in both places to the trash | Done, needs a second permission |
+| Deleting local copies of files that are kept in Google Drive | Not started |
 | Moving approved Drive files to the trash, with verification and a report | Done, needs a second permission |
 | Staging, saved decisions and plan export | Done |
 | Saved scan history | Not started |
@@ -262,8 +263,8 @@ Disconnecting withdraws CipherSpan's access at Google and clears the list. Saved
 1. `cross-matcher.ts` gets the finished lists of a local scan and a Drive scan. It works on their details only, so it cannot read, upload, download or change a file, and it sends no request.
 2. Files are grouped by exact size, then by a checksum of the full content: SHA-256 with SHA-256. If Google gives no SHA-256 for a file, it is matched by MD5, which local files always have too. It shares the checksum rules with the Drive detection, so an MD5 is never compared with a SHA-256.
 3. Groups are kept apart as in both places, only on this computer, or only in Google Drive. A file is **unverified** if the other side has a file of the same size but there is no checksum that could confirm a match. A size that the other side doesn't have rules out a match without a checksum.
-4. A result belongs to exactly two lists. A new scan, new hashes or a cleanup clears it. Its ID comes from the two scans, so repeating a comparison updates the same plan.
-5. Groups in both places go to a staging plan of their own, in the IndexedDB database `cipherspan-cross`. No cleanup reads it.
+4. A result belongs to exactly two lists. A new scan, new hashes or a deletion on this computer clears it. Moving Drive files to the trash doesn't, because the running cleanup still needs it. Its ID comes from the two scans, so repeating a comparison updates the same plan.
+5. Groups in both places go to a staging plan of their own, in the IndexedDB database `cipherspan-cross`. The cleanup of local files never reads it.
 6. `staging-conflicts.ts` compares the three kinds of plans before a group is staged. A file can be proposed for removal by one plan only, and never while another plan keeps it. Otherwise two plans could together remove every copy.
 
 If the scanned folder is synced with Google Drive, a local copy and its Drive copy are one file. Checksums cannot reveal that, so the app shows a warning.
@@ -271,9 +272,10 @@ If the scanned folder is synced with Google Drive, a local copy and its Drive co
 ### How Google Drive cleanup works
 
 1. Cleanup has a sign-in of its own, with its own token in memory. It is requested when the user turns on Drive cleanup and only for the account that was scanned. Scans keep using the read-only token.
-2. `drive-cleanup-plan.ts` offers candidates of staged groups that the detection of the current visit confirms. A saved plan alone is not enough. The user selects files and confirms the exact list, and an approval lapses when the group is staged again.
+2. `drive-cleanup-plan.ts` offers candidates of staged groups, from the Google Drive plan and from the plan for both places, that a comparison of the current visit confirms. Only Drive files can be candidates, and a file that another staged plan keeps is not offered. A saved plan alone is not enough. The user selects files and confirms the exact list, and an approval lapses when the group is staged again.
 3. `drive-cleanup-manager.ts` works on up to three groups at once, one file at a time in each. The audit record is saved before a file is touched. Only one tab can run a cleanup.
 4. `drive-cleanup-executor.ts` reads the latest details of the master copy and then of the file. Both must exist outside the trash with the recorded size and checksum. The file must belong to the user, must not be in a shared drive, and Google must allow the user to trash it. Otherwise it is skipped.
+   If the copy to keep is on this computer, `local-master-verifier.ts` reads the complete file, compares its hash, and looks at it once more right before the request. It has read access only. The final confirmation then also asks the user to confirm that the folder isn't synced with Google Drive.
 5. `drive-trash.ts` sends `files.update` with `trashed: true` for that file ID. It is the only code that changes anything in Drive, and it cannot delete permanently.
 6. A request is never simply repeated. After a rate limit or a lost answer, the state of the file is read first. If the file is not in the trash, all checks run again before another attempt, three at most. If the state cannot be read, the result is reported as unknown.
 

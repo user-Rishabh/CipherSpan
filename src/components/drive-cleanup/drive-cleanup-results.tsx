@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 
 import { OUTCOME_LABELS, REASON_LABELS } from '@/components/drive-cleanup/drive-cleanup-labels'
 import { TablePagination } from '@/components/scanner/table-pagination'
-import { formatBytes, formatCount } from '@/lib/format'
+import { formatBytes, formatCount, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { DriveCleanupFileRecord, DriveCleanupOutcome } from '@/types'
 
@@ -24,6 +24,23 @@ function describe({ outcome, reason }: DriveCleanupFileRecord): string | null {
   return reason && REASON_LABELS[reason]
 }
 
+/** The audit details of one file. */
+function listDetails(file: DriveCleanupFileRecord): readonly (readonly [string, string])[] {
+  const isLocalMaster = file.masterSource === 'local'
+  return [
+    ['Size', formatBytes(file.sizeBytes)],
+    ['Drive file ID', file.fileId],
+    [
+      'Master copy',
+      isLocalMaster
+        ? `${file.masterPath}, on this computer`
+        : `${file.masterPath} (${file.masterFileId})`,
+    ],
+    ['Duplicate group', file.groupId],
+    ['Time', file.finishedAt ? formatDateTime(file.finishedAt) : 'Not finished'],
+  ]
+}
+
 export function DriveCleanupResults({ files }: { files: readonly DriveCleanupFileRecord[] }) {
   const [page, setPage] = useState(0)
   const sorted = useMemo(
@@ -43,15 +60,15 @@ export function DriveCleanupResults({ files }: { files: readonly DriveCleanupFil
               className="flex flex-col gap-1 px-5 py-3 text-sm sm:flex-row sm:justify-between sm:gap-6"
             >
               <div className="min-w-0">
-                <p className="break-all">{file.relativePath}</p>
-                <p className="mt-0.5 break-all text-muted-foreground">
-                  {formatBytes(file.sizeBytes)}, master copy: {file.masterPath}
-                </p>
-                {file.relativePath === file.masterPath && (
-                  <p className="mt-0.5 break-all text-muted-foreground">
-                    File ID: {file.fileId}, master copy: {file.masterFileId}
-                  </p>
-                )}
+                <p className="font-medium break-all">{file.relativePath}</p>
+                <dl className="mt-1 grid gap-x-3 text-muted-foreground sm:grid-cols-[auto_1fr]">
+                  {listDetails(file).map(([label, value]) => (
+                    <div key={label} className="contents">
+                      <dt>{label}</dt>
+                      <dd className="break-all max-sm:mb-1">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
                 {description && <p className="mt-1 leading-relaxed">{description}</p>}
               </div>
               <p

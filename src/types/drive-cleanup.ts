@@ -1,4 +1,5 @@
 import type { IsoDateString } from './common'
+import type { FileSourceKind } from './file-source'
 import type { ContentFingerprint } from './hashing'
 
 /** Why a Drive file was not moved to the trash. */
@@ -19,6 +20,8 @@ export type DriveCleanupReason =
   | 'master-trashed'
   | 'master-changed'
   | 'master-unverifiable'
+  /** The copy to keep is on this computer and could not be read. */
+  | 'master-unreadable'
   | 'sign-in-expired'
   | 'permission-denied'
   | 'api-disabled'
@@ -50,7 +53,10 @@ export interface DriveCleanupFileRecord {
   relativePath: string
   sizeBytes: number
   fingerprint: ContentFingerprint
+  /** Drive file ID, or the scan's own ID for a copy on this computer. */
   masterFileId: string
+  /** Missing in records from before copies on this computer could be kept. */
+  masterSource?: FileSourceKind
   masterPath: string
   outcome: DriveCleanupOutcome
   reason: DriveCleanupReason | null
@@ -61,7 +67,9 @@ export interface DriveCleanupFileRecord {
 
 export interface DriveMasterRecord {
   groupId: string
+  /** Drive file ID, or the scan's own ID for a copy on this computer. */
   fileId: string
+  source?: FileSourceKind
   name: string
   relativePath: string
   sizeBytes: number

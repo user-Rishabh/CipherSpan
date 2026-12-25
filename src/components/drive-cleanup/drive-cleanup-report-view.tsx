@@ -38,7 +38,7 @@ export function DriveCleanupReportView({ report, onDone }: DriveCleanupReportVie
     { label: 'Moved to Trash', value: formatCount(totals.trashedFiles) },
     { label: 'Size in the trash', value: formatBytes(totals.trashedBytes) },
     { label: 'Permanently deleted', value: formatCount(totals.permanentlyDeletedFiles) },
-    { label: 'Skipped', value: formatCount(totals.skippedFiles) },
+    { label: 'Needs attention', value: formatCount(totals.skippedFiles) },
     { label: 'Failed', value: formatCount(totals.failedFiles) },
   ]
   if (totals.unknownFiles > 0) {

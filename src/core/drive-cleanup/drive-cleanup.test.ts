@@ -6,6 +6,7 @@ import { readDriveEntry } from '@/adapters/google-drive/drive-metadata'
 import { createDriveTrash } from '@/adapters/google-drive/drive-trash'
 import { DriveCleanupManager } from '@/core/drive-cleanup/drive-cleanup-manager'
 import { buildDriveCleanupPlan } from '@/core/drive-cleanup/drive-cleanup-plan'
+import { createLocalMasterVerifier } from '@/core/drive-cleanup/local-master-verifier'
 import type { DriveCleanupApproval } from '@/core/drive-cleanup/drive-cleanup-types'
 import { detectDriveDuplicates } from '@/core/drive/drive-duplicates'
 import { DriveIndex } from '@/core/drive/drive-index'
@@ -13,64 +14,12 @@ import { StagingManager } from '@/core/staging/staging-manager'
 import { Database, DRIVE_DATABASE_NAME } from '@/storage/database'
 import { IndexedDbDriveCleanupStore } from '@/storage/indexed-db-drive-cleanup-store'
 import { IndexedDbStagingStore } from '@/storage/indexed-db-staging-store'
-import { apiError, driveFile, json, TOKEN } from '@/test/fake-google'
+import { apiError, json, TOKEN } from '@/test/fake-google'
+import { createMemoryDrive, raw, type Raw } from '@/test/memory-drive'
 
 vi.stubGlobal('IDBKeyRange', IDBKeyRange)
 
 const NOW = '2026-12-25T10:00:00.000Z'
-
-type Raw = Record<string, unknown>
-type Reply = Response | Promise<Response | null> | null
-type Handler = (fileId: string, method: string) => Reply
-
-function raw(id: string, content = '1', changes: Raw = {}): Raw {
-  return {
-    ...driveFile(id, {
-      md5Checksum: content.repeat(32),
-      sha256Checksum: content.repeat(64),
-      ...changes,
-    }),
-    capabilities: { canTrash: true },
-  }
-}
-
-/** A Drive that exists only in memory. It refuses everything except reading and trashing. */
-function createMemoryDrive(files: readonly Raw[]) {
-  const state = new Map(files.map((file) => [String(file.id), { ...file }]))
-  const calls: { method: string; id: string }[] = []
-  const hook: { before?: Handler; after?: Handler } = {}
-
-  const fetcher = async (input: RequestInfo | URL, init: RequestInit = {}) => {
-    const url = new URL(String(input))
-    const method = init.method ?? 'GET'
-    const id = decodeURIComponent(url.pathname.split('/files/')[1] ?? '')
-    calls.push({ method, id })
-    expect(new Headers(init.headers).get('Authorization')).toBe(`Bearer ${TOKEN}`)
-    const early = await hook.before?.(id, method)
-    if (early) return early
-    init.signal?.throwIfAborted()
-    const file = state.get(id)
-    if (!file) return apiError(404, 'notFound')
-    if (method === 'PATCH') {
-      expect(JSON.parse(String(init.body))).toEqual({ trashed: true })
-      expect(url.searchParams.has('supportsAllDrives')).toBe(false)
-      if (file.driveId) return apiError(404, 'notFound')
-      file.trashed = true
-    } else if (method !== 'GET') {
-      throw new Error(`Forbidden method ${method}`)
-    }
-    return (await hook.after?.(id, method)) ?? json(file)
-  }
-  return {
-    state,
-    calls,
-    hook,
-    fetcher: fetcher as typeof fetch,
-    patch: (id: string, changes: Raw) => state.set(id, { ...state.get(id), ...changes }),
-    trashed: () => [...state.values()].filter((file) => file.trashed).map((file) => file.id),
-    patches: () => calls.filter(({ method }) => method === 'PATCH').map(({ id }) => id),
-  }
-}
 
 const THREE = [raw('a'), raw('b'), raw('c')]
 const TWO_GROUPS = [...THREE, raw('x', '2', { size: '5' }), raw('y', '2', { size: '5' })]
@@ -108,12 +57,21 @@ async function setup(files: readonly Raw[] = THREE) {
       getPlan: () => {
         const { session } = staging.getState()
         const { trashedIds } = manager.getState()
-        return session && buildDriveCleanupPlan(session, detection, 'me@example.com', trashedIds)
+        return (
+          session &&
+          buildDriveCleanupPlan(
+            { source: 'google-drive', session, confirmed: detection },
+            's1',
+            'me@example.com',
+            trashedIds,
+          )
+        )
       },
       getAccess: () =>
         tokens.isValid
           ? createDriveTrash(new DriveClient(tokens, drive.fetcher), tokens, drive.fetcher)
           : null,
+      createLocalVerifier: () => createLocalMasterVerifier(null, vi.fn()),
       store,
       runExclusively: async (task) => {
         await task()
@@ -272,9 +230,23 @@ describe('approval', () => {
     const { session } = staging.getState()
     if (!session) throw new Error('No session')
     const other = { ...detection, scanId: 's2' }
-    expect(buildDriveCleanupPlan(session, other, 'me', new Set())).toBeNull()
+    expect(
+      buildDriveCleanupPlan(
+        { source: 'google-drive', session, confirmed: other },
+        's1',
+        'me',
+        new Set(),
+      ),
+    ).toBeNull()
     const empty = { ...detection, groups: [] }
-    expect(buildDriveCleanupPlan(session, empty, 'me', new Set())).toMatchObject({
+    expect(
+      buildDriveCleanupPlan(
+        { source: 'google-drive', session, confirmed: empty },
+        's1',
+        'me',
+        new Set(),
+      ),
+    ).toMatchObject({
       groups: [],
       unavailableGroups: 1,
     })
@@ -518,9 +490,18 @@ describe('repeated execution', () => {
     const manager = new DriveCleanupManager({
       getPlan: () => {
         const { session } = staging.getState()
-        return session && buildDriveCleanupPlan(session, detection, 'me', new Set())
+        return (
+          session &&
+          buildDriveCleanupPlan(
+            { source: 'google-drive', session, confirmed: detection },
+            's1',
+            'me',
+            new Set(),
+          )
+        )
       },
       getAccess: () => ({ read: vi.fn(), moveToTrash: vi.fn() }),
+      createLocalVerifier: () => createLocalMasterVerifier(null, vi.fn()),
       store,
       runExclusively: async () => false,
     })

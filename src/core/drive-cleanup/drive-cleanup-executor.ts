@@ -1,9 +1,10 @@
-import type { DriveCleanupItem } from '@/core/drive-cleanup/drive-cleanup-plan'
+import { getMasterId, type DriveCleanupItem } from '@/core/drive-cleanup/drive-cleanup-plan'
 import type {
   DriveCleanupFile,
   DriveFileSnapshot,
   DriveTrashAccess,
 } from '@/core/drive-cleanup/drive-cleanup-types'
+import type { LocalMasterVerifier } from '@/core/drive-cleanup/local-master-verifier'
 import { DriveError, type DriveErrorKind } from '@/core/drive/drive-types'
 import type { ChecksumAlgorithm, ContentFingerprint, DriveCleanupReason } from '@/types'
 
@@ -32,6 +33,8 @@ export type DriveCleanupResult =
 
 export interface DriveCleanupContext {
   access: DriveTrashAccess
+  /** Checks copies to keep that are on this computer. */
+  localMasters: LocalMasterVerifier
   /** Whether the current plan still supports the user's approval of this file. */
   isApproved: () => boolean
   /** Aborts checks and waiting, but never a request that changes a file. */
@@ -43,7 +46,7 @@ export interface DriveCleanupContext {
 /** Verifies one approved file against its latest state and moves it to the trash. */
 export async function trashDriveFile(
   item: DriveCleanupItem,
-  { access, isApproved, signal, beforeTrash }: DriveCleanupContext,
+  { access, localMasters, isApproved, signal, beforeTrash }: DriveCleanupContext,
 ): Promise<DriveCleanupResult> {
   const { group, file } = item
   const { driveFileId } = file
@@ -51,14 +54,16 @@ export async function trashDriveFile(
 
   for (;;) {
     if (!isApproved()) return { outcome: 'skipped', reason: 'not-approved', attempts }
-    if (driveFileId === group.master.driveFileId) {
+    if (driveFileId === getMasterId(group.master)) {
       return { outcome: 'skipped', reason: 'is-master', attempts }
     }
 
     try {
       // The master comes first, so that the check of the candidate is the most recent one.
       const problem =
-        (await checkMaster(item, access, signal)) ?? (await checkCandidate(item, access, signal))
+        (await checkMaster(item, access, localMasters, signal)) ??
+        (await checkCandidate(item, access, signal)) ??
+        (await confirmLocalMaster(item, localMasters))
       // An earlier request took effect late.
       if (problem === 'already-trashed' && attempts > 0) return { outcome: 'trashed', attempts }
       if (problem) return { outcome: 'skipped', reason: problem, attempts }
@@ -96,7 +101,8 @@ export async function trashDriveFile(
       }
       if (latest.isTrashed) return { outcome: 'trashed', attempts }
       if (attempts >= MAX_TRASH_ATTEMPTS) return { outcome: 'failed', reason, attempts }
-      if (!(await wait(RETRY_DELAY_MS * attempts, signal))) return { outcome: 'cancelled', attempts }
+      if (!(await wait(RETRY_DELAY_MS * attempts, signal)))
+        return { outcome: 'cancelled', attempts }
     }
   }
 }
@@ -104,13 +110,18 @@ export async function trashDriveFile(
 async function checkMaster(
   { group }: DriveCleanupItem,
   access: DriveTrashAccess,
+  localMasters: LocalMasterVerifier,
   signal: AbortSignal,
 ): Promise<DriveCleanupReason | null> {
-  const latest = await readIfPresent(access, group.master.driveFileId, signal)
+  const { master, sizeBytes, fingerprint } = group
+  if (master.kind === 'local') {
+    return localMasters.verify({ file: master.file, sizeBytes, fingerprint }, signal)
+  }
+  const latest = await readIfPresent(access, master.driveFileId, signal)
   if (!latest) return 'master-not-found'
   if (latest.isTrashed) return 'master-trashed'
-  if (!latest.isBinary || latest.sizeBytes !== group.sizeBytes) return 'master-changed'
-  switch (compareContent(latest, group.master, group.fingerprint)) {
+  if (!latest.isBinary || latest.sizeBytes !== sizeBytes) return 'master-changed'
+  switch (compareContent(latest, master, fingerprint)) {
     case 'different':
       return 'master-changed'
     case 'unknown':
@@ -118,6 +129,15 @@ async function checkMaster(
     case 'same':
       return null
   }
+}
+
+/** The file on this computer may have changed while Google was answering. */
+async function confirmLocalMaster(
+  { group: { master, sizeBytes, fingerprint } }: DriveCleanupItem,
+  localMasters: LocalMasterVerifier,
+): Promise<DriveCleanupReason | null> {
+  if (master.kind !== 'local') return null
+  return localMasters.confirm({ file: master.file, sizeBytes, fingerprint })
 }
 
 async function checkCandidate(

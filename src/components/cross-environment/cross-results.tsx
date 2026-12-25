@@ -81,6 +81,18 @@ export function CrossResults({ result, matches }: CrossResultsProps) {
             may have copies too.
           </p>
         )}
+        {matches.trashedCount > 0 && (
+          <div role="note" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <p>
+              {formatCount(matches.trashedCount)}{' '}
+              {matches.trashedCount === 1 ? 'Drive copy was' : 'Drive copies were'} moved to the
+              trash since this comparison.
+            </p>
+            <Button variant="outline" onClick={matches.match}>
+              Compare Again
+            </Button>
+          </div>
+        )}
         <div className="mt-5">
           <StatList
             stats={[

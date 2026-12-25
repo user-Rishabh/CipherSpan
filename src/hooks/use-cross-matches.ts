@@ -1,44 +1,18 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
-import { CrossMatchManager } from '@/core/cross-environment/cross-match-manager'
 import { isEligible } from '@/core/deduplication/duplicate-matcher'
+import { crossMatcher } from '@/hooks/cross-matcher'
 import { cleanup } from '@/hooks/use-cleanup'
-import { driveCleanup } from '@/hooks/use-drive-cleanup'
+import { driveCleanup, useTrashedIds } from '@/hooks/use-drive-cleanup'
 import { driveScanner } from '@/hooks/use-google-drive'
 import { useIsHashing } from '@/hooks/use-hashing'
 import { scanner, useScannerState } from '@/hooks/use-local-scanner'
-import { crossStaging } from '@/hooks/use-staging'
-
-export const crossMatcher = new CrossMatchManager((result) => {
-  void crossStaging.syncDetection(
-    { scanId: result.scanId, groups: result.groups.both },
-    scanner.getState().root?.name ?? '',
-  )
-})
-
-/** Everything a result depends on. */
-const readInputs = () =>
-  [
-    scanner.getState().files,
-    driveScanner.getState().files,
-    cleanup.getState().deletedIds,
-    driveCleanup.getState().trashedIds,
-  ] as const
-
-// A result describes exactly these lists. It must not outlive a scan, new hashes or a cleanup.
-let compared = readInputs()
-function clearIfOutdated(): void {
-  const next = readInputs()
-  if (next.every((value, index) => value === compared[index])) return
-  compared = next
-  crossMatcher.clear()
-}
-for (const { subscribe } of [scanner, driveScanner, cleanup, driveCleanup]) {
-  subscribe(clearIfOutdated)
-}
 
 function match(): void {
-  const [localFiles, driveFiles, deletedIds, trashedIds] = readInputs()
+  const { files: localFiles } = scanner.getState()
+  const { files: driveFiles } = driveScanner.getState()
+  const { deletedIds } = cleanup.getState()
+  const { trashedIds } = driveCleanup.getState()
   const localScanId = scanner.getState().progress.scanId
   const driveScanId = driveScanner.getState().progress.scanId
   if (!localScanId || !driveScanId) return
@@ -60,6 +34,7 @@ export function useCrossMatches() {
   const rootName = useScannerState(({ root }) => root?.name ?? '')
   const localFailure = useScannerState(({ failureMessage }) => failureMessage)
   const isHashing = useIsHashing()
+  const trashedIds = useTrashedIds()
   const drive = useSyncExternalStore(driveScanner.subscribe, driveScanner.getState)
   const hashedCount = useMemo(() => files.filter(isEligible).length, [files])
 
@@ -74,9 +49,21 @@ export function useCrossMatches() {
     return drive.files.length === 0 ? 'missing' : 'ready'
   }
 
+  /** Copies in the result that a cleanup has moved to the trash since. */
+  const trashedCount = useMemo(
+    () =>
+      state.status === 'completed'
+        ? state.result.groups.both
+            .flatMap((group) => group.files)
+            .filter(({ id }) => trashedIds.has(id)).length
+        : 0,
+    [state, trashedIds],
+  )
+
   return {
     state,
     match,
+    trashedCount,
     rootName,
     local: {
       status: getLocalStatus(),
