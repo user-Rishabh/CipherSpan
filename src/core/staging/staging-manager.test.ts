@@ -8,7 +8,7 @@ import { StagingManager } from '@/core/staging/staging-manager'
 import { findReusableDecisions, OPEN_DECISION } from '@/core/staging/staging-session'
 import type { StagingStore } from '@/core/staging/staging-types'
 import { getStagingStatus, validateForStaging } from '@/core/staging/staging-validator'
-import { filterStagingGroups, sortStagingGroups } from '@/lib/staging-list'
+import { filterReviewItems, listReviewItems } from '@/lib/review-list'
 import { IndexedDbStagingStore } from '@/storage/indexed-db-staging-store'
 import { createTestDatabase } from '@/test/test-database'
 import { detection, DETECTED_AT, TWO_GROUPS } from '@/test/staging-fixtures'
@@ -22,7 +22,8 @@ beforeEach(() => {
   factory = new IDBFactory()
 })
 
-const openManager = () => new StagingManager(new IndexedDbStagingStore(createTestDatabase(() => factory)))
+const openManager = () =>
+  new StagingManager(new IndexedDbStagingStore(createTestDatabase(() => factory)))
 
 async function setup(contents: Record<string, string> = TWO_GROUPS, scanId = 's1') {
   const manager = openManager()
@@ -47,8 +48,7 @@ function inspect(manager: StagingManager) {
     group,
     id: (index: number) => group(index).id,
     decision: (index: number) => session().decisions[group(index).id],
-    status: (index: number) =>
-      getStagingStatus(group(index), session().decisions[group(index).id]),
+    status: (index: number) => getStagingStatus(group(index), session().decisions[group(index).id]),
     totals: () => calculateStagingTotals(session()),
   }
 }
@@ -170,7 +170,11 @@ describe('review workflow', () => {
 })
 
 describe('recommendations', () => {
-  const FILES = { 'Videos/trip.mp4': 'film', 'Downloads/trip (1).mp4': 'film', 'Desk/t.bak': 'film' }
+  const FILES = {
+    'Videos/trip.mp4': 'film',
+    'Downloads/trip (1).mp4': 'film',
+    'Desk/t.bak': 'film',
+  }
   const BEST = 's1:Videos/trip.mp4'
 
   it('never selects, stages or changes anything by itself', async () => {
@@ -282,7 +286,10 @@ describe('recommendations', () => {
       recommendation: { fileId: BEST, confidence: 'medium' },
     })
     manager.retain(id(0), 's1:Desk/t.bak')
-    expect(selection()).toMatchObject({ method: 'user', reason: expect.stringMatching(/different/) })
+    expect(selection()).toMatchObject({
+      method: 'user',
+      reason: expect.stringMatching(/different/),
+    })
   })
 })
 
@@ -414,7 +421,9 @@ describe('later scans', () => {
     await manager.syncDetection(detection(TWO_GROUPS, 's2'), 'Photos')
     expect(manager.getState().otherSessions).toEqual([])
     await flush()
-    expect(await new IndexedDbStagingStore(createTestDatabase(() => factory)).load()).toHaveLength(1)
+    expect(await new IndexedDbStagingStore(createTestDatabase(() => factory)).load()).toHaveLength(
+      1,
+    )
   })
 
   it('reuses matching decisions on request, but not the approval', async () => {
@@ -508,7 +517,12 @@ describe('manifest', () => {
       selection: { method: 'user', recommendation: { engineVersion: 1 } },
       retainedFile: { relativePath: 'b/one.txt', source: 'local' },
       removalCandidates: [
-        { relativePath: 'a/one.txt', sizeBytes: 10, sha256: staged.sha256, md5: expect.any(String) },
+        {
+          relativePath: 'a/one.txt',
+          sizeBytes: 10,
+          sha256: staged.sha256,
+          md5: expect.any(String),
+        },
       ],
       excludedFiles: [{ relativePath: 'c/copy.txt' }],
       undecidedFiles: [],
@@ -535,8 +549,14 @@ describe('manifest', () => {
       ['wrong version', (m) => (m.schemaVersion = 1)],
       ['no revalidation', (m) => (m.revalidation.required = false)],
       ['no retained file', (m) => (m.groups[0].retainedFile = null)],
-      ['retained file also removed', (m) => m.groups[0].removalCandidates.push(m.groups[0].retainedFile)],
-      ['excluded file also removed', (m) => m.groups[0].removalCandidates.push(m.groups[0].excludedFiles[0])],
+      [
+        'retained file also removed',
+        (m) => m.groups[0].removalCandidates.push(m.groups[0].retainedFile),
+      ],
+      [
+        'excluded file also removed',
+        (m) => m.groups[0].removalCandidates.push(m.groups[0].excludedFiles[0]),
+      ],
       ['different content', (m) => (m.groups[0].removalCandidates[0].sha256 = 'a'.repeat(64))],
       ['different size', (m) => (m.groups[0].removalCandidates[0].sizeBytes = 11)],
       ['bad hash', (m) => (m.groups[0].sha256 = 'abc')],
@@ -545,7 +565,15 @@ describe('manifest', () => {
       ['repeated group', (m) => m.groups.push(m.groups[0])],
       ['wrong total', (m) => (m.totals.stagedBytes = 999)],
       ['missing path', (m) => delete m.groups[0].retainedFile.relativePath],
-      ['unknown recommended file', (m) => (m.groups[0].selection.recommendation = { ...m.groups[0].selection.recommendation, confidence: 'high', fileId: 'x' })],
+      [
+        'unknown recommended file',
+        (m) =>
+          (m.groups[0].selection.recommendation = {
+            ...m.groups[0].selection.recommendation,
+            confidence: 'high',
+            fileId: 'x',
+          }),
+      ],
       ['method without a file', (m) => (m.groups[2].selection.method = 'user')],
       ['no groups', (m) => delete m.groups],
     ]
@@ -562,10 +590,11 @@ describe('staging list', () => {
   it('filters by status but keeps open groups listed', async () => {
     const { manager, session, id } = await setup()
     manager.retain(id(1), 's1:x.bin')
-    const sorted = sortStagingGroups(session().groups)
+    const context = { source: 'local', rootName: 'Photos', removedIds: new Set<string>() } as const
+    const items = listReviewItems([{ source: 'local', session: session(), context }])
     const list = (status: 'ready' | 'all', pinned: string[] = [], query = '') =>
-      filterStagingGroups(sorted, session().decisions, query, status, new Set(pinned)).map(
-        (group) => group.id,
+      filterReviewItems(items, query, status, new Set(pinned.map((id) => `local:${id}`))).map(
+        ({ group }) => group.id,
       )
     expect(list('all')).toEqual([id(0), id(1)])
     expect(list('ready')).toEqual([id(1)])

@@ -138,11 +138,11 @@ The interface avoids technical words. The code, the saved data and this README k
 | --- | --- |
 | Hashing | Checking file contents |
 | Duplicate detection | Find duplicate files |
-| Hashing and detection together | One button, **Find Duplicate Files** (`src/lib/find-duplicates.ts`) |
+| Hashing and detection together | Part of one check that starts when a folder is chosen (`src/lib/find-duplicates.ts`): finding files, looking inside them, comparing them, then the answer. Google Drive has one button, **Find Duplicate Files** |
 | Cross-environment matching | Compare Local & Drive |
-| Staging area, staging page | Review Files |
-| Staged | On the removal list |
-| Excluded file, excluded group | Keep This Too, Keep All Copies |
+| Staging area, staging page, Smart Review | Review Files |
+| Staged | Selected, on the removal list |
+| Excluded file, excluded group | Not selected, Keep All Copies |
 | Retained file, master copy | Keep This File |
 | Master Intelligence | Best Copy Recommendations, a tab of Review Files |
 | Cleanup | Remove Duplicates |
@@ -170,6 +170,7 @@ src/
 │   ├── dashboard/  Home page
 │   ├── scanner/    Scan page, progress, results and storage source display
 │   ├── duplicates/ Duplicates page, summary and group list
+│   ├── review/     Smart Review: totals, bulk actions, list, previews
 │   ├── staging/    Staging page, group review and plan export
 │   ├── cleanup/    Cleanup preview, confirmation, progress and report
 │   ├── drive/      Google Drive connection, file list, duplicates and staging
@@ -235,6 +236,21 @@ File names, types, locations and dates are never used to decide whether files ma
 5. `indexed-db-staging-store.ts` saves plans per scan. A later scan starts a new plan, and earlier decisions can be reused on request for groups with the same content and paths. Reused groups have to be staged again.
 
 `cipherspan-staging.json` is a cleanup plan, not permission to delete. It has a schema version, and `authorizesDeletion` is always `false`. It lists the size, SHA-256 and MD5 of every file so that a later step can check them again. Removal candidates appear only for staged groups. `manifest-validator.ts` checks the file before it is downloaded.
+
+### How Smart Review works
+
+`/review` lists the groups of this computer and of Google Drive together. Each group still belongs to its own plan, with its own database, and files in both places have a page of their own. The rules are in `src/core/staging/smart-review.ts`.
+
+1. **Accept All Recommendations** fills in the suggested copy where the confidence is high or medium. It skips groups that the user has decided or excluded, groups whose files changed, and unverified groups. It stages nothing.
+2. **Select All Eligible Duplicates** stages the other copies of groups whose copy to keep is chosen or clear. It never marks the copy to keep, files the user took out, files of other people, files of this computer in a comparison with Drive, files removed since the scan, or a Drive file at the same place as a local one, which could be its synced twin. Every file it leaves out is written down as protected.
+3. A group whose files are used by another plan is left out, and the user is told how many.
+4. A bulk action is one database transaction. It works only on files that were scanned during this visit.
+5. Taking the last mark away from a group excludes the group, so a later bulk action doesn't select it again.
+6. Staging is still not an approval. Files are selected again on the removal page and confirmed there, and each one is checked just before it goes.
+
+**Previews.** Local pictures, PDFs, video, audio and plain text are shown from the file on disk. The app sets the type itself, so a web page with a changed name can't run. SVG and HTML are never shown. Text is read up to 64 KB, thumbnails are made for pictures up to 25 MB, and nothing is uploaded or saved.
+
+For Google Drive, the listing asks for `thumbnailLink`. Google sends it only to apps that may read file contents, and the permission for scans, `drive.metadata.readonly`, doesn't allow that. So most Drive files show an icon and a link that opens them in Google Drive. The wider permission for cleanup is deliberately not used for pictures.
 
 ### How recommendations work
 

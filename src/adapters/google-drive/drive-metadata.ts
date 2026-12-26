@@ -6,7 +6,7 @@ import type { DriveChecksums, DriveSupport } from '@/types'
 
 /** Requests exactly what is used. Names, emails and permissions of others are left out. */
 export const FILE_FIELDS =
-  'id,name,mimeType,size,createdTime,modifiedTime,parents,md5Checksum,sha256Checksum,webViewLink,trashed,ownedByMe'
+  'id,name,mimeType,size,createdTime,modifiedTime,parents,md5Checksum,sha256Checksum,webViewLink,thumbnailLink,trashed,ownedByMe'
 
 const GOOGLE_TYPE_PREFIX = 'application/vnd.google-apps.'
 const FOLDER_TYPE = `${GOOGLE_TYPE_PREFIX}folder`
@@ -57,6 +57,7 @@ export function readDriveEntry(value: unknown): DriveEntry {
       parentIds,
       checksums,
       webViewLink: readGoogleLink(raw.webViewLink),
+      thumbnailLink: readThumbnailLink(raw.thumbnailLink),
       ownedByMe: typeof raw.ownedByMe === 'boolean' ? raw.ownedByMe : null,
       support: getSupport(mimeType, sizeBytes, checksums),
     },
@@ -121,9 +122,18 @@ function readDate(value: unknown): string | null {
 
 /** Accepts only web links to Google, because the link is shown for clicking. */
 function readGoogleLink(value: unknown): string | null {
+  return readLink(value, ['.google.com'])
+}
+
+/** Pictures are loaded without a click, so they may come from Google's own servers only. */
+function readThumbnailLink(value: unknown): string | null {
+  return readLink(value, ['.google.com', '.googleusercontent.com'])
+}
+
+function readLink(value: unknown, domains: readonly string[]): string | null {
   if (typeof value !== 'string' || !URL.canParse(value)) return null
   const { protocol, hostname, href } = new URL(value)
-  return protocol === 'https:' && hostname.endsWith('.google.com') ? href : null
+  return protocol === 'https:' && domains.some((domain) => hostname.endsWith(domain)) ? href : null
 }
 
 function readText(value: unknown): string | null {

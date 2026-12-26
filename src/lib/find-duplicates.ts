@@ -1,4 +1,4 @@
-import type { FileNode, HashingProgress } from '@/types'
+import type { FileNode, HashingProgress, ScanProgress } from '@/types'
 
 interface FindDuplicatesOptions {
   getScan: () => { scanId: string | null; files: readonly FileNode[] }
@@ -27,5 +27,23 @@ export function createFindDuplicates({
       if (check.scanId !== scanId || check.status !== 'completed') return
     }
     if (getScan().scanId === scanId) compare()
+  }
+}
+
+interface ScanThenFindOptions {
+  getProgress: () => Pick<ScanProgress, 'scanId' | 'status'>
+  find: () => Promise<void>
+}
+
+/**
+ * Continues with finding duplicates when a scan has finished. Doesn't if the user closed the
+ * folder picker or stopped the scan, or if the scan failed.
+ */
+export function createScanThenFind({ getProgress, find }: ScanThenFindOptions) {
+  return async (scan: () => Promise<void>): Promise<void> => {
+    const before = getProgress().scanId
+    await scan()
+    const { scanId, status } = getProgress()
+    if (scanId !== null && scanId !== before && status === 'completed') await find()
   }
 }

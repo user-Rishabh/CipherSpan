@@ -31,6 +31,8 @@ export function CleanupConfirmation({
   const [isUnderstood, setIsUnderstood] = useState(false)
   const files = `${formatCount(items.length)} ${items.length === 1 ? 'File' : 'Files'}`
 
+  const keptCount = new Set(items.map(({ group }) => group.id)).size
+
   function confirm() {
     const approval = cleanup.prepareApproval()
     onClose()
@@ -46,8 +48,9 @@ export function CleanupConfirmation({
             Delete {files.toLowerCase()} from {rootName}?
           </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            This frees up {formatBytes(totalBytes)}. The files may not go to the Recycle Bin, and
-            CipherSpan can't bring them back.
+            This frees up {formatBytes(totalBytes)}. You keep {formatCount(keptCount)}{' '}
+            {keptCount === 1 ? 'copy' : 'copies'} of these files. The deleted files may not go to
+            the Recycle Bin, and CipherSpan can't bring them back.
           </DialogDescription>
         </div>
         <ul

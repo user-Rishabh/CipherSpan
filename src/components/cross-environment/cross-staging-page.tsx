@@ -1,26 +1,31 @@
 import { Inbox } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 
 import { SyncNotice } from '@/components/cross-environment/sync-notice'
 import { PageHeader } from '@/components/layout/page-header'
 import { SectionTabs } from '@/components/layout/section-tabs'
+import { PlanTools } from '@/components/review/plan-tools'
+import { ReviewDashboard } from '@/components/review/review-dashboard'
 import { SavedPlans } from '@/components/staging/saved-plans'
-import { StagingDashboard } from '@/components/staging/staging-dashboard'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCrossMatches } from '@/hooks/use-cross-matches'
 import { crossStaging, StagingContext, useStaging } from '@/hooks/use-staging'
+import { useReviewPlans } from '@/hooks/use-review-plans'
 import { ROUTES } from '@/lib/routes'
 
 const CONTEXT = { staging: crossStaging, source: 'cross' } as const
 
 export function CrossStagingPage() {
-  const { isLoaded, session, totals, otherSessions, isPersistent } = useStaging(crossStaging)
+  const { isLoaded, session, otherSessions, isPersistent } = useStaging(crossStaging)
   const { state, match } = useCrossMatches()
   const result = state.status === 'completed' ? state.result : null
 
+  const plan = useReviewPlans()['cross']
+  const plans = useMemo(() => plan && [plan], [plan])
   const savedPlans = otherSessions.length > 0 && (
     <SavedPlans plans={otherSessions} current={session} />
   )
@@ -47,16 +52,14 @@ export function CrossStagingPage() {
             <Skeleton className="h-8 w-2/3" />
           </Card>
         )}
-        {isLoaded && session && totals && (
-          <StagingDashboard
-            key={session.scanId}
-            session={session}
-            totals={totals}
-            isCurrent={result?.scanId === session.scanId}
-          >
-            <SyncNotice />
-            {savedPlans}
-          </StagingDashboard>
+        {isLoaded && plan && plans && (
+          <>
+            <ReviewDashboard key={plan.session.scanId} plans={plans}>
+              <SyncNotice />
+              {savedPlans}
+            </ReviewDashboard>
+            <PlanTools plan={plan} />
+          </>
         )}
         {isLoaded && !session && (
           <Card>

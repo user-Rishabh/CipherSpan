@@ -1,9 +1,8 @@
-import { CircleAlert, CircleCheck, CircleSlash, Copy, LoaderCircle } from 'lucide-react'
+import { CircleAlert, CircleCheck, CircleSlash, Copy, Files } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { HASH_FAILURE_LABELS } from '@/components/scanner/hash-labels'
-import { HashingProgress } from '@/components/scanner/hashing-progress'
 import { IssueList } from '@/components/scanner/issue-list'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -13,6 +12,7 @@ import { findDuplicates } from '@/hooks/use-find-duplicates'
 import { useHashing } from '@/hooks/use-hashing'
 import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
+import { cn } from '@/lib/utils'
 import type { FileNode } from '@/types'
 
 const files = (count: number) => `${formatCount(count)} ${count === 1 ? 'file' : 'files'}`
@@ -23,13 +23,13 @@ interface FindDuplicatesPanelProps {
   totalBytes: number
 }
 
-/** The step after a scan. Reading contents and comparing them look like one action here. */
+/** Says whether duplicates were found, or how to go on if the check was stopped. */
 export function FindDuplicatesPanel({
   scanId,
   scannedFiles,
   totalBytes,
 }: FindDuplicatesPanelProps) {
-  const { state, cancel } = useHashing()
+  const { state } = useHashing()
   const { view, detect } = useDuplicateDetection()
   const { progress, failures, failureMessage } = state
   const uncheckedCount = useMemo(
@@ -40,39 +40,30 @@ export function FindDuplicatesPanel({
   const isOwnCheck = progress.scanId === scanId
   const wasStopped = isOwnCheck && (progress.status === 'cancelled' || progress.status === 'failed')
 
-  if (isOwnCheck && (progress.status === 'preparing' || progress.status === 'hashing')) {
-    return <HashingProgress progress={progress} onCancel={cancel} />
-  }
-
   function getContent(): { icon: ReactNode; title: string; text: string; action: ReactNode } {
     if (view.status === 'completed') {
       const { groupCount, duplicateFiles, recoverableBytes } = view.result.totals
       const copies = duplicateFiles - groupCount
       return {
-        icon: <CircleCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />,
+        icon:
+          copies === 0 ? (
+            <CircleCheck className="mt-0.5 size-6 shrink-0 text-success" aria-hidden />
+          ) : (
+            <Files className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+          ),
         title:
           copies === 0
             ? 'No duplicate files found'
             : `${formatCount(copies)} duplicate ${copies === 1 ? 'file' : 'files'} found`,
         text:
           copies === 0
-            ? 'Every file that was compared is different.'
+            ? 'Every file that was compared is different. There is nothing to clean up here.'
             : `You could free up to ${formatBytes(recoverableBytes)}. Nothing has been removed.`,
         action: copies > 0 && (
           <Button asChild>
             <Link to={ROUTES.duplicates}>See Duplicates</Link>
           </Button>
         ),
-      }
-    }
-    if (view.status === 'detecting') {
-      return {
-        icon: (
-          <LoaderCircle className="mt-0.5 size-5 shrink-0 animate-spin text-primary" aria-hidden />
-        ),
-        title: 'Comparing files',
-        text: 'This usually takes a moment.',
-        action: null,
       }
     }
     if (view.status === 'failed') {
@@ -123,7 +114,10 @@ export function FindDuplicatesPanel({
           <div className="flex gap-3">
             {icon}
             <div>
-              <h2 role="status" className="font-semibold">
+              <h2
+                role="status"
+                className={cn('font-semibold', view.status === 'completed' && 'text-xl')}
+              >
                 {title}
               </h2>
               <p className="mt-1 max-w-xl text-sm leading-relaxed text-pretty text-muted-foreground">
@@ -166,12 +160,7 @@ export function FindDuplicatesPanel({
                 ['Data read', formatBytes(progress.bytesProcessed)],
               ]}
             />
-            <Button
-              variant="outline"
-              className="mt-4"
-              disabled={view.status === 'detecting'}
-              onClick={() => void findDuplicates(true)}
-            >
+            <Button variant="outline" className="mt-4" onClick={() => void findDuplicates(true)}>
               Check All Files Again
             </Button>
           </TechnicalDetails>

@@ -76,12 +76,7 @@ export function useIsCleaning(): boolean {
   return useSyncExternalStore(cleanup.subscribe, () => cleanup.getState().status === 'running')
 }
 
-/** How many files of a plan have been deleted by a recorded cleanup. */
-export function useDeletedCount(session: StagingSession): number {
-  const { deletedIds } = useSyncExternalStore(cleanup.subscribe, cleanup.getState)
-  return useMemo(
-    () =>
-      session.groups.flatMap(({ files }) => files).filter(({ id }) => deletedIds.has(id)).length,
-    [session, deletedIds],
-  )
+/** Files that recorded cleanups have deleted. */
+export function useDeletedIds(): ReadonlySet<string> {
+  return useSyncExternalStore(cleanup.subscribe, () => cleanup.getState().deletedIds)
 }

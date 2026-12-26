@@ -1,25 +1,30 @@
 import { Inbox } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 
 import { PageHeader } from '@/components/layout/page-header'
 import { SectionTabs } from '@/components/layout/section-tabs'
+import { PlanTools } from '@/components/review/plan-tools'
+import { ReviewDashboard } from '@/components/review/review-dashboard'
 import { SavedPlans } from '@/components/staging/saved-plans'
-import { StagingDashboard } from '@/components/staging/staging-dashboard'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDriveDuplicates } from '@/hooks/use-drive-duplicates'
 import { driveStaging, StagingContext, useStaging } from '@/hooks/use-staging'
+import { useReviewPlans } from '@/hooks/use-review-plans'
 import { ROUTES } from '@/lib/routes'
 
 const CONTEXT = { staging: driveStaging, source: 'google-drive' } as const
 
 export function DriveStagingPage() {
-  const { isLoaded, session, totals, otherSessions, isPersistent } = useStaging(driveStaging)
+  const { isLoaded, session, otherSessions, isPersistent } = useStaging(driveStaging)
   const { detection, detect } = useDriveDuplicates()
   const result = detection.status === 'completed' ? detection.result : null
 
+  const plan = useReviewPlans()['google-drive']
+  const plans = useMemo(() => plan && [plan], [plan])
   const savedPlans = otherSessions.length > 0 && (
     <SavedPlans plans={otherSessions} current={session} />
   )
@@ -46,15 +51,13 @@ export function DriveStagingPage() {
             <Skeleton className="h-8 w-2/3" />
           </Card>
         )}
-        {isLoaded && session && totals && (
-          <StagingDashboard
-            key={session.scanId}
-            session={session}
-            totals={totals}
-            isCurrent={result?.scanId === session.scanId}
-          >
-            {savedPlans}
-          </StagingDashboard>
+        {isLoaded && plan && plans && (
+          <>
+            <ReviewDashboard key={plan.session.scanId} plans={plans}>
+              {savedPlans}
+            </ReviewDashboard>
+            <PlanTools plan={plan} />
+          </>
         )}
         {isLoaded && !session && (
           <Card>

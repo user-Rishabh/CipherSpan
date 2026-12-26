@@ -1,6 +1,7 @@
 import { ArrowLeft, Inbox } from 'lucide-react'
 import { Link } from 'react-router'
 
+import { RemovalOverview } from '@/components/cleanup/removal-overview'
 import { DriveCleanupAccess } from '@/components/drive-cleanup/drive-cleanup-access'
 import { DriveCleanupPreview } from '@/components/drive-cleanup/drive-cleanup-preview'
 import { DriveCleanupProgressPanel } from '@/components/drive-cleanup/drive-cleanup-progress'
@@ -68,7 +69,7 @@ function CleanupBody() {
           description="In Review Files, choose the copy to keep and add the others to your removal list. Files that are already in Trash are not listed again."
           action={
             <Button asChild variant="outline">
-              <Link to={ROUTES.driveStaging}>Go to Review Files</Link>
+              <Link to={ROUTES.smartReview}>Go to Review Files</Link>
             </Button>
           }
         />
@@ -78,6 +79,7 @@ function CleanupBody() {
   return (
     <>
       <DriveCleanupAccess access={access} />
+      <RemovalOverview />
       <DriveCleanupPreview
         key={plan.scanId}
         plan={plan}
@@ -104,7 +106,7 @@ export function DriveCleanupPage() {
       />
       <SectionTabs section="remove" />
       <Link
-        to={ROUTES.driveStaging}
+        to={ROUTES.smartReview}
         className="mt-5 inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <ArrowLeft className="size-4" aria-hidden />

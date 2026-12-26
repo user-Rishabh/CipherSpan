@@ -17,7 +17,7 @@ export function StagingActions({ groupId, status, isBlocked }: StagingActionsPro
     <div className="mt-4 flex flex-wrap gap-3">
       {status === 'staged' ? (
         <Button variant="outline" onClick={() => staging.unstage(groupId)}>
-          Take Off Removal List
+          Clear Selection
         </Button>
       ) : (
         !isExcluded && (
@@ -27,7 +27,7 @@ export function StagingActions({ groupId, status, isBlocked }: StagingActionsPro
         )
       )}
       <Button variant="outline" onClick={() => staging.setGroupExcluded(groupId, !isExcluded)}>
-        {isExcluded ? 'Choose Again' : 'Keep All Copies'}
+        {isExcluded ? 'Review This Group Again' : 'Keep All Copies'}
       </Button>
       <Button variant="ghost" onClick={() => staging.reset(groupId)}>
         Clear Choices

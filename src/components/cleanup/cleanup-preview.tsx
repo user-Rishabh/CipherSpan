@@ -79,6 +79,18 @@ export function CleanupPreview({ plan, selection, startError }: CleanupPreviewPr
           </Button>
           <Button
             variant="outline"
+            disabled={selected.length === candidateCount}
+            onClick={() =>
+              cleanup.select(
+                plan.groups.flatMap(({ candidates }) => candidates.map(({ id }) => id)),
+                true,
+              )
+            }
+          >
+            Select All Files
+          </Button>
+          <Button
+            variant="outline"
             disabled={selected.length === 0}
             onClick={() =>
               cleanup.select(

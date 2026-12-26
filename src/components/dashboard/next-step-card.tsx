@@ -75,7 +75,11 @@ function describe(next: NextStep): { title: string; text: string; action: ReactN
       return {
         title: 'Choose which copies to keep',
         text: `There are duplicate files ${PLACES[next.source].name}. CipherSpan suggests the best copy of each, and you decide.`,
-        action: <StepButton to={PLAN_ROUTES[next.source]}>Review Files</StepButton>,
+        action: (
+          <StepButton to={next.source === 'cross' ? PLAN_ROUTES.cross : ROUTES.smartReview}>
+            Review Files
+          </StepButton>
+        ),
       }
     case 'remove':
       return {

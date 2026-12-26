@@ -9,7 +9,9 @@ export const ROUTES = {
   duplicates: '/duplicates',
   driveDuplicates: '/duplicates/google-drive',
   crossDuplicates: '/duplicates/compare',
-  staging: '/review',
+  /** Files of this computer and of Google Drive together. */
+  smartReview: '/review',
+  staging: '/review/my-computer',
   driveStaging: '/review/google-drive',
   crossStaging: '/review/compare',
   intelligence: '/review/recommendations',

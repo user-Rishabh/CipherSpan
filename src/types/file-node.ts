@@ -29,6 +29,11 @@ export type FileOrigin =
       kind: 'google-drive'
       driveFileId: string
       webViewLink: string | null
+      /**
+       * Short-lived picture from Google. Null unless Google lets the app read the contents,
+       * which the permission for scans does not.
+       */
+      thumbnailLink: string | null
       parentIds: readonly string[]
       checksums: DriveChecksums
       support: DriveSupport

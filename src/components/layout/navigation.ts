@@ -24,7 +24,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: ROUTES.scan, label: 'My Computer', icon: Monitor },
   { to: ROUTES.drive, label: 'Google Drive', icon: Cloud },
   { to: ROUTES.duplicates, label: 'Duplicates', icon: Copy },
-  { to: ROUTES.staging, label: 'Review Files', icon: FileCheck, also: ROUTES.cleanup },
+  { to: ROUTES.smartReview, label: 'Review Files', icon: FileCheck, also: ROUTES.cleanup },
   { to: ROUTES.cleanupHistory, label: 'Activity', icon: History },
   { to: ROUTES.settings, label: 'Settings', icon: Settings },
 ]
@@ -48,6 +48,7 @@ export const SECTION_TABS = {
     { to: ROUTES.crossDuplicates, label: 'Compare Local & Drive' },
   ],
   review: [
+    { to: ROUTES.smartReview, label: 'All Files' },
     { to: ROUTES.staging, label: 'My Computer' },
     { to: ROUTES.driveStaging, label: 'Google Drive' },
     { to: ROUTES.crossStaging, label: 'Local & Drive' },

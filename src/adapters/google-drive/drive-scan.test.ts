@@ -60,6 +60,24 @@ describe('account', () => {
 })
 
 describe('metadata', () => {
+  it('takes pictures from Google only', () => {
+    const read = (thumbnailLink: unknown) => {
+      const entry = readDriveEntry(driveFile('f1', { thumbnailLink }))
+      return entry.type === 'file' ? entry.file.thumbnailLink : undefined
+    }
+    const link = 'https://lh3.googleusercontent.com/drive-storage/abc=s220'
+    expect(read(link)).toBe(link)
+    for (const other of [
+      undefined,
+      'https://example.com/a.png',
+      'https://googleusercontent.com.example.com/a.png',
+      'http://lh3.googleusercontent.com/a',
+      'javascript:alert(1)',
+    ]) {
+      expect(read(other)).toBeNull()
+    }
+  })
+
   it('reads everything about a binary file without its content', async () => {
     const { manager, drive } = await setup([[driveFile('f1')]])
     await manager.start()
@@ -82,6 +100,7 @@ describe('metadata', () => {
           kind: 'google-drive',
           driveFileId: 'f1',
           webViewLink: 'https://drive.google.com/file/d/f1/view',
+          thumbnailLink: null,
           parentIds: ['ROOT'],
           checksums: { md5: 'a'.repeat(32), sha256: 'b'.repeat(64) },
           support: 'comparable',

@@ -19,8 +19,6 @@ export function useLocalScanner() {
   return {
     state: useSyncExternalStore(scanner.subscribe, scanner.getState),
     support: getFileSystemSupport(),
-    selectFolder: scanner.selectAndScan,
-    rescan: scanner.rescan,
     cancel: scanner.cancel,
   }
 }

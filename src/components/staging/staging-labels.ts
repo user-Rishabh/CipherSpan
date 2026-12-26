@@ -23,5 +23,5 @@ export const ISSUE_MESSAGES: Record<StagingIssue, string> = {
   'retained-file-missing': 'The copy you chose to keep is no longer in this group. Choose another.',
   'retained-file-excluded': "Your choice for this copy isn't clear. Choose the copy to keep again.",
   'no-candidates':
-    'You are keeping every copy, so nothing would be removed. Allow removal of a copy, or select “Keep All Copies”.',
+    'You are keeping every copy, so nothing would be removed. Tick “Remove” on a copy, or select “Keep All Copies”.',
 }

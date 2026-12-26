@@ -1,10 +1,12 @@
 import { Inbox } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 
 import { PageHeader } from '@/components/layout/page-header'
 import { SectionTabs } from '@/components/layout/section-tabs'
+import { PlanTools } from '@/components/review/plan-tools'
+import { ReviewDashboard } from '@/components/review/review-dashboard'
 import { SavedPlans } from '@/components/staging/saved-plans'
-import { StagingDashboard } from '@/components/staging/staging-dashboard'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -12,17 +14,19 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useDuplicateDetection } from '@/hooks/use-duplicate-detection'
 import { staging, useStaging } from '@/hooks/use-staging'
 import { useScannerState } from '@/hooks/use-local-scanner'
+import { useReviewPlans } from '@/hooks/use-review-plans'
 import { ROUTES } from '@/lib/routes'
 
 export function StagingPage() {
-  const { isLoaded, session, totals, otherSessions, isPersistent } = useStaging()
+  const { isLoaded, session, otherSessions, isPersistent } = useStaging()
   const { view } = useDuplicateDetection()
   const rootName = useScannerState(({ root }) => root?.name ?? '')
 
   const detection = view.status === 'completed' ? view.result : null
-  const isCurrent = detection !== null && detection.scanId === session?.scanId
   const canStartPlan = detection !== null && detection.groups.length > 0
 
+  const plan = useReviewPlans()['local']
+  const plans = useMemo(() => plan && [plan], [plan])
   const savedPlans = otherSessions.length > 0 && (
     <SavedPlans plans={otherSessions} current={session} />
   )
@@ -50,17 +54,14 @@ export function StagingPage() {
           </Card>
         )}
 
-        {isLoaded && session && totals && (
-          <StagingDashboard
-            key={session.scanId}
-            session={session}
-            totals={totals}
-            isCurrent={isCurrent}
-          >
-            {savedPlans}
-          </StagingDashboard>
+        {isLoaded && plan && plans && (
+          <>
+            <ReviewDashboard key={plan.session.scanId} plans={plans}>
+              {savedPlans}
+            </ReviewDashboard>
+            <PlanTools plan={plan} />
+          </>
         )}
-
         {isLoaded && !session && (
           <Card>
             <EmptyState

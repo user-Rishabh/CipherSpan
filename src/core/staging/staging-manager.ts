@@ -1,6 +1,14 @@
 import { ObservableState } from '@/core/observable-state'
 import { findStagingConflicts, type OtherPlans } from '@/core/staging/staging-conflicts'
 import {
+  planBulkAccept,
+  planBulkSelect,
+  toggleFile,
+  type BulkChange,
+  type BulkResult,
+  type ReviewContext,
+} from '@/core/staging/smart-review'
+import {
   countDecisions,
   createSession,
   findReusableDecisions,
@@ -131,6 +139,54 @@ export class StagingManager {
     )
   }
 
+  /**
+   * Keeps the suggested copy in every group with a clear suggestion. Groups that the user has
+   * decided stay as they are. Like a single acceptance, it doesn't stage anything.
+   */
+  readonly acceptAllRecommendations = (context: ReviewContext): BulkResult =>
+    this.#commitBulk((session) => planBulkAccept(session, context))
+
+  /** Stages every eligible copy of the groups whose copy to keep is chosen or clear. */
+  readonly stageAllEligible = (context: ReviewContext): BulkResult => {
+    const others = this.#getOtherPlans()
+    // Conflicts can only be ruled out once the other plans have been read.
+    if (others.some(({ isLoaded }) => !isLoaded)) return { groups: 0, files: 0, conflicts: 0 }
+    return this.#commitBulk((session) => planBulkSelect(session, context, others))
+  }
+
+  /** Withdraws approval from all groups but keeps the choices. */
+  readonly unstageAll = (): void => {
+    const { session } = this.#state.get()
+    this.#commit(
+      Object.entries(session?.decisions ?? {}).flatMap(([groupId, decision]): DecisionChange[] =>
+        decision.intent === 'staged' ? [[groupId, { ...decision, ...reopened }]] : [],
+      ),
+    )
+  }
+
+  /** Stages a single copy, or takes it out. Returns false, changing nothing, if it can't. */
+  readonly setFileStaged = (
+    groupId: string,
+    fileId: string,
+    selected: boolean,
+    context: ReviewContext,
+  ): boolean => {
+    const group = this.#findGroup(groupId)
+    const decision = this.#state.get().session?.decisions[groupId]
+    const next = group && toggleFile(group, decision, fileId, selected, context)
+    if (!next) return false
+    if (next.intent === 'staged') {
+      const others = this.#getOtherPlans()
+      const isAllowed =
+        validateForStaging(group, next).length === 0 &&
+        others.every(({ isLoaded }) => isLoaded) &&
+        findStagingConflicts(group, next, others).length === 0
+      if (!isAllowed) return false
+    }
+    this.#commit([[groupId, next]])
+    return true
+  }
+
   /** Withdraws approval but keeps the choices. */
   readonly unstage = (groupId: string): void => {
     this.#update(groupId, (_, decision) =>
@@ -235,6 +291,15 @@ export class StagingManager {
     if (!group) return
     const next = change(group, this.#state.get().session?.decisions[groupId])
     if (next) this.#commit([[groupId, next]])
+  }
+
+  /** All groups change together, in one write. */
+  #commitBulk(plan: (session: StagingSession) => BulkChange): BulkResult {
+    const { session } = this.#state.get()
+    if (!session) return { groups: 0, files: 0, conflicts: 0 }
+    const { changes, ...result } = plan(session)
+    this.#commit(changes)
+    return result
   }
 
   #commit(changes: readonly DecisionChange[]): void {

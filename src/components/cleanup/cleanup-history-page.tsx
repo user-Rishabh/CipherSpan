@@ -34,7 +34,7 @@ export function CleanupHistoryPage() {
               description="When you remove duplicate files, a list of them is kept here."
               action={
                 <Button asChild variant="outline">
-                  <Link to={ROUTES.staging}>Review Files</Link>
+                  <Link to={ROUTES.smartReview}>Review Files</Link>
                 </Button>
               }
             />

@@ -96,9 +96,9 @@ export const TOPICS: readonly Topic[] = [
     step: 'review',
     title: 'Choosing which copy to keep',
     points: [
-      'In Review Files, open a group and select “Keep This File” on one copy, or accept the recommendation.',
-      "Then add the other copies to your removal list. That doesn't delete them yet.",
-      'If you want to keep more than one, choose “Keep This Too” or “Keep All Copies”.',
+      'In Review Files, “Accept All Recommendations” chooses the best copy wherever the suggestion is clear.',
+      "“Select All Eligible Duplicates” puts the other copies on your removal list. That doesn't delete them yet.",
+      'Open a group to look at its files, keep a different copy or untick one. “Keep All Copies” leaves the whole group alone.',
     ],
   },
   {

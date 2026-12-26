@@ -39,6 +39,9 @@ const APP_PAGES = [
       (module) => module.CrossStagingPage,
     ),
   ),
+  page(ROUTES.smartReview, () =>
+    import('@/components/review/smart-review-page').then((module) => module.SmartReviewPage),
+  ),
   page(ROUTES.staging, () =>
     import('@/components/staging/staging-page').then((module) => module.StagingPage),
   ),

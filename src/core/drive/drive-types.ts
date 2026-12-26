@@ -11,6 +11,7 @@ export interface DriveFile {
   parentIds: readonly string[]
   checksums: DriveChecksums
   webViewLink: string | null
+  thumbnailLink: string | null
   ownedByMe: boolean | null
   support: DriveSupport
 }

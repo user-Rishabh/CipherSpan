@@ -1,7 +1,8 @@
-import { getStagingStatus, listCandidates } from '@/core/staging/staging-validator'
+import { listSelectedFiles } from '@/core/staging/smart-review'
+import { getStagingStatus } from '@/core/staging/staging-validator'
 import type { PlanSource } from '@/core/staging/staging-types'
 import type { SourceFacts } from '@/lib/overview'
-import type { StagingFile, StagingSession } from '@/types'
+import type { StagingSession } from '@/types'
 
 /** The four steps that the interface explains, in order. */
 export const JOURNEY = [
@@ -36,11 +37,6 @@ export interface PlanProgress {
   copiesToRemove: number
 }
 
-/** Files of other people can't be removed. In a comparison, neither can those on this computer. */
-function isRemovable({ sourceKind, drive }: StagingFile, source: PlanSource): boolean {
-  return sourceKind === 'google-drive' ? drive?.ownedByMe !== false : source === 'local'
-}
-
 export function getPlanProgress(
   source: PlanSource,
   { groups, decisions }: StagingSession,
@@ -50,10 +46,8 @@ export function getPlanProgress(
   for (const group of groups) {
     const decision = decisions[group.id]
     const status = getStagingStatus(group, decision)
-    if (status === 'staged' && decision) {
-      progress.copiesToRemove += listCandidates(group, decision).filter(
-        (file) => !removedIds.has(file.id) && isRemovable(file, source),
-      ).length
+    if (status === 'staged') {
+      progress.copiesToRemove += listSelectedFiles(group, decision, { source, removedIds }).length
     } else if (status !== 'excluded') {
       progress.openGroups += 1
     }

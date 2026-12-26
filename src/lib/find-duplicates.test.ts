@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createFindDuplicates } from '@/lib/find-duplicates'
+import { createFindDuplicates, createScanThenFind } from '@/lib/find-duplicates'
 import { hashedFiles } from '@/test/staging-fixtures'
-import type { FileNode, HashingProgress } from '@/types'
+import type { FileNode, HashingProgress, ScanProgress } from '@/types'
 
 const checked = hashedFiles({ a: 'x', b: 'x' }, 's1')
 const unchecked: readonly FileNode[] = checked.map((file) => ({
@@ -64,4 +64,34 @@ describe('createFindDuplicates', () => {
     expect(checkContents).not.toHaveBeenCalled()
     expect(compare).not.toHaveBeenCalled()
   })
+})
+
+describe('createScanThenFind', () => {
+  let progress: Pick<ScanProgress, 'scanId' | 'status'>
+  const find = vi.fn(async () => {})
+  const run = createScanThenFind({ getProgress: () => progress, find })
+  const scanTo = (next: typeof progress) => async () => void (progress = next)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    progress = { scanId: 's1', status: 'completed' }
+  })
+
+  it('finds duplicates as soon as a scan has finished', async () => {
+    await run(scanTo({ scanId: 's2', status: 'completed' }))
+    expect(find).toHaveBeenCalledOnce()
+  })
+
+  it('does nothing if the folder picker was closed, even with results of an earlier scan', async () => {
+    await run(async () => {})
+    expect(find).not.toHaveBeenCalled()
+  })
+
+  it.each(['cancelled', 'failed'] as const)(
+    'does not continue after a scan was %s',
+    async (status) => {
+      await run(scanTo({ scanId: 's2', status }))
+      expect(find).not.toHaveBeenCalled()
+    },
+  )
 })

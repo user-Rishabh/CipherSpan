@@ -7,7 +7,7 @@ import type {
   DriveCleanupMaster,
   DriveCleanupPlan,
 } from '@/core/drive-cleanup/drive-cleanup-types'
-import { MY_DRIVE } from '@/core/drive/drive-index'
+import { isAtSamePlace } from '@/core/drive-cleanup/synced-folder'
 import { findStagingConflicts, type OtherPlans } from '@/core/staging/staging-conflicts'
 import { getStagingStatus, listCandidates } from '@/core/staging/staging-validator'
 import type { DuplicateGroup, StagingSession } from '@/types'
@@ -145,10 +145,7 @@ export function looksSynced(
   rootName: string,
 ): boolean {
   if (master.kind !== 'local') return false
-  return (
-    relativePath === `${MY_DRIVE}/${master.relativePath}` ||
-    relativePath.endsWith(`/${rootName}/${master.relativePath}`)
-  )
+  return isAtSamePlace(master.relativePath, relativePath, rootName)
 }
 
 /** Only the owner can move a file to the trash. */

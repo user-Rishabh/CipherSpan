@@ -104,6 +104,7 @@ function toFileNode(file: DriveFile, scanId: string, relativePath: string): File
       kind: 'google-drive',
       driveFileId: file.id,
       webViewLink: file.webViewLink,
+      thumbnailLink: file.thumbnailLink,
       parentIds: file.parentIds,
       checksums: file.checksums,
       support: file.support,

@@ -60,6 +60,8 @@ export function DriveCleanupConfirmation({
   const keepsLocalCopy = items.some(({ group }) => group.master.kind === 'local')
   const files = `${formatCount(items.length)} ${items.length === 1 ? 'File' : 'Files'}`
 
+  const keptCount = new Set(items.map(({ group }) => group.id)).size
+
   function confirm() {
     const approval = driveCleanup.prepareApproval()
     onClose()
@@ -74,9 +76,10 @@ export function DriveCleanupConfirmation({
             Move {files.toLowerCase()} to Google Drive Trash?
           </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            This changes the Google Drive of {account}. The files use {formatBytes(totalBytes)},
-            which you get back when Trash is emptied. Until then, you can restore them in Google
-            Drive. Google deletes files permanently after 30 days in Trash.
+            This changes the Google Drive of {account}. You keep {formatCount(keptCount)}{' '}
+            {keptCount === 1 ? 'copy' : 'copies'} of these files. The files that go use{' '}
+            {formatBytes(totalBytes)}, which you get back when Trash is emptied. Until then, you can
+            restore them in Google Drive. Google deletes files permanently after 30 days in Trash.
           </DialogDescription>
         </div>
         <ul

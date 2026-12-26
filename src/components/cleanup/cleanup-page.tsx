@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { CleanupPreview } from '@/components/cleanup/cleanup-preview'
 import { CleanupProgressPanel } from '@/components/cleanup/cleanup-progress-panel'
 import { CleanupReportView } from '@/components/cleanup/cleanup-report-view'
+import { RemovalOverview } from '@/components/cleanup/removal-overview'
 import { PageHeader } from '@/components/layout/page-header'
 import { SectionTabs } from '@/components/layout/section-tabs'
 import { Button } from '@/components/ui/button'
@@ -70,18 +71,21 @@ function CleanupBody() {
           icon={Inbox}
           title="Your removal list is empty"
           description="In Review Files, choose the copy to keep and add the others to your removal list. Files that were already deleted are not listed again."
-          action={<LinkButton to={ROUTES.staging}>Go to Review Files</LinkButton>}
+          action={<LinkButton to={ROUTES.smartReview}>Go to Review Files</LinkButton>}
         />
       </Card>
     )
   }
   return (
-    <CleanupPreview
-      key={plan.scanId}
-      plan={plan}
-      selection={state.selection}
-      startError={state.startError}
-    />
+    <>
+      <RemovalOverview />
+      <CleanupPreview
+        key={plan.scanId}
+        plan={plan}
+        selection={state.selection}
+        startError={state.startError}
+      />
+    </>
   )
 }
 
@@ -98,7 +102,7 @@ export function CleanupPage() {
       />
       <SectionTabs section="remove" />
       <Link
-        to={ROUTES.staging}
+        to={ROUTES.smartReview}
         className="mt-5 inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <ArrowLeft className="size-4" aria-hidden />

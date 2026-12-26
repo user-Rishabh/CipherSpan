@@ -92,6 +92,20 @@ export function DriveCleanupPreview({
           </Button>
           <Button
             variant="outline"
+            disabled={selected.length === offered.length}
+            onClick={() =>
+              driveCleanup.select(
+                plan.groups.flatMap(({ candidates }) =>
+                  candidates.filter(isSelectable).map(({ id }) => id),
+                ),
+                true,
+              )
+            }
+          >
+            Select All Files
+          </Button>
+          <Button
+            variant="outline"
             disabled={selected.length === 0}
             onClick={() =>
               driveCleanup.select(
