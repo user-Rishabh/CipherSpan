@@ -70,6 +70,7 @@ export function useCompareRows(): readonly FoundRow[] {
       (type: CompareType) =>
       (set: SimilarSet): FoundRow => ({
         key: `${type}:${set.main.sha256}`,
+        source: 'local',
         type,
         files: [set.main, ...set.matches.map(({ item }) => item)].flatMap(getItemFiles),
         render: (expanded, onToggle) => (

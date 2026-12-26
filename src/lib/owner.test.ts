@@ -45,6 +45,21 @@ describe('owner', () => {
     },
   )
 
+  it('tells a guest who goes on with an account from everybody else', async () => {
+    const { isSamePerson } = await openPage()
+    expect(isSamePerson('google:1001', 'guest:a')).toBe(true)
+    for (const [next, previous] of [
+      ['google:2002', 'google:1001'],
+      ['google:1001', null],
+      ['guest:b', 'guest:a'],
+      ['guest:b', 'google:1001'],
+      [null, 'guest:a'],
+      [null, 'google:1001'],
+    ] as const) {
+      expect(isSamePerson(next, previous)).toBe(false)
+    }
+  })
+
   it.each(['', 'a/b', 'a b', '1:2'])('refuses the account ID "%s"', async (id) => {
     expect((await openPage()).createGoogleOwner(id, 'x@example.com')).toBeNull()
   })

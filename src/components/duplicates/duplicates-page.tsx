@@ -16,6 +16,7 @@ import { useDuplicateDetection } from '@/hooks/use-duplicate-detection'
 import { useReviewPlans } from '@/hooks/use-review-plans'
 import { useSimilarImages } from '@/hooks/use-similar-images'
 import { formatBytes, formatCount } from '@/lib/format'
+import { mergeFound } from '@/lib/found-list'
 import { ROUTES } from '@/lib/routes'
 
 /** Everything that the scans found, to look at. Choosing and removing comes after it. */
@@ -26,7 +27,7 @@ export function DuplicatesPage() {
   const { rows: exactRows, extraCopies, bytes } = useExactRows()
   const compareRows = useCompareRows()
   const { local, 'google-drive': drive } = useReviewPlans()
-  const rows = useMemo(() => [...exactRows, ...compareRows], [exactRows, compareRows])
+  const rows = useMemo(() => mergeFound(exactRows, compareRows), [exactRows, compareRows])
 
   const hasLocal = view.status === 'completed'
   const hasDrive = detection.status === 'completed'

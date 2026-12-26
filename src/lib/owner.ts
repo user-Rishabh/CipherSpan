@@ -66,10 +66,29 @@ export function clearOwner(): void {
   state.set(null)
 }
 
-/** Calls back for the current owner and after every change, with null when there is none. */
-export function followOwner(callback: (ownerId: string | null) => void): void {
-  callback(getOwnerId())
-  state.subscribe(() => callback(getOwnerId()))
+/**
+ * Calls back for the current owner and after every change, with null when there is none. Also says
+ * who it was before.
+ */
+export function followOwner(
+  callback: (ownerId: string | null, previousId: string | null) => void,
+): void {
+  let known: string | null = null
+  const report = () => {
+    const previous = known
+    known = getOwnerId()
+    callback(known, previous)
+  }
+  report()
+  state.subscribe(report)
+}
+
+/**
+ * Whether a guest goes on with an account in the same tab. That is the only change of owner after
+ * which it is still the same person. Every other one has to be treated as somebody else.
+ */
+export function isSamePerson(ownerId: string | null, previousId: string | null): boolean {
+  return Boolean(previousId?.startsWith('guest:') && ownerId?.startsWith('google:'))
 }
 
 const activities = new Set<() => boolean>()

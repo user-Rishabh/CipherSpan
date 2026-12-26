@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { getFileKind } from '@/lib/file-kind'
-import { filterFound, type FoundFilter, type FoundRow } from '@/lib/found-list'
+import { filterFound, mergeFound, type FoundFilter, type FoundRow } from '@/lib/found-list'
 import { groupByMain } from '@/lib/similar-list'
 
 const row = (key: string, type: FoundRow['type'], ...names: string[]): FoundRow => ({
   key,
+  source: 'local',
   type,
   files: names.map((name) => ({ name, relativePath: `a/${name}` })),
   render: () => null,
@@ -18,6 +19,23 @@ const rows = [
 ]
 const list = (filter: Partial<FoundFilter>) =>
   filterFound(rows, { query: '', match: 'all', kind: 'all', ...filter }).map(({ key }) => key)
+
+describe('mergeFound', () => {
+  it('adds the findings of Google Drive without replacing any of this computer', () => {
+    const drive: FoundRow = { ...row('drive:g1', 'exact', 'cv.pdf'), source: 'google-drive' }
+    const merged = mergeFound([rows[0] as FoundRow, drive], rows.slice(2))
+    expect(merged.map(({ key, source, type }) => [key, source, type])).toEqual([
+      ['doc', 'local', 'exact'],
+      ['drive:g1', 'google-drive', 'exact'],
+      ['alike', 'local', 'similar'],
+      ['maybe', 'local', 'possible'],
+    ])
+  })
+
+  it('lists a finding once, however often it is reported', () => {
+    expect(mergeFound(rows, rows)).toEqual(rows)
+  })
+})
 
 describe('filterFound', () => {
   it('shows every kind of match in one list', () => {

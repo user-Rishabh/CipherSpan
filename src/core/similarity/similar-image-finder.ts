@@ -89,7 +89,9 @@ export class SimilarImageFinder {
     const owner = this.#owners
     try {
       const decisions = await this.#options.store.loadDecisions()
-      if (owner === this.#owners) this.#patch({ decisions })
+      if (owner !== this.#owners) return
+      // Choices already made on this page are the latest ones.
+      this.#patch({ decisions: new Map([...decisions, ...this.#state.get().decisions]) })
     } catch {
       if (owner === this.#owners) this.#patch({ isPersistent: false })
     }
@@ -100,6 +102,15 @@ export class SimilarImageFinder {
     this.#owners += 1
     this.#stop()
     this.#state.set(INITIAL_STATE)
+  }
+
+  /**
+   * The same person goes on under another owner. Results, choices and a running check stay. Only
+   * late answers of the earlier storage are ignored.
+   */
+  readonly handOver = (): void => {
+    this.#owners += 1
+    this.#patch({ isPersistent: true })
   }
 
   /** Drops a result that no longer fits the files. Choices stay. */

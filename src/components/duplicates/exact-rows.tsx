@@ -110,6 +110,7 @@ export function useExactRows(): ExactRows {
     return {
       rows: all.map((copies) => ({
         key: `${copies.isDrive ? 'drive' : 'local'}:${copies.group.id}`,
+        source: copies.isDrive ? 'google-drive' : 'local',
         type: 'exact',
         files: copies.files,
         render: (expanded, onToggle) => (
