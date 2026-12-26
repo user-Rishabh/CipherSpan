@@ -28,13 +28,13 @@ const CATEGORIES: Record<Category, { label: string; description: string; empty: 
   'local-only': {
     label: 'Only on this computer',
     description:
-      'These duplicates have no confirmed copy in Google Drive. Review them under My Computer.',
+      'These duplicates have no confirmed copy in Google Drive. Review them in Review Files.',
     empty: 'There are no duplicates that are only on this computer.',
   },
   'drive-only': {
     label: 'Only in Google Drive',
     description:
-      'These duplicates have no confirmed copy on this computer. Review them under Google Drive.',
+      'These duplicates have no confirmed copy on this computer. Review them in Review Files.',
     empty: 'There are no duplicates that are only in Google Drive.',
   },
   unverified: {
@@ -157,10 +157,10 @@ export function CrossResults({ result, matches }: CrossResultsProps) {
         <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
           {description}
           {getCount(category) > 0 && category === 'local-only' && (
-            <PageLink to={ROUTES.duplicates}>Open local duplicates</PageLink>
+            <PageLink to={ROUTES.smartReview}>Open Review Files</PageLink>
           )}
           {getCount(category) > 0 && category === 'drive-only' && (
-            <PageLink to={ROUTES.driveDuplicates}>Open Drive duplicates</PageLink>
+            <PageLink to={ROUTES.smartReview}>Open Review Files</PageLink>
           )}
         </p>
       </div>

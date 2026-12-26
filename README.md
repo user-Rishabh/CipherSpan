@@ -25,7 +25,7 @@ Files that are both on this computer and in Google Drive can be found and planne
 | Scanned files list with search and sorting | Done |
 | MD5 and SHA-256 hashing in background workers | Done |
 | Exact duplicate detection in local files | Done |
-| Similar images on this computer (JPG, PNG, WebP), for comparison only | Done |
+| Similar images on this computer (JPG, PNG, WebP), found by every scan, for comparison only | Done |
 | Similar documents, and similar files in Google Drive | Not started |
 | Master-copy recommendations with reasons | Done |
 | Google sign-in and Google Drive listing | Done, needs a client ID (see [Google Drive setup](#google-drive-setup)) |
@@ -140,13 +140,14 @@ The interface avoids technical words. The code, the saved data and this README k
 | --- | --- |
 | Hashing | Checking file contents |
 | Duplicate detection | Find duplicate files |
-| Hashing and detection together | Part of one check that starts when a folder is chosen (`src/lib/find-duplicates.ts`): finding files, looking inside them, comparing them, then the answer. My Computer and Google Drive show one screen at a time: choose or connect, wait, result. The Drive check has no step that looks inside files |
+| Hashing, detection and the picture check together | One check that starts when a folder is chosen (`src/lib/find-duplicates.ts`): finding files, looking inside them, comparing them, then the answer. Comparing means exact copies first, then pictures that look alike. My Computer and Google Drive show one screen at a time: choose or connect, wait, result. The Drive check has no step that looks inside files |
 | Cross-environment matching | Compare Local & Drive |
 | Staging area, staging page, Smart Review | Review Files |
 | Staged | Selected, Remove |
 | Excluded file, excluded group | Keep, Keep All Copies |
 | Retained file, master copy | Keep, You keep |
 | Master Intelligence | Best Copy Recommendations, under More options in Review Files |
+| Similar, unverified pair of pictures | Similar, Maybe similar |
 | Cleanup | Remove Duplicates |
 | Cleanup history | Activity |
 | Unverified match | Match not confirmed |
@@ -171,12 +172,12 @@ src/
 │   ├── intelligence/ Best Copy Recommendations page
 │   ├── dashboard/  Home page
 │   ├── scanner/    Scan page, progress, results and storage source display
-│   ├── duplicates/ Duplicates page, summary and group list
-│   ├── similar/    Similar images and unverified pictures, for comparison only
+│   ├── duplicates/ Duplicates page with everything that was found, and groups of the same file
+│   ├── similar/    Lines for similar pictures under Duplicates, side-by-side view, files not checked
 │   ├── review/     Review page: totals, list, selection bar, previews
 │   ├── staging/    Groups and copies in the review, plan export
 │   ├── cleanup/    Remove Duplicates page, confirmation, progress and report
-│   ├── drive/      Google Drive connection, file list and duplicates
+│   ├── drive/      Google Drive connection and file list
 │   ├── cross-environment/ Files in both places: comparison and staging
 │   ├── drive-cleanup/ Drive cleanup permission, list, confirmation, progress and report
 │   ├── help/       Introduction, help page and their pictures
@@ -243,7 +244,7 @@ File names, types, locations and dates are never used to decide whether files ma
 
 ### How Smart Review works
 
-`/review` lists the groups of this computer and of Google Drive together. Each group still belongs to its own plan, with its own database, and files in both places have a page of their own. The rules are in `src/core/staging/smart-review.ts`.
+`/duplicates` shows everything that was found, in one list and only to look at: exact copies of this computer and of Google Drive, then pictures that look alike. `/review` comes after it and lists only exact copies, because only those can be removed. It shows the groups of this computer and of Google Drive together. Each group still belongs to its own plan, with its own database, and files in both places have a page of their own. The rules are in `src/core/staging/smart-review.ts`.
 
 1. One tick for each file stages its extra copies (`stageGroup`). The copy to keep is the one the user chose, or the suggestion where the confidence is high or medium. Otherwise the tick opens the group, so that the user chooses.
 2. **Select All Extra Copies** does the same for all groups in one database transaction (`stageAllEligible`). It never marks the copy to keep, files the user took out, files of other people, files of this computer in a comparison with Drive, files removed since the scan, or a Drive file at the same place as a local one, which could be its synced twin. Groups that need a choice, unverified groups and groups the user keeps are left out.
@@ -259,7 +260,9 @@ For Google Drive, the listing asks for `thumbnailLink`. Google sends it only to 
 
 ### How similar images are found
 
-This is a separate service in `src/core/similarity`. It uses the hashes of the exact comparison only to treat exact copies as one picture. ESLint rules and a test make sure that it imports nothing that stages or removes files, and that staging, cleanup and the exact comparison don't import it.
+This runs in every folder scan, after the exact comparison. If it is stopped or fails, the exact duplicates are still there. The pictures are listed under Duplicates, where nothing can be selected. The review and removal pages never get them.
+
+It is a separate service in `src/core/similarity`. It uses the hashes of the exact comparison only to treat exact copies as one picture. ESLint rules and a test make sure that it imports nothing that stages or removes files, and that staging, cleanup and the exact comparison don't import it.
 
 1. `image-header.ts` reads the type and dimensions from the first bytes. Files over 100 MB or 64 megapixels, moving pictures and files that are something else are refused before they are decoded.
 2. A worker decodes the picture with the browser's own decoder, applies its orientation and scales it to 192 x 192 points. `image-worker-pool.ts` runs up to three workers with one picture each, replaces a worker that crashes or takes longer than 60 seconds, and ends all of them when the user selects Stop.

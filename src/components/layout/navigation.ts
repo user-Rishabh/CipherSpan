@@ -15,8 +15,8 @@ export interface NavItem {
   to: string
   label: string
   icon: LucideIcon
-  /** Another address whose pages belong to this section. */
-  also?: string
+  /** Other addresses whose pages belong to this section. */
+  also?: readonly string[]
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -24,15 +24,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: ROUTES.scan, label: 'My Computer', icon: Monitor },
   { to: ROUTES.drive, label: 'Google Drive', icon: Cloud },
   { to: ROUTES.duplicates, label: 'Duplicates', icon: Copy },
-  { to: ROUTES.smartReview, label: 'Review Files', icon: FileCheck, also: ROUTES.cleanup },
+  {
+    to: ROUTES.smartReview,
+    label: 'Review Files',
+    icon: FileCheck,
+    also: [ROUTES.cleanup],
+  },
   { to: ROUTES.cleanupHistory, label: 'Activity', icon: History },
   { to: ROUTES.settings, label: 'Settings', icon: Settings },
 ]
 
 export function isInSection({ to, also }: NavItem, pathname: string): boolean {
-  return [to, also].some(
-    (base) => base !== undefined && (pathname === base || pathname.startsWith(`${base}/`)),
-  )
+  return [to, ...(also ?? [])].some((base) => pathname === base || pathname.startsWith(`${base}/`))
 }
 
 interface Tab {
@@ -42,11 +45,6 @@ interface Tab {
 
 /** Pages of a section. This computer, Google Drive and the comparison of both are kept apart. */
 export const SECTION_TABS = {
-  duplicates: [
-    { to: ROUTES.duplicates, label: 'My Computer' },
-    { to: ROUTES.driveDuplicates, label: 'Google Drive' },
-    { to: ROUTES.crossDuplicates, label: 'Compare Local & Drive' },
-  ],
   /** Shown only if there are files in both places. */
   review: [
     { to: ROUTES.smartReview, label: 'All Files' },

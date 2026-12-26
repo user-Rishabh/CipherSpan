@@ -129,7 +129,7 @@ export function IntelligencePage() {
               description="Find duplicate files first. CipherSpan then suggests which copy to keep, and tells you why."
               action={
                 <Button asChild variant="outline">
-                  <Link to={ROUTES.duplicates}>See Duplicates</Link>
+                  <Link to={ROUTES.smartReview}>Review Files</Link>
                 </Button>
               }
             />

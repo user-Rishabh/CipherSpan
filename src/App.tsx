@@ -26,19 +26,10 @@ const APP_PAGES = [
   page(ROUTES.duplicates, () =>
     import('@/components/duplicates/duplicates-page').then((module) => module.DuplicatesPage),
   ),
-  page(ROUTES.driveDuplicates, () =>
-    import('@/components/drive/drive-duplicates-page').then((module) => module.DriveDuplicatesPage),
-  ),
   page(ROUTES.crossDuplicates, () =>
     import('@/components/cross-environment/cross-duplicates-page').then(
       (module) => module.CrossDuplicatesPage,
     ),
-  ),
-  page(ROUTES.similarImages, () =>
-    import('@/components/similar/similar-images-page').then((module) => module.SimilarImagesPage),
-  ),
-  page(ROUTES.unverified, () =>
-    import('@/components/similar/unverified-page').then((module) => module.UnverifiedPage),
   ),
   page(ROUTES.crossStaging, () =>
     import('@/components/cross-environment/cross-staging-page').then(

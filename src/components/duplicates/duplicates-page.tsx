@@ -1,112 +1,136 @@
-import { CircleAlert, Copy, LoaderCircle } from 'lucide-react'
+import { CircleCheck, Copy, LoaderCircle } from 'lucide-react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 
-import { DuplicateGroups } from '@/components/duplicates/duplicate-groups'
-import { DuplicateSummary } from '@/components/duplicates/duplicate-summary'
+import { useExactRows } from '@/components/duplicates/exact-rows'
+import { FoundList } from '@/components/duplicates/found-list'
 import { PageHeader } from '@/components/layout/page-header'
-import { CategoryTabs } from '@/components/duplicates/category-tabs'
-import { SectionTabs } from '@/components/layout/section-tabs'
+import { SavedPictureData, useCompareRows } from '@/components/similar/compare-rows'
+import { UncheckedFiles } from '@/components/similar/unchecked-files'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
-import { useCleanup } from '@/hooks/use-cleanup'
-import { useDuplicateDetection, type DetectionView } from '@/hooks/use-duplicate-detection'
-import { useScannerState } from '@/hooks/use-local-scanner'
-import { formatCount } from '@/lib/format'
+import { TechnicalDetails } from '@/components/ui/technical-details'
+import { useDriveDuplicates } from '@/hooks/use-drive-duplicates'
+import { useDuplicateDetection } from '@/hooks/use-duplicate-detection'
+import { useReviewPlans } from '@/hooks/use-review-plans'
+import { useSimilarImages } from '@/hooks/use-similar-images'
+import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
 
-type PendingView = Exclude<DetectionView, { status: 'completed' }>
-
-const UNAVAILABLE = {
-  'no-scan': {
-    title: 'No folder scanned yet',
-    description:
-      'Choose a folder on this computer first. Its duplicate files will then be listed here.',
-  },
-  'no-hashes': {
-    title: 'Your folder is scanned',
-    description: 'CipherSpan still has to look inside the files to find exact copies.',
-  },
-  busy: {
-    title: 'Still working on your files',
-    description: 'Your results will be here as soon as this is finished.',
-  },
-} as const
-
-function PendingDetection({ view, onDetect }: { view: PendingView; onDetect: () => void }) {
-  switch (view.status) {
-    case 'unavailable':
-      return (
-        <EmptyState
-          icon={Copy}
-          {...UNAVAILABLE[view.reason]}
-          action={
-            <Button asChild variant={view.reason === 'no-scan' ? 'default' : 'outline'}>
-              <Link to={ROUTES.scan}>
-                {view.reason === 'busy' ? 'See Progress' : 'Open My Computer'}
-              </Link>
-            </Button>
-          }
-        />
-      )
-    case 'ready':
-      return (
-        <EmptyState
-          icon={Copy}
-          title="Ready to compare"
-          description={`${formatCount(view.eligibleCount)} ${view.eligibleCount === 1 ? 'file is' : 'files are'} ready to be compared.`}
-          action={<Button onClick={onDetect}>Find Duplicate Files</Button>}
-        />
-      )
-    case 'detecting':
-      return (
-        <p role="status" className="flex items-center justify-center gap-2.5 px-6 py-16 text-sm">
-          <LoaderCircle className="size-4 animate-spin text-primary" aria-hidden />
-          Comparing files
-        </p>
-      )
-    case 'failed':
-      return (
-        <div role="alert">
-          <EmptyState
-            icon={CircleAlert}
-            title="Duplicates couldn't be found"
-            description="Something went wrong while comparing the files. Your files were not affected."
-            action={<Button onClick={onDetect}>Try Again</Button>}
-          />
-        </div>
-      )
-  }
-}
-
+/** Everything that the scans found, to look at. Choosing and removing comes after it. */
 export function DuplicatesPage() {
-  const { view, detect } = useDuplicateDetection()
-  const rootName = useScannerState(({ root }) => root?.name ?? '')
-  const { deletedIds } = useCleanup().state
-  const deletedCount =
-    view.status === 'completed'
-      ? view.result.groups.flatMap(({ files }) => files).filter(({ id }) => deletedIds.has(id))
-          .length
-      : 0
+  const { view } = useDuplicateDetection()
+  const { detection, scan } = useDriveDuplicates()
+  const { status: pictureStatus } = useSimilarImages()
+  const { rows: exactRows, extraCopies, bytes } = useExactRows()
+  const compareRows = useCompareRows()
+  const { local, 'google-drive': drive } = useReviewPlans()
+  const rows = useMemo(() => [...exactRows, ...compareRows], [exactRows, compareRows])
+
+  const hasLocal = view.status === 'completed'
+  const hasDrive = detection.status === 'completed'
+  const isLocalBusy =
+    view.status === 'detecting' ||
+    (view.status === 'unavailable' && view.reason === 'busy') ||
+    pictureStatus === 'running'
+  const isBusy =
+    isLocalBusy || detection.status === 'detecting' || scan.progress.status === 'scanning'
+  const alike = compareRows.length
 
   return (
     <>
       <PageHeader
         title="Duplicates"
-        description="Files on this computer that are exactly the same inside, even if their names differ."
+        description="Everything CipherSpan found in your files. Open a line to see where the files are."
       />
-      <CategoryTabs />
-      <SectionTabs section="duplicates" />
-      <div className="mt-8 space-y-8">
-        {view.status === 'completed' ? (
+      <div className="mt-8 space-y-6">
+        {isBusy && (
+          <p role="status" className="flex flex-wrap items-center gap-2.5 text-sm">
+            <LoaderCircle className="size-4 animate-spin text-primary" aria-hidden />
+            Still checking your files.
+            <Link
+              to={isLocalBusy ? ROUTES.scan : ROUTES.drive}
+              className="rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
+            >
+              See Progress
+            </Link>
+          </p>
+        )}
+
+        {rows.length > 0 && (
           <>
-            <DuplicateSummary totals={view.result.totals} deletedCount={deletedCount} />
-            <DuplicateGroups groups={view.result.groups} rootName={rootName} />
+            <Card className="flex flex-wrap items-center justify-between gap-5 p-6">
+              <div>
+                <p className="text-lg font-semibold">
+                  {extraCopies > 0
+                    ? `${formatCount(extraCopies)} duplicate ${extraCopies === 1 ? 'file' : 'files'} found`
+                    : 'No exact copies, but some pictures look alike'}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {extraCopies > 0
+                    ? `You could free up to ${formatBytes(bytes)}. In Review Files, you choose what to remove.`
+                    : 'They are not the same file, so CipherSpan only shows them.'}
+                </p>
+              </div>
+              {extraCopies > 0 && (
+                <Button asChild>
+                  <Link to={ROUTES.smartReview}>Review Files</Link>
+                </Button>
+              )}
+            </Card>
+            <FoundList rows={rows} />
           </>
-        ) : (
+        )}
+
+        {rows.length === 0 && !isBusy && (
           <Card>
-            <PendingDetection view={view} onDetect={detect} />
+            {hasLocal || hasDrive ? (
+              <EmptyState
+                icon={CircleCheck}
+                title="No duplicate files left"
+                description="CipherSpan found no other files that are the same."
+              />
+            ) : (
+              <EmptyState
+                icon={Copy}
+                title="Nothing scanned yet"
+                description={
+                  local || drive
+                    ? 'Scan again to see the duplicates here. Your choices from last time are still in Review Files.'
+                    : 'Scan a folder or Google Drive first. The duplicates are then listed here.'
+                }
+                action={
+                  <span className="flex flex-wrap justify-center gap-3">
+                    <Button asChild>
+                      <Link to={ROUTES.scan}>Open My Computer</Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <Link to={ROUTES.drive}>Open Google Drive</Link>
+                    </Button>
+                  </span>
+                }
+              />
+            )}
           </Card>
+        )}
+
+        {(hasLocal || hasDrive) && <UncheckedFiles />}
+        {hasLocal && hasDrive && (
+          <p className="text-sm text-muted-foreground">
+            Some files may be both on this computer and in Google Drive.{' '}
+            <Link
+              to={ROUTES.crossDuplicates}
+              className="rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
+            >
+              Compare Local & Drive
+            </Link>
+          </p>
+        )}
+        {alike > 0 && (
+          <TechnicalDetails label="More options">
+            <SavedPictureData />
+          </TechnicalDetails>
         )}
       </div>
     </>

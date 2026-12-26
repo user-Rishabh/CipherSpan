@@ -17,7 +17,13 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { DetailList, TechnicalDetails } from '@/components/ui/technical-details'
 import { useDuplicateDetection } from '@/hooks/use-duplicate-detection'
-import { checkFolderAgain, chooseAndCheckFolder, findDuplicates } from '@/hooks/use-find-duplicates'
+import {
+  checkFolderAgain,
+  chooseAndCheckFolder,
+  compareFiles,
+  findDuplicates,
+} from '@/hooks/use-find-duplicates'
+import { useSimilarImages } from '@/hooks/use-similar-images'
 import { useHashing } from '@/hooks/use-hashing'
 import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
@@ -46,7 +52,8 @@ export function CheckResult({
   scanFailure,
 }: CheckResultProps) {
   const { progress, failures, failureMessage } = useHashing().state
-  const { view, detect } = useDuplicateDetection()
+  const { view } = useDuplicateDetection()
+  const { result: similar, status: similarStatus } = useSimilarImages()
   const uncheckedCount = useMemo(
     () => scannedFiles.filter(({ hashStatus }) => hashStatus !== 'hashed').length,
     [scannedFiles],
@@ -81,24 +88,39 @@ export function CheckResult({
     if (view.status === 'completed') {
       const { groupCount, duplicateFiles, recoverableBytes } = view.result.totals
       const copies = duplicateFiles - groupCount
-      if (copies === 0) {
+      const alike = similar?.sets.reduce((sum, { matches }) => sum + matches.length, 0) ?? 0
+      const maybe = similar?.unverified.length ?? 0
+      const maybeText =
+        maybe > 0
+          ? ` ${formatCount(maybe)} more ${maybe === 1 ? 'pair is' : 'pairs are'} maybe similar.`
+          : ''
+      const resultsButton = (
+        <Button asChild>
+          <Link to={ROUTES.duplicates}>{copies > 0 ? 'See Duplicates' : 'See Similar Files'}</Link>
+        </Button>
+      )
+      if (copies === 0 && alike === 0) {
         return {
           icon: CircleCheck,
           tone: 'good',
           title: 'No duplicate files found',
-          text: `Every file that was compared in ${rootName} is different.`,
+          text: `There are no copies in ${rootName}.${maybeText}`,
+          action: maybe > 0 ? resultsButton : undefined,
         }
       }
+      const found = [
+        copies > 0 && `${formatCount(copies)} duplicate`,
+        alike > 0 && `${formatCount(alike)} similar`,
+      ].filter(Boolean)
       return {
         icon: Files,
         tone: 'found',
-        title: `${formatCount(copies)} duplicate ${copies === 1 ? 'file' : 'files'} found`,
-        text: `You could free up to ${formatBytes(recoverableBytes)} in ${rootName}. Nothing has been removed.`,
-        action: (
-          <Button asChild>
-            <Link to={ROUTES.smartReview}>Review Files</Link>
-          </Button>
-        ),
+        title: `${found.join(' and ')} ${copies + alike === 1 ? 'file' : 'files'} found`,
+        text:
+          copies > 0
+            ? `You could free up to ${formatBytes(recoverableBytes)} in ${rootName}. Nothing has been removed.${maybeText}`
+            : `There are no exact copies in ${rootName}, but some pictures look alike.${maybeText}`,
+        action: resultsButton,
       }
     }
     if (view.status === 'failed') {
@@ -107,7 +129,7 @@ export function CheckResult({
         tone: 'problem',
         title: "Duplicates couldn't be found",
         text: 'Something went wrong while comparing. Your files were not affected.',
-        action: <Button onClick={detect}>Try Again</Button>,
+        action: <Button onClick={() => void compareFiles()}>Try Again</Button>,
       }
     }
     if (isOwnCheck && (progress.status === 'cancelled' || progress.status === 'failed')) {
@@ -121,7 +143,7 @@ export function CheckResult({
           <>
             <Button onClick={() => void findDuplicates()}>Continue</Button>
             {view.status === 'ready' && (
-              <Button variant="outline" onClick={detect}>
+              <Button variant="outline" onClick={() => void compareFiles()}>
                 Compare What Is Ready
               </Button>
             )}
@@ -167,6 +189,11 @@ export function CheckResult({
         {(scanFailure || (isOwnCheck && failureMessage)) && (
           <p role="alert" className="mt-3 max-w-xl text-sm text-destructive">
             {scanFailure ?? failureMessage}
+          </p>
+        )}
+        {scanStatus === 'completed' && similarStatus === 'cancelled' && (
+          <p className="mt-3 max-w-xl text-sm text-muted-foreground">
+            You stopped the check of your pictures, so similar ones may be missing.
           </p>
         )}
         {hasChecked && progress.status === 'completed' && uncheckedCount > 0 && (

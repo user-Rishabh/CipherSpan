@@ -57,11 +57,6 @@ export interface SimilarImageFinderOptions {
   concurrency: number
 }
 
-/** The pictures of a scan, for the page that offers to compare them. */
-export function countImages(files: readonly FileNode[]): number {
-  return files.filter(({ extension }) => SUPPORTED.has(extension ?? '')).length
-}
-
 interface Run {
   pool: ImageWorkerPool
   step: SimilarityStep
@@ -141,10 +136,14 @@ export class SimilarImageFinder {
       const items = await this.#readAll(run, files)
       if (this.#run !== run) return
       this.#begin(run, 'matching', items.length)
-      const candidates = await run.pool.run(
-        'match',
-        items.map(({ fingerprint }) => fingerprint),
-      )
+      // Most folders have no pictures at all, and then no worker has to be started.
+      const candidates =
+        items.length < 2
+          ? new Uint32Array()
+          : await run.pool.run(
+              'match',
+              items.map(({ fingerprint }) => fingerprint),
+            )
       if (this.#run !== run) return
       const { sets, unverified } = await this.#compareAll(run, items, candidates)
       if (this.#run !== run) return

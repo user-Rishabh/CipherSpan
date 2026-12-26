@@ -4,10 +4,11 @@ import { LoadingScreen } from '@/components/scanner/loading-screen'
 import { Progress } from '@/components/ui/progress'
 import { TechnicalDetails } from '@/components/ui/technical-details'
 import { formatBytes, formatCount, formatDuration } from '@/lib/format'
+import type { SimilarityProgress } from '@/core/similarity/similarity-types'
 import type { ActiveHashJob, HashingProgress, ScanProgress } from '@/types'
 
 const STEPS = ['Finding your files', 'Looking inside them', 'Comparing them'] as const
-const STEP_INDEX = { listing: 0, reading: 1, comparing: 2 } as const
+const STEP_INDEX = { listing: 0, reading: 1, comparing: 2, pictures: 2 } as const
 
 export type CheckStep = keyof typeof STEP_INDEX
 
@@ -38,25 +39,47 @@ interface CheckProgressProps {
   rootName: string
   scan: ScanProgress
   reading: HashingProgress
+  pictures: SimilarityProgress
   /** Null when there is nothing left to stop. */
   onStop: (() => void) | null
 }
 
 /** The screen between choosing a folder and the answer. */
-export function CheckProgress({ step, rootName, scan, reading, onStop }: CheckProgressProps) {
+export function CheckProgress({
+  step,
+  rootName,
+  scan,
+  reading,
+  pictures,
+  onStop,
+}: CheckProgressProps) {
   const isReading = step === 'reading'
   const checked = reading.filesHashed + reading.filesFailed
+
+  function getDetail(): string {
+    if (isReading) {
+      return `${formatCount(checked)} of ${formatCount(reading.totalFiles)} files checked, ${formatDuration(reading.elapsedMs)} so far`
+    }
+    if (step === 'pictures' && pictures.total > 0) {
+      return pictures.step === 'reading'
+        ? `Exact copies are found. Now looking at your pictures, ${formatCount(pictures.done)} of ${formatCount(pictures.total)}`
+        : 'Exact copies are found. Now comparing the pictures that look alike'
+    }
+    return `${formatCount(scan.filesDiscovered)} ${scan.filesDiscovered === 1 ? 'file' : 'files'} found, ${formatBytes(scan.bytesDiscovered)}`
+  }
+
+  function getPercent(): number | null {
+    if (isReading) return toPercent(reading.fraction)
+    const hasTotal = step === 'pictures' && pictures.step === 'reading' && pictures.total > 0
+    return hasTotal ? toPercent(pictures.done / pictures.total) : null
+  }
 
   return (
     <LoadingScreen
       icon={FolderSearch}
       title={`Checking ${rootName} for duplicates`}
-      detail={
-        isReading
-          ? `${formatCount(checked)} of ${formatCount(reading.totalFiles)} files checked, ${formatDuration(reading.elapsedMs)} so far`
-          : `${formatCount(scan.filesDiscovered)} ${scan.filesDiscovered === 1 ? 'file' : 'files'} found, ${formatBytes(scan.bytesDiscovered)}`
-      }
-      percent={isReading ? toPercent(reading.fraction) : null}
+      detail={getDetail()}
+      percent={getPercent()}
       steps={STEPS}
       currentIndex={STEP_INDEX[step]}
       note="This happens on your device, and nothing is uploaded. You can use other pages meanwhile."

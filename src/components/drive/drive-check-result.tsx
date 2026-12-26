@@ -44,7 +44,7 @@ export function DriveCheckResult({ auth, onCancelConnect, onDisconnect }: DriveC
           text: `You could free up to ${formatBytes(redundantBytes)} in Google Drive. Nothing has been removed.`,
           action: (
             <Button asChild>
-              <Link to={ROUTES.smartReview}>Review Files</Link>
+              <Link to={ROUTES.duplicates}>See Duplicates</Link>
             </Button>
           ),
         }

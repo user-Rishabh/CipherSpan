@@ -32,7 +32,7 @@ export function PairCard({ pair, rootName, onDecide }: PairCardProps) {
         <p className="text-2xl font-semibold tracking-tight tabular-nums">
           {getPercent(comparison)}% alike
         </p>
-        <h3 className="mt-1 font-medium">{summary}</h3>
+        <h4 className="mt-1 font-medium">{summary}</h4>
         <p className="mt-4 text-muted-foreground">What is different</p>
         <ul className="mt-1 list-disc space-y-1 pl-4">
           {differences.map((difference) => (

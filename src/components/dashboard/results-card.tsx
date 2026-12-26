@@ -9,7 +9,7 @@ import type { CleanupReport, DriveCleanupReport, FileSourceKind } from '@/types'
 
 const PLACES: Record<FileSourceKind, { label: string; to: string }> = {
   local: { label: 'My Computer', to: ROUTES.duplicates },
-  'google-drive': { label: 'Google Drive', to: ROUTES.driveDuplicates },
+  'google-drive': { label: 'Google Drive', to: ROUTES.duplicates },
 }
 
 function PlaceBar({ facts, widest }: { facts: SourceFacts; widest: number }) {
@@ -23,7 +23,8 @@ function PlaceBar({ facts, widest }: { facts: SourceFacts; widest: number }) {
     <li>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
         <Link
-          to={to}
+          // Results of an earlier visit are only in the saved choices.
+          to={savedPlanDate ? ROUTES.smartReview : to}
           className="rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           {label}

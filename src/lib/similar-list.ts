@@ -40,12 +40,21 @@ export function withoutDeletedFiles(
   }
 }
 
-export type DecisionFilter = 'open' | 'decided'
-
 export interface SimilarPair extends ImageMatch {
   key: string
   main: ImageItem
   decision: PairDecision | null
+}
+
+/** Puts the pairs in doubt of one picture together. */
+export function groupByMain(pairs: readonly UnverifiedPair[]): readonly SimilarSet[] {
+  const groups = new Map<string, { main: ImageItem; matches: ImageMatch[] }>()
+  for (const { main, item, comparison } of pairs) {
+    const group = groups.get(main.sha256) ?? { main, matches: [] }
+    group.matches.push({ item, comparison })
+    groups.set(main.sha256, group)
+  }
+  return [...groups.values()]
 }
 
 /** All pairs as one list, with the pairs of a set after each other. */

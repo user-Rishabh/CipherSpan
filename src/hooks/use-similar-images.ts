@@ -1,9 +1,9 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
 import { openLocalFile } from '@/adapters/local/open-file'
-import { countImages, SimilarImageFinder } from '@/core/similarity/similar-image-finder'
+import { SimilarImageFinder } from '@/core/similarity/similar-image-finder'
 import { useDeletedIds } from '@/hooks/use-cleanup'
-import { scanner, useScannerState } from '@/hooks/use-local-scanner'
+import { scanner } from '@/hooks/use-local-scanner'
 import { withoutDeletedFiles } from '@/lib/similar-list'
 import { followOwner, getOwnerId } from '@/lib/owner'
 import { Database, SIMILARITY_DATABASE_NAME } from '@/storage/database'
@@ -35,23 +35,20 @@ scanner.subscribe(() => {
   finder.clear()
 })
 
-function find(): void {
+/** A part of every scan. Does nothing with files other than pictures. */
+export async function findSimilarImages(): Promise<void> {
   const { progress, files } = scanner.getState()
-  if (progress.scanId && progress.status !== 'scanning') void finder.find(progress.scanId, files)
+  if (progress.scanId && progress.status !== 'scanning') await finder.find(progress.scanId, files)
 }
 
 export function useSimilarImages() {
   const state = useSyncExternalStore(finder.subscribe, finder.getState)
-  const files = useScannerState((scan) => scan.files)
   const deletedIds = useDeletedIds()
   const { result } = state
 
   return {
     ...state,
     result: useMemo(() => result && withoutDeletedFiles(result, deletedIds), [result, deletedIds]),
-    imageCount: useMemo(() => countImages(files), [files]),
-    hasHashes: useMemo(() => files.some(({ hashStatus }) => hashStatus === 'hashed'), [files]),
-    find,
     cancel: finder.cancel,
     decide: finder.decide,
     deleteSaved: finder.deleteSaved,

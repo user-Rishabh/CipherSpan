@@ -96,9 +96,9 @@ export const TOPICS: readonly Topic[] = [
     step: null,
     title: 'Similar images',
     points: [
-      'Under Duplicates, “Similar Images” finds JPG, PNG and WebP pictures that look alike: resized, saved again, cut or slightly edited.',
+      'Every scan of a folder also finds JPG, PNG and WebP pictures that look alike: resized, saved again, cut or slightly edited. They are under Duplicates with the label “Similar”, or “Maybe similar” if CipherSpan is less sure.',
       'Similar does not mean the same. CipherSpan shows both pictures next to each other and says what is different.',
-      "You can only compare them and note “Keep Both” or “Not Similar”. They never go to Review Files, and you can't delete them there.",
+      'You can compare them and note “Keep Both” or “Not Similar”. They never go to Review Files, because they are not the same file. CipherSpan never removes them.',
       'This happens on your device. CipherSpan saves a few numbers about how each picture looks, but no picture.',
     ],
   },

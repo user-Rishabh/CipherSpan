@@ -17,7 +17,7 @@ const PRIVACY_COMMITMENTS = [
   {
     title: 'Your choices and activity are saved in this browser',
     description:
-      'This includes file names and locations. You can delete them in Review Files and in Activity. For similar images, only a few numbers about each picture and your choices are saved. You can delete those under Similar Images.',
+      'This includes file names and locations. You can delete them in Review Files and in Activity. For similar images, only a few numbers about each picture and your choices are saved. You can delete those under Duplicates, in More options.',
   },
   {
     title: 'Separate for each account',

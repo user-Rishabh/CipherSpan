@@ -23,7 +23,7 @@ export function useActivity(): { label: string; to: string } | null {
   if (isCleaning) return { label: 'Deleting the files you chose', to: ROUTES.cleanup }
   if (isCleaningDrive) return { label: 'Moving Drive files to Trash', to: ROUTES.cleanup }
   if (isHashing) return { label: 'Checking file contents', to: ROUTES.scan }
-  if (isFindingImages) return { label: 'Comparing your pictures', to: ROUTES.similarImages }
+  if (isFindingImages) return { label: 'Comparing your pictures', to: ROUTES.scan }
   if (isScanning) return { label: 'Looking through your folder', to: ROUTES.scan }
   if (isScanningDrive) return { label: 'Looking through Google Drive', to: ROUTES.drive }
   return null

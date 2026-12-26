@@ -15,6 +15,7 @@ import { chooseAndCheckFolder } from '@/hooks/use-find-duplicates'
 import { useHashing, useIsHashing } from '@/hooks/use-hashing'
 import { useLocalScanner } from '@/hooks/use-local-scanner'
 import { useMinimumVisible } from '@/hooks/use-minimum-visible'
+import { useSimilarImages } from '@/hooks/use-similar-images'
 
 export function ScanPage() {
   const { state, support, cancel } = useLocalScanner()
@@ -22,6 +23,7 @@ export function ScanPage() {
   const isHashing = useIsHashing()
   const hashing = useHashing()
   const { view } = useDuplicateDetection()
+  const similar = useSimilarImages()
   const isCleaning = useIsCleaning()
   const { progress, root } = state
   // Taken from history so results stay visible while the folder picker is open.
@@ -30,9 +32,11 @@ export function ScanPage() {
   function getStep(): CheckStep | null {
     if (progress.status === 'scanning') return 'listing'
     if (isHashing) return 'reading'
-    return view.status === 'detecting' ? 'comparing' : null
+    if (view.status === 'detecting') return 'comparing'
+    return similar.status === 'running' ? 'pictures' : null
   }
 
+  const stops = { listing: cancel, reading: hashing.cancel, pictures: similar.cancel }
   const step = getStep()
   const isShown = useMinimumVisible(step !== null, progress.scanId, MINIMUM_LOADING_MS)
   const { status: readingStatus, scanId: readingScanId } = hashing.state.progress
@@ -40,7 +44,9 @@ export function ScanPage() {
   const wasInterrupted =
     (outcome !== undefined && outcome !== 'completed') ||
     (readingScanId === progress.scanId &&
-      (readingStatus === 'cancelled' || readingStatus === 'failed'))
+      (readingStatus === 'cancelled' || readingStatus === 'failed')) ||
+    similar.status === 'cancelled' ||
+    similar.status === 'failed'
   const isChecking = step !== null || (isShown && !wasInterrupted)
 
   // One screen at a time: choose a folder, wait, see the answer.
@@ -51,7 +57,8 @@ export function ScanPage() {
         rootName={root.name}
         scan={progress}
         reading={hashing.state.progress}
-        onStop={step === 'listing' ? cancel : step === 'reading' ? hashing.cancel : null}
+        pictures={similar.progress}
+        onStop={step === null || step === 'comparing' ? null : stops[step]}
       />
     )
   }

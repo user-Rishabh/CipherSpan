@@ -5,7 +5,8 @@ interface FindDuplicatesOptions {
   /** Reads the files' contents. Settles when that has finished, failed or been cancelled. */
   checkContents: (options: { again: boolean }) => Promise<void>
   getCheck: () => Pick<HashingProgress, 'scanId' | 'status'>
-  compare: () => void
+  /** Runs every comparison that applies to the files. */
+  compare: () => Promise<void>
 }
 
 /**
@@ -26,7 +27,7 @@ export function createFindDuplicates({
       const check = getCheck()
       if (check.scanId !== scanId || check.status !== 'completed') return
     }
-    if (getScan().scanId === scanId) compare()
+    if (getScan().scanId === scanId) await compare()
   }
 }
 

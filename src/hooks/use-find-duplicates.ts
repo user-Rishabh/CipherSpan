@@ -1,7 +1,18 @@
 import { checkContents, getContentCheck } from '@/hooks/use-hashing'
 import { detectDuplicates } from '@/hooks/use-duplicate-detection'
 import { scanner } from '@/hooks/use-local-scanner'
+import { findSimilarImages } from '@/hooks/use-similar-images'
 import { createFindDuplicates, createScanThenFind } from '@/lib/find-duplicates'
+
+/**
+ * Runs all comparisons one after the other. They are separate services: exact copies first, then
+ * pictures that look alike. If the second one is stopped or fails, the exact copies are still there.
+ */
+export async function compareFiles(): Promise<void> {
+  const { scanId } = scanner.getState().progress
+  await detectDuplicates()
+  if (scanner.getState().progress.scanId === scanId) await findSimilarImages()
+}
 
 /** Best called within a click, because the browser may have to ask for permission again. */
 export const findDuplicates = createFindDuplicates({
@@ -11,7 +22,7 @@ export const findDuplicates = createFindDuplicates({
   },
   checkContents,
   getCheck: getContentCheck,
-  compare: detectDuplicates,
+  compare: compareFiles,
 })
 
 const scanThenFind = createScanThenFind({

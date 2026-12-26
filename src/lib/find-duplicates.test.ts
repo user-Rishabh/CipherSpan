@@ -14,7 +14,7 @@ const unchecked: readonly FileNode[] = checked.map((file) => ({
 describe('createFindDuplicates', () => {
   let scan: { scanId: string | null; files: readonly FileNode[] }
   let check: Pick<HashingProgress, 'scanId' | 'status'>
-  const compare = vi.fn()
+  const compare = vi.fn(async () => {})
   const checkContents = vi.fn(async (options: { again: boolean }) => void options)
   const find = createFindDuplicates({
     getScan: () => scan,

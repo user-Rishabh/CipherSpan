@@ -6,7 +6,7 @@ import { ROUTES } from '@/lib/routes'
 const POINTS = [
   'Choose a folder with files you want to check. Folders inside it are included.',
   'Your browser asks if CipherSpan may view the folder. Your files stay on this device and are never uploaded.',
-  'CipherSpan then finds the exact copies. You decide which ones to keep.',
+  'CipherSpan then checks all files. It finds exact copies, and pictures that look alike. You decide what to keep.',
 ] as const
 
 /** Shown until a folder has been chosen. */
