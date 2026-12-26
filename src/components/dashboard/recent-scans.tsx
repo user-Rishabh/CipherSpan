@@ -11,8 +11,8 @@ const MAX_VISIBLE = 6
 
 const SCAN_LABELS: Record<ScanSummary['status'], string> = {
   completed: 'Scan completed',
-  cancelled: 'Scan cancelled',
-  failed: 'Scan failed',
+  cancelled: 'Scan stopped by you',
+  failed: 'Scan stopped early',
 }
 
 interface Activity {
@@ -45,15 +45,15 @@ function listActivity({ scans, localReports, driveReports }: RecentActivityProps
     ...localReports.map(({ sessionId, rootName, totals, startedAt }) => ({
       id: sessionId,
       icon: Trash2,
-      title: `Cleanup: ${rootName}`,
+      title: `Duplicates removed: ${rootName}`,
       detail: `${count(totals.deletedFiles)} deleted, ${formatBytes(totals.recoveredBytes)}`,
       time: startedAt,
     })),
     ...driveReports.map(({ sessionId, account, totals, startedAt }) => ({
       id: sessionId,
       icon: Cloud,
-      title: `Drive cleanup: ${account}`,
-      detail: `${count(totals.trashedFiles)} moved to the trash, ${formatBytes(totals.trashedBytes)}`,
+      title: `Duplicates removed: ${account}`,
+      detail: `${count(totals.trashedFiles)} moved to Trash, ${formatBytes(totals.trashedBytes)}`,
       time: startedAt,
     })),
   ]
@@ -73,7 +73,7 @@ export function RecentActivity(props: RecentActivityProps) {
             to={ROUTES.cleanupHistory}
             className="rounded-sm text-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
-            Cleanup History
+            See All Activity
           </Link>
         )}
       </div>
@@ -81,7 +81,7 @@ export function RecentActivity(props: RecentActivityProps) {
         <EmptyState
           icon={History}
           title="No activity yet"
-          description="Folder scans of this visit and all recorded cleanups will be listed here."
+          description="Your scans and removed duplicates will be listed here."
         />
       ) : (
         <ul className="mt-2 divide-y">

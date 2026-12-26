@@ -14,9 +14,9 @@ export function CrossDuplicatesPage() {
   return (
     <>
       <PageHeader
-        title="Duplicate Groups"
-        documentTitle="Duplicates in Both Places"
-        description="Files that are on this computer and in Google Drive with exactly the same content, whatever their names or folders."
+        title="Duplicates"
+        documentTitle="Compare Local & Drive"
+        description="Files that you have both on this computer and in Google Drive."
       />
       <SectionTabs section="duplicates" />
       <div className="mt-8 space-y-8">

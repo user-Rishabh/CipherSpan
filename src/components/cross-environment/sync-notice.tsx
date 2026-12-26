@@ -9,8 +9,9 @@ export function SyncNotice() {
         <span className="font-medium text-foreground">
           Do you sync this folder with Google Drive?
         </span>{' '}
-        Then a local copy and its Drive copy are the same file, and removing one also removes the
-        other. CipherSpan can't detect that. A copy in Drive may also be your backup.
+        Then the file here and the one in Google Drive are the same file, and removing one also
+        removes the other. CipherSpan can't tell. Also keep in mind that the copy in Google Drive
+        may be your backup.
       </span>
     </p>
   )

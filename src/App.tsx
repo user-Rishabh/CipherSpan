@@ -59,6 +59,7 @@ const APP_PAGES = [
   page(ROUTES.cleanupHistory, () =>
     import('@/components/cleanup/cleanup-history-page').then((module) => module.CleanupHistoryPage),
   ),
+  page(ROUTES.help, () => import('@/components/help/help-page').then((module) => module.HelpPage)),
   page(ROUTES.settings, () =>
     import('@/components/settings/settings-page').then((module) => module.SettingsPage),
   ),

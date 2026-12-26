@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { AdviceRow } from '@/components/intelligence/advice-row'
 import { ScoringRules } from '@/components/intelligence/scoring-rules'
 import { PageHeader } from '@/components/layout/page-header'
+import { SectionTabs } from '@/components/layout/section-tabs'
 import { StatList } from '@/components/scanner/stat-list'
 import { TablePagination } from '@/components/scanner/table-pagination'
 import { Button } from '@/components/ui/button'
@@ -22,10 +23,10 @@ const PAGE_SIZE = 10
 type Filter = RecommendationConfidence | 'all'
 
 const FILTERS: readonly { value: Filter; label: string }[] = [
-  { value: 'all', label: 'Any confidence' },
-  { value: 'high', label: 'High confidence' },
-  { value: 'medium', label: 'Medium confidence' },
-  { value: 'low', label: 'Low confidence' },
+  { value: 'all', label: 'All suggestions' },
+  { value: 'high', label: 'Strong suggestions' },
+  { value: 'medium', label: 'Good suggestions' },
+  { value: 'low', label: 'Weak suggestions' },
   { value: 'none', label: 'No copy stands out' },
 ]
 
@@ -41,12 +42,12 @@ function AdviceList({ advice }: { advice: readonly Advice[] }) {
     <section aria-labelledby="advice-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="advice-heading" className="font-semibold">
-          Suggestions
+          Best copy of each file
         </h2>
         <Select
           value={filter}
           options={FILTERS}
-          label="Filter by confidence"
+          label="Filter suggestions"
           className="w-52"
           onChange={(value) => {
             setFilter(value)
@@ -59,7 +60,7 @@ function AdviceList({ advice }: { advice: readonly Advice[] }) {
           <EmptyState
             icon={FileSearch}
             title="No matching suggestions"
-            description="Choose another level of confidence."
+            description="Choose another filter."
           />
         ) : (
           <ul className="divide-y">
@@ -73,7 +74,7 @@ function AdviceList({ advice }: { advice: readonly Advice[] }) {
           page={page}
           pageSize={PAGE_SIZE}
           total={visible.length}
-          totalLabel={`${formatCount(visible.length)} ${visible.length === 1 ? 'group' : 'groups'}`}
+          totalLabel={`${formatCount(visible.length)} ${visible.length === 1 ? 'suggestion' : 'suggestions'}`}
           onPageChange={setPage}
         />
       </Card>
@@ -99,29 +100,19 @@ export function IntelligencePage() {
   return (
     <>
       <PageHeader
-        title="Master Intelligence"
-        description="Which copy to keep in each group of duplicates, and why. These are suggestions: you make the choice in Staging & Review."
+        title="Review Files"
+        documentTitle="Best Copy Recommendations"
+        description="The best copy to keep of each file, and why. These are only suggestions. You make the choice."
       />
+      <SectionTabs section="review" />
       <div className="mt-8 space-y-8">
         {advice.length > 0 && (
           <Card className="p-5">
             <StatList
               stats={[
                 {
-                  label: 'High confidence',
-                  value: count(({ recommendation }) => recommendation.confidence === 'high'),
-                },
-                {
-                  label: 'Medium confidence',
-                  value: count(({ recommendation }) => recommendation.confidence === 'medium'),
-                },
-                {
-                  label: 'Low confidence',
-                  value: count(({ recommendation }) => recommendation.confidence === 'low'),
-                },
-                {
-                  label: 'No copy stands out',
-                  value: count(({ recommendation }) => recommendation.confidence === 'none'),
+                  label: 'Suggestions',
+                  value: count(({ recommendation }) => recommendation.confidence !== 'none'),
                 },
                 { label: 'You followed', value: count(({ outcome }) => outcome === 'followed') },
                 {
@@ -138,10 +129,10 @@ export function IntelligencePage() {
             <EmptyState
               icon={Lightbulb}
               title="No suggestions yet"
-              description="Find duplicates in a folder or in Google Drive. Each group then gets a suggestion with its reasons."
+              description="Find duplicate files first. CipherSpan then suggests which copy to keep, and tells you why."
               action={
                 <Button asChild variant="outline">
-                  <Link to={ROUTES.duplicates}>Go to Duplicate Groups</Link>
+                  <Link to={ROUTES.duplicates}>See Duplicates</Link>
                 </Button>
               }
             />

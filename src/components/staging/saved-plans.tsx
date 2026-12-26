@@ -22,26 +22,26 @@ function SavedPlan({ plan, current }: { plan: StagingSession; current: StagingSe
       <div className="min-w-0">
         <h3 className="font-medium break-words">{getPlanName(source, plan)}</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          Compared {formatDateTime(plan.detectedAt)}, {formatCount(decisionCount)}{' '}
-          {decisionCount === 1 ? 'decision' : 'decisions'}
+          From your scan of {formatDateTime(plan.detectedAt)}, {formatCount(decisionCount)}{' '}
+          {decisionCount === 1 ? 'choice' : 'choices'}
         </p>
         {reusableCount > 0 && (
           <p className="mt-1 text-sm">
-            {formatCount(reusableCount)} {reusableCount === 1 ? 'decision fits' : 'decisions fit'}{' '}
-            the plan above. Reused groups still have to be staged.
+            {formatCount(reusableCount)} {reusableCount === 1 ? 'choice fits' : 'choices fit'} the
+            files above. You still add them to the removal list yourself.
           </p>
         )}
       </div>
       <div className="flex flex-wrap gap-3">
         {reusableCount > 0 && (
-          <Button onClick={() => staging.reuseDecisions(plan.scanId)}>Reuse Decisions</Button>
+          <Button onClick={() => staging.reuseDecisions(plan.scanId)}>Use These Choices</Button>
         )}
         <Button variant="outline" onClick={() => staging.openSession(plan.scanId)}>
           Open
         </Button>
         <ConfirmButton
-          label="Delete Plan"
-          confirmLabel="Confirm Delete Plan"
+          label="Delete Choices"
+          confirmLabel="Confirm Delete Choices"
           onConfirm={() => staging.deleteSession(plan.scanId)}
         />
       </div>
@@ -53,7 +53,7 @@ export function SavedPlans({ plans, current }: SavedPlansProps) {
   return (
     <section aria-labelledby="saved-plans-heading">
       <h2 id="saved-plans-heading" className="font-semibold">
-        Other saved plans
+        Choices from earlier scans
       </h2>
       <Card className="mt-3">
         <ul className="divide-y">

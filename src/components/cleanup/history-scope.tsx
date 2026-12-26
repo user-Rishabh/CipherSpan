@@ -8,14 +8,14 @@ export function HistoryScope() {
     <p role="note" className="text-sm leading-relaxed text-muted-foreground">
       {owner.kind === 'google' ? (
         <>
-          Only cleanups by{' '}
+          Only activity of{' '}
           <span className="font-medium break-all text-foreground">
             {owner.email ?? 'your Google account'}
           </span>{' '}
-          in this browser are listed. Other accounts can't see them here.
+          in this browser is shown. Other accounts can't see it here.
         </>
       ) : (
-        "You are using CipherSpan without an account. This history belongs to this tab only: it can't be opened again after you sign out or close the tab. Connect Google Drive to keep it with your account."
+        'You are using CipherSpan without an account. Your activity belongs to this tab only and is gone after you sign out or close the tab. Connect Google Drive to keep it with your account.'
       )}
     </p>
   )

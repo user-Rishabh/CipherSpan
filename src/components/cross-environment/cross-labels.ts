@@ -4,19 +4,13 @@ import type {
   CrossUnverifiedReason,
 } from '@/core/cross-environment/cross-matcher'
 import { formatCount } from '@/lib/format'
-import type { ChecksumAlgorithm } from '@/types'
-
-export const ALGORITHM_LABELS: Record<ChecksumAlgorithm, string> = {
-  sha256: 'SHA-256',
-  md5: 'MD5',
-}
 
 const REASONS: Record<CrossUnverifiedReason, string> = {
-  'no-checksum': 'No checksum from Google',
-  'no-common-checksum': 'No checksum in common',
-  contradictory: 'Checksums contradict',
-  'not-hashed': 'Not hashed yet',
-  'hash-failed': "Couldn't be hashed",
+  'no-checksum': 'Too few details from Google',
+  'no-common-checksum': 'Not enough details to compare',
+  contradictory: 'The details disagree',
+  'not-hashed': 'Contents not checked yet',
+  'hash-failed': "Contents couldn't be checked",
 }
 
 export function describeUnverified({ file, reason, sameSizeCount }: CrossUnverifiedFile): {
@@ -29,6 +23,6 @@ export function describeUnverified({ file, reason, sameSizeCount }: CrossUnverif
   return {
     place: isLocal ? 'On this computer' : 'In Google Drive',
     reason: failure ? HASH_FAILURE_LABELS[failure] : REASONS[reason],
-    hint: `${formatCount(sameSizeCount)} ${isLocal ? 'Drive' : 'local'} ${sameSizeCount === 1 ? 'file has' : 'files have'} this size`,
+    hint: `${formatCount(sameSizeCount)} ${sameSizeCount === 1 ? 'file' : 'files'} ${isLocal ? 'in Google Drive' : 'on this computer'} ${sameSizeCount === 1 ? 'has' : 'have'} the same size`,
   }
 }

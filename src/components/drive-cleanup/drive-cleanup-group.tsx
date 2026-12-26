@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { REASON_LABELS } from '@/components/drive-cleanup/drive-cleanup-labels'
 import { DriveLink } from '@/components/drive/drive-link'
-import { Fingerprint } from '@/components/duplicates/fingerprint'
+import { MatchDetails } from '@/components/duplicates/match-details'
 import { TablePagination } from '@/components/scanner/table-pagination'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -40,11 +40,6 @@ export function FileDetails({ file, sizeBytes, rootName }: FileDetailsProps) {
         {formatBytes(sizeBytes)}, modified{' '}
         {file.modifiedAt ? formatDateTime(file.modifiedAt) : 'at an unknown time'}
       </span>
-      {isDrive && (
-        <span className="mt-0.5 block break-all text-muted-foreground">
-          File ID: {file.driveFileId}
-        </span>
-      )}
     </span>
   )
 }
@@ -77,8 +72,8 @@ export function DriveCleanupGroupCard({
           <div className="min-w-0">
             <h3 className="font-semibold break-words">{master.name}</h3>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              {PLAN_LABELS[group.source]}, up to {formatBytes(selectable.length * sizeBytes)}{' '}
-              recoverable
+              {PLAN_LABELS[group.source]}, up to {formatBytes(selectable.length * sizeBytes)} can be
+              freed
             </p>
           </div>
           {selectable.length > 0 && (
@@ -92,31 +87,37 @@ export function DriveCleanupGroupCard({
               }
             >
               {areAllSelected
-                ? 'Clear This Group'
+                ? 'Clear Selection'
                 : `Select ${selectable.length === 1 ? 'File' : `All ${formatCount(selectable.length)} Files`}`}
             </Button>
           )}
-        </div>
-        <div className="mt-4">
-          <Fingerprint {...fingerprint} isVerified />
         </div>
         {recommendation?.fileId && recommendation.fileId !== master.id && (
           <p className="mt-4 text-sm text-destructive">
             You are keeping a different file from the recommended one.
           </p>
         )}
+        <MatchDetails
+          fingerprint={fingerprint}
+          isVerified
+          sizeBytes={sizeBytes}
+          groupId={group.id}
+          driveFiles={[master, ...candidates].flatMap((file) =>
+            'driveFileId' in file ? [{ name: file.name, id: file.driveFileId }] : [],
+          )}
+        />
       </div>
 
       <div className="flex items-start justify-between gap-3 border-t border-l-4 border-l-success bg-success/5 px-5 py-4">
         <div className="min-w-0">
-          <p className="mb-1 text-sm font-medium text-success">Master copy, will be kept</p>
+          <p className="mb-1 text-sm font-medium text-success">You keep this file</p>
           <FileDetails file={master} sizeBytes={sizeBytes} rootName={rootName} />
           {otherLocalCopies > 0 && (
             <p className="mt-2 text-sm text-muted-foreground">
               {otherLocalCopies === 1
                 ? 'Another copy on this computer stays too.'
                 : `${formatCount(otherLocalCopies)} other copies on this computer stay too.`}{' '}
-              This page never deletes local files.
+              Nothing on this computer is deleted here.
             </p>
           )}
           {master.kind === 'google-drive' && master.ownedByMe === false && (
@@ -131,7 +132,7 @@ export function DriveCleanupGroupCard({
         )}
       </div>
 
-      <ul className="divide-y border-t" aria-label="Files that can be moved to the trash">
+      <ul className="divide-y border-t" aria-label="Files that can be moved to Trash">
         {candidates.slice(start, start + PAGE_SIZE).map((file) => {
           const checked = isSelected(file)
           const canSelect = isSelectable(file)
@@ -160,10 +161,10 @@ export function DriveCleanupGroupCard({
                     )}
                   >
                     {!canSelect
-                      ? "Belongs to someone else, so you can't move it to the trash"
+                      ? "Belongs to someone else, so you can't remove it"
                       : checked
-                        ? 'Selected for the trash'
-                        : 'Not selected'}
+                        ? 'Will be moved to Trash'
+                        : 'Not selected, will stay'}
                   </span>
                   <FileDetails file={file} sizeBytes={sizeBytes} rootName={rootName} />
                   {looksSynced(master, file, rootName) && (

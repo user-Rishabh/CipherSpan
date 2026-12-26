@@ -1,4 +1,4 @@
-import { Inbox, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Inbox, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { CleanupPreview } from '@/components/cleanup/cleanup-preview'
@@ -35,13 +35,13 @@ function CleanupBody() {
       <Card>
         <EmptyState
           icon={Inbox}
-          title={hasStagingPlan ? 'Scan the folder again first' : 'Nothing to clean up yet'}
+          title={hasStagingPlan ? 'Scan the folder again first' : 'Your removal list is empty'}
           description={
             hasStagingPlan
-              ? 'Files can only be deleted right after they were scanned, hashed and compared in this visit. Your saved plan is kept, and its decisions can be reused in Staging.'
-              : 'Find duplicates in a folder, then stage the groups you want to clean up. They will be listed here for a last review.'
+              ? 'Your choices are saved. Files may have changed since then, so scan the folder and find its duplicates again before you delete anything.'
+              : 'Find duplicate files in a folder, then choose in Review Files which copies to remove. They will be listed here.'
           }
-          action={<LinkButton to={ROUTES.scan}>Go to Local Files</LinkButton>}
+          action={<LinkButton to={ROUTES.scan}>Open My Computer</LinkButton>}
         />
       </Card>
     )
@@ -56,8 +56,8 @@ function CleanupBody() {
           title="This browser can't delete files safely"
           description={
             support?.reason === 'cannot-rename'
-              ? 'CipherSpan renames each file before deleting it, to make sure that it is separate from the copy you keep. This browser does not support that. Use an up-to-date Chrome or Edge on a computer.'
-              : 'It does not offer a way to delete a file that was opened from a folder. Use an up-to-date Chrome or Edge on a computer.'
+              ? 'CipherSpan makes a safety check before it deletes a file, and this browser does not support it. Use an up-to-date Chrome or Edge on a computer.'
+              : 'Use an up-to-date Chrome or Edge on a computer.'
           }
         />
       </Card>
@@ -68,9 +68,9 @@ function CleanupBody() {
       <Card>
         <EmptyState
           icon={Inbox}
-          title="No staged files"
-          description="Stage at least one group with a copy to remove. Files that were already deleted are not listed again."
-          action={<LinkButton to={ROUTES.staging}>Go to Staging</LinkButton>}
+          title="Your removal list is empty"
+          description="In Review Files, choose the copy to keep and add the others to your removal list. Files that were already deleted are not listed again."
+          action={<LinkButton to={ROUTES.staging}>Go to Review Files</LinkButton>}
         />
       </Card>
     )
@@ -92,20 +92,28 @@ export function CleanupPage() {
   return (
     <>
       <PageHeader
-        title="Clean Up Local Files"
-        description="Review staged files one last time and delete the ones you approve. Each file is checked again just before it is deleted."
+        title="Remove Duplicates"
+        documentTitle="Remove Duplicates from This Computer"
+        description="Check your removal list one last time, then delete the files you select. Files deleted from this computer may be gone for good."
       />
-      <SectionTabs section="cleanup" />
-      <div className="mt-8 space-y-8">
+      <SectionTabs section="remove" />
+      <Link
+        to={ROUTES.staging}
+        className="mt-5 inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Back to Review Files
+      </Link>
+      <div className="mt-6 space-y-8">
         <CleanupBody />
         {isInterrupted && (
           <p role="alert" className="text-sm text-destructive">
-            Your last cleanup was cut off.{' '}
+            The last removal was cut off.{' '}
             <Link
               to={ROUTES.cleanupHistory}
               className="rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              Check its files in Cleanup History
+              Check its files in Activity
             </Link>
             .
           </p>

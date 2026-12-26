@@ -1,3 +1,4 @@
+import { TechnicalDetails } from '@/components/ui/technical-details'
 import { cn } from '@/lib/utils'
 
 interface ExampleFile {
@@ -92,27 +93,34 @@ export function ComparisonSection() {
     <section id="comparison" className="scroll-mt-20 border-t">
       <div className="mx-auto max-w-[76rem] px-4 py-20 sm:px-8 lg:py-28">
         <h2 className="max-w-2xl text-[2rem] leading-tight font-semibold tracking-[-0.03em] sm:text-[2.5rem]">
-          Compared by content, not by name
+          Compared by what is inside, not by name
         </h2>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-pretty text-muted-foreground">
-          Every file gets a SHA-256 or MD5 fingerprint of its complete content. Files are duplicates
-          only when size and fingerprint both match.
+          CipherSpan turns everything inside a file into a short code, like a fingerprint. Two files
+          are duplicates only if their codes are the same.
         </p>
         <div className="mt-12 grid gap-6 lg:grid-cols-2">
           <Comparison
             files={SAME}
             isSame
-            caption="Different names and folders, but one fingerprint. These are the same file."
+            caption="Different names and folders, but the same inside. These are duplicates."
           />
           <Comparison
             files={DIFFERENT}
             isSame={false}
-            caption="The same name, but different fingerprints. Both are left alone."
+            caption="The same name, but different inside. Both are left alone."
           />
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
-          Example files, with the start of each fingerprint.
+          Example files, with the start of each code.
         </p>
+        <TechnicalDetails className="mt-4 max-w-2xl">
+          <p className="leading-relaxed text-muted-foreground">
+            For files on your computer, the browser calculates SHA-256 and MD5 of the full contents.
+            For Google Drive, the values come from Google. A match needs the same size and the same
+            value of the same kind.
+          </p>
+        </TechnicalDetails>
       </div>
     </section>
   )

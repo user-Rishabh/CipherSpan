@@ -2,7 +2,8 @@ import { ChevronRight, CircleAlert } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { DuplicateFileTable } from '@/components/duplicates/duplicate-file-table'
-import { Fingerprint } from '@/components/duplicates/fingerprint'
+import { MatchBadge } from '@/components/duplicates/match-badge'
+import { MatchDetails } from '@/components/duplicates/match-details'
 import { formatBytes, formatCount } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { DuplicateGroup } from '@/types'
@@ -45,11 +46,14 @@ export function DuplicateGroupCard({ group, rootName }: DuplicateGroupCardProps)
               {hasOtherNames && ', different names'}
             </span>
           </span>
-          <span className="shrink-0 text-right text-sm">
+          <span className="max-sm:hidden">
+            <MatchBadge isVerified={isVerified} />
+          </span>
+          <span className="shrink-0 text-right text-sm sm:w-28">
             <span className="block font-medium tabular-nums">
               {formatBytes(group.recoverableBytes)}
             </span>
-            <span className="block text-muted-foreground">recoverable</span>
+            <span className="block text-muted-foreground">can be freed</span>
           </span>
         </button>
       </h3>
@@ -60,12 +64,17 @@ export function DuplicateGroupCard({ group, rootName }: DuplicateGroupCardProps)
             {!isVerified && (
               <p role="alert" className="mb-4 flex gap-2.5 text-sm text-destructive">
                 <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                The hashes of these files contradict each other. Calculate all hashes again before
-                you rely on this group.
+                CipherSpan isn't sure that these files are the same, so they can't be removed. On My
+                Computer, open “Technical details” and select “Check All Files Again”.
               </p>
             )}
-            <Fingerprint value={group.sha256} isVerified={isVerified} />
             <DuplicateFileTable files={group.files} rootName={rootName} />
+            <MatchDetails
+              fingerprint={{ algorithm: 'sha256', value: group.sha256 }}
+              isVerified={isVerified}
+              sizeBytes={group.sizeBytes}
+              groupId={group.id}
+            />
           </>
         )}
       </div>

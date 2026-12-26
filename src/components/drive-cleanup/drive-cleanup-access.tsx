@@ -14,7 +14,7 @@ export function DriveCleanupAccess({ access }: { access: GoogleAuthState }) {
         <div className="flex gap-3">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
           <div className="text-sm">
-            <h2 className="text-base font-semibold">Cleanup access is on</h2>
+            <h2 className="text-base font-semibold">CipherSpan may move files to Trash</h2>
             <p className="mt-1 max-w-prose leading-relaxed text-muted-foreground">
               For {access.account}, until you turn it off, close the page, or it expires after about
               an hour. Google remembers the permission until you disconnect Google Drive.
@@ -31,10 +31,10 @@ export function DriveCleanupAccess({ access }: { access: GoogleAuthState }) {
   const isConnecting = access.status === 'connecting'
   const message =
     access.status === 'expired'
-      ? 'Cleanup access expired or was withdrawn. Turn it on again to continue.'
+      ? 'The permission has expired or was withdrawn. Allow it again to continue.'
       : access.status === 'disconnected' && access.problem
         ? access.problem === 'denied'
-          ? "You didn't give the permission, so cleanup stays off. Scanning works as before."
+          ? "You didn't give the permission, so no files can be moved. Scanning works as before."
           : SIGN_IN_MESSAGES[access.problem]
         : null
 
@@ -43,18 +43,18 @@ export function DriveCleanupAccess({ access }: { access: GoogleAuthState }) {
       <div className="flex gap-3 p-5 text-sm leading-relaxed">
         <ShieldAlert className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
         <div>
-          <h2 className="text-base font-semibold">Cleanup needs another permission</h2>
+          <h2 className="text-base font-semibold">Allow CipherSpan to move files to Trash</h2>
           <p className="mt-1.5 max-w-prose">
-            Your Drive connection can only read file details. To move files to the trash, Google
-            will ask you to let CipherSpan{' '}
+            So far, CipherSpan can only see file details. To move files to Trash, Google will ask
+            you to let CipherSpan{' '}
             <strong className="font-semibold">
               see, edit, create and delete all of your Google Drive files
             </strong>
-            . Google offers no narrower permission for this.
+            . Google has no smaller permission for this.
           </p>
           <p className="mt-2 max-w-prose text-muted-foreground">
-            CipherSpan uses it to check the files you approve and to move them to the trash. It
-            never deletes files permanently, and scans keep using the read-only permission.
+            CipherSpan uses it only to check the files you select and to move them to Trash. It
+            never deletes them permanently.
           </p>
           {message && (
             <p role="alert" className="mt-3 flex gap-2.5 text-destructive">
@@ -66,7 +66,7 @@ export function DriveCleanupAccess({ access }: { access: GoogleAuthState }) {
       </div>
       <div className="flex flex-wrap items-center gap-3 rounded-b-lg border-t bg-muted/60 p-5">
         <Button disabled={isConnecting} onClick={() => void cleanupAuth.connect()}>
-          Turn On Drive Cleanup
+          Allow Moving to Trash
         </Button>
         {isConnecting && (
           <>

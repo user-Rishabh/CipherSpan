@@ -18,10 +18,10 @@ export function useActivity(): { label: string; to: string } | null {
     () => driveScanner.getState().progress.status === 'scanning',
   )
 
-  if (isCleaning) return { label: 'Cleaning up local files', to: ROUTES.cleanup }
-  if (isCleaningDrive) return { label: 'Moving Drive files to the trash', to: ROUTES.driveCleanup }
-  if (isHashing) return { label: 'Calculating file hashes', to: ROUTES.scan }
-  if (isScanning) return { label: 'Scanning a folder', to: ROUTES.scan }
-  if (isScanningDrive) return { label: 'Scanning Google Drive', to: ROUTES.drive }
+  if (isCleaning) return { label: 'Deleting the files you chose', to: ROUTES.cleanup }
+  if (isCleaningDrive) return { label: 'Moving Drive files to Trash', to: ROUTES.driveCleanup }
+  if (isHashing) return { label: 'Checking file contents', to: ROUTES.scan }
+  if (isScanning) return { label: 'Looking through your folder', to: ROUTES.scan }
+  if (isScanningDrive) return { label: 'Looking through Google Drive', to: ROUTES.drive }
   return null
 }

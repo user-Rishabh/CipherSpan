@@ -17,20 +17,20 @@ export function StagingActions({ groupId, status, isBlocked }: StagingActionsPro
     <div className="mt-4 flex flex-wrap gap-3">
       {status === 'staged' ? (
         <Button variant="outline" onClick={() => staging.unstage(groupId)}>
-          Undo Staging
+          Take Off Removal List
         </Button>
       ) : (
         !isExcluded && (
           <Button disabled={status !== 'ready' || isBlocked} onClick={() => staging.stage(groupId)}>
-            Stage Group
+            Add to Removal List
           </Button>
         )
       )}
       <Button variant="outline" onClick={() => staging.setGroupExcluded(groupId, !isExcluded)}>
-        {isExcluded ? 'Include Group' : 'Exclude Group'}
+        {isExcluded ? 'Choose Again' : 'Keep All Copies'}
       </Button>
       <Button variant="ghost" onClick={() => staging.reset(groupId)}>
-        Reset Choices
+        Clear Choices
       </Button>
     </div>
   )

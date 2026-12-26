@@ -43,7 +43,7 @@ export function CrossUnverifiedFiles({ unverified, rootName }: CrossUnverifiedFi
     <ScannedFilesTable
       files={files}
       rootName={rootName}
-      title="Unverified matches"
+      title="Match not confirmed"
       extraColumn={column}
     />
   )

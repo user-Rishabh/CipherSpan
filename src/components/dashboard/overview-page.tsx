@@ -1,77 +1,67 @@
-import { Cloud, ScanSearch } from 'lucide-react'
-import { Link } from 'react-router'
-
+import { NextStepCard } from '@/components/dashboard/next-step-card'
 import { RecentActivity } from '@/components/dashboard/recent-scans'
-import { RedundancyCard } from '@/components/dashboard/redundancy-card'
+import { ResultsCard } from '@/components/dashboard/results-card'
 import { SourceStatus } from '@/components/dashboard/source-status'
 import { StorageByType } from '@/components/dashboard/storage-by-type'
-import { SummaryCards } from '@/components/dashboard/summary-cards'
 import { PageHeader } from '@/components/layout/page-header'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFileSources } from '@/hooks/use-file-sources'
 import { useOverview } from '@/hooks/use-overview'
-import { ROUTES } from '@/lib/routes'
 
 export function OverviewPage() {
   const overview = useOverview()
   const sources = useFileSources()
-  const { isScanningLocal, isScanningDrive, localReports, driveReports } = overview
+  const { localFiles, driveFiles, history, localReports, driveReports } = overview
+  const hasFiles = localFiles.length + driveFiles.length > 0
+  const hasActivity = history.length + localReports.length + driveReports.length > 0
 
   return (
     <>
       <PageHeader
-        title="Overview"
-        description="What CipherSpan knows about your files right now."
-        action={
-          <div className="flex flex-wrap gap-3">
-            <Button asChild variant="outline">
-              <Link to={ROUTES.drive}>
-                <Cloud aria-hidden />
-                {isScanningDrive ? 'View Drive Scan' : 'Scan Google Drive'}
-              </Link>
-            </Button>
-            <Button asChild>
-              <Link to={ROUTES.scan}>
-                <ScanSearch aria-hidden />
-                {isScanningLocal ? 'View Folder Scan' : 'Scan a Folder'}
-              </Link>
-            </Button>
-          </div>
-        }
+        title="Home"
+        description="Find files you have more than once, and free up space in four steps."
       />
-      <div className="mt-8 space-y-5">
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          {overview.isLoaded ? (
-            <RedundancyCard sources={overview.sources} />
-          ) : (
-            <Card role="status" className="space-y-5 p-8">
-              <span className="sr-only">Loading saved plans</span>
-              <Skeleton className="h-5 w-40" />
-              <Skeleton className="h-12 w-56" />
-              <Skeleton className="h-5 w-full" />
-            </Card>
-          )}
-          <SourceStatus
-            sources={sources}
-            facts={overview.sources}
-            scanning={{ local: isScanningLocal, 'google-drive': isScanningDrive }}
-          />
-        </div>
-        <SummaryCards
-          sources={overview.sources}
-          localReports={localReports}
-          driveReports={driveReports}
+      <div className="mt-8 space-y-8">
+        {overview.isLoaded ? (
+          <>
+            <NextStepCard next={overview.nextStep} />
+            <ResultsCard
+              sources={overview.sources}
+              localReports={localReports}
+              driveReports={driveReports}
+            />
+          </>
+        ) : (
+          <Card role="status" className="space-y-5 p-8">
+            <span className="sr-only">Loading your saved choices</span>
+            <Skeleton className="h-7 w-72" />
+            <Skeleton className="h-5 w-full max-w-lg" />
+            <Skeleton className="h-11 w-40" />
+          </Card>
+        )}
+        <SourceStatus
+          sources={sources}
+          facts={overview.sources}
+          scanning={{ local: overview.isScanningLocal, 'google-drive': overview.isScanningDrive }}
         />
-        <div className="grid gap-5 xl:grid-cols-2">
-          <StorageByType localFiles={overview.localFiles} driveFiles={overview.driveFiles} />
-          <RecentActivity
-            scans={overview.history}
-            localReports={localReports}
-            driveReports={driveReports}
-          />
-        </div>
+        {(hasFiles || hasActivity) && (
+          <details>
+            <summary className="w-fit cursor-pointer rounded-sm text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              More about your files
+            </summary>
+            <div className="mt-4 grid items-start gap-5 xl:grid-cols-2">
+              {hasFiles && <StorageByType localFiles={localFiles} driveFiles={driveFiles} />}
+              {hasActivity && (
+                <RecentActivity
+                  scans={history}
+                  localReports={localReports}
+                  driveReports={driveReports}
+                />
+              )}
+            </div>
+          </details>
+        )}
       </div>
     </>
   )

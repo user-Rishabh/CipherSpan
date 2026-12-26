@@ -7,9 +7,9 @@ import type { StagingGroup, StagingSession, StagingStatus } from '@/types'
 
 /** How each kind of plan is called in the interface, and where it is reviewed. */
 export const PLAN_LABELS: Record<PlanSource, string> = {
-  local: 'Local Files',
+  local: 'My Computer',
   'google-drive': 'Google Drive',
-  cross: 'Both Places',
+  cross: 'Local & Drive',
 }
 
 export const PLAN_ROUTES: Record<PlanSource, string> = {

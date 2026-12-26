@@ -16,10 +16,10 @@ export function DriveCleanupProgressPanel({ progress, onCancel }: DriveCleanupPr
     <Card className="p-5">
       <div className="flex items-start justify-between gap-4">
         <h2 role="status" className="font-semibold">
-          {isCancelling ? 'Stopping after the current files' : 'Moving files to the trash'}
+          {isCancelling ? 'Stopping after the current files' : 'Moving files to Trash'}
         </h2>
         <Button variant="outline" onClick={onCancel} disabled={isCancelling}>
-          Cancel Cleanup
+          Stop
         </Button>
       </div>
       <Progress
@@ -27,7 +27,9 @@ export function DriveCleanupProgressPanel({ progress, onCancel }: DriveCleanupPr
         aria-label="Overall progress"
         className="mt-4"
       />
-      <p className="mt-3 text-sm">Checking each file and its master copy just before moving it</p>
+      <p className="mt-3 text-sm">
+        Checking each file, and the copy you keep, just before moving it
+      </p>
       <ul className="mt-1 min-h-15 text-sm text-muted-foreground" aria-label="Current files">
         {current.map((path) => (
           <li key={path} className="truncate" title={path}>
@@ -38,15 +40,15 @@ export function DriveCleanupProgressPanel({ progress, onCancel }: DriveCleanupPr
       <div className="mt-5">
         <StatList
           stats={[
-            { label: 'Approved files', value: formatCount(total) },
+            { label: 'Files to move', value: formatCount(total) },
             { label: 'Moved to Trash', value: formatCount(trashed) },
             { label: 'Needs attention', value: formatCount(skipped) },
-            { label: 'Failed', value: formatCount(failed) },
+            { label: 'Not moved', value: formatCount(failed) },
           ]}
         />
       </div>
       <p className="mt-5 text-sm text-muted-foreground">
-        Keep this page open until the cleanup has finished.
+        Keep this page open until this has finished.
       </p>
     </Card>
   )

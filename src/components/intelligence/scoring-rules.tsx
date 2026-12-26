@@ -4,26 +4,26 @@ const RULES = [
   {
     title: 'Name',
     description:
-      'Names such as “trip (1)” or “Copy of trip” count against a file, as do names that say little.',
+      'Names such as “trip (1)” or “Copy of trip” make a file less suitable, and so do names that say little.',
   },
   {
     title: 'Folder',
     description:
-      'A named folder counts for a file. Download, temporary, backup and archive folders count against it.',
+      'A folder with a clear name is a good sign. Download, temporary, backup and archive folders are not.',
   },
   {
     title: 'Date',
-    description: 'The file with the earliest modified date gets a small advantage.',
+    description: 'The oldest file gets a small advantage.',
   },
 ] as const
 
 export function ScoringRules() {
   return (
     <Card className="p-5">
-      <h2 className="font-semibold">How a master copy is suggested</h2>
+      <h2 className="font-semibold">How the best copy is chosen</h2>
       <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        The files of a group are identical, so only what surrounds them can tell them apart. A clear
-        lead over the other copies gives high confidence. No file is chosen for you.
+        The copies are the same inside, so CipherSpan looks at their names, folders and dates. If
+        several signs agree, it calls the suggestion strong.
       </p>
       <dl className="mt-5 grid gap-x-8 gap-y-5 md:grid-cols-3">
         {RULES.map(({ title, description }) => (

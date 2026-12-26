@@ -1,7 +1,7 @@
 import { ChevronRight, CircleAlert } from 'lucide-react'
 import { useId } from 'react'
 
-import { Fingerprint } from '@/components/duplicates/fingerprint'
+import { MatchDetails } from '@/components/duplicates/match-details'
 import { RecommendationPanel } from '@/components/staging/recommendation-panel'
 import { StagingConflicts } from '@/components/staging/staging-conflicts'
 import { StagingActions } from '@/components/staging/staging-actions'
@@ -65,11 +65,11 @@ export function StagingGroupCard({
           </span>
           <span className="flex items-center gap-4 max-sm:basis-full max-sm:justify-between max-sm:pl-7">
             <StagingStatusLabel status={status} />
-            <span className="text-right text-sm sm:w-24">
+            <span className="text-right text-sm sm:w-28">
               <span className="block font-medium tabular-nums">
                 {formatBytes(calculatePotentialBytes(group, decision))}
               </span>
-              <span className="block text-muted-foreground">recoverable</span>
+              <span className="block text-muted-foreground">can be freed</span>
             </span>
           </span>
         </button>
@@ -78,8 +78,6 @@ export function StagingGroupCard({
       <div id={detailsId} hidden={!expanded} className="border-t bg-muted/40 px-5 py-4">
         {expanded && (
           <>
-            <Fingerprint {...getFingerprint(group)} isVerified={group.verification === 'verified'} />
-            <p className="mt-3 text-sm break-all text-muted-foreground">Group ID: {group.id}</p>
             <RecommendationPanel group={group} decision={decision} rootName={rootName} />
             <StagingFileList
               group={group}
@@ -101,10 +99,15 @@ export function StagingGroupCard({
               </p>
             ))}
             <StagingConflicts conflicts={conflicts} />
-            <StagingActions
+            <StagingActions groupId={group.id} status={status} isBlocked={conflicts.length > 0} />
+            <MatchDetails
+              fingerprint={getFingerprint(group)}
+              isVerified={group.verification === 'verified'}
+              sizeBytes={group.sizeBytes}
               groupId={group.id}
-              status={status}
-              isBlocked={conflicts.length > 0}
+              driveFiles={group.files.flatMap(({ name, drive }) =>
+                drive ? [{ name, id: drive.fileId }] : [],
+              )}
             />
           </>
         )}

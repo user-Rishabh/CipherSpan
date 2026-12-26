@@ -8,11 +8,11 @@ export function ReportExportButtons({ report }: { report: AnyCleanupReport }) {
     <>
       <Button variant="outline" onClick={() => exportReport(report, 'json')}>
         <Download aria-hidden />
-        Export JSON
+        Download JSON
       </Button>
       <Button variant="outline" onClick={() => exportReport(report, 'csv')}>
         <Download aria-hidden />
-        Export CSV
+        Download for Excel (CSV)
       </Button>
     </>
   )

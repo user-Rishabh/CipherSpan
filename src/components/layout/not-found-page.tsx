@@ -15,10 +15,10 @@ export function NotFoundPage() {
         <EmptyState
           icon={FileQuestion}
           title="Nothing here"
-          description="Check the address, or go back to the overview."
+          description="Check the address, or go back to Home."
           action={
             <Button asChild variant="outline">
-              <Link to={ROUTES.overview}>Go to Overview</Link>
+              <Link to={ROUTES.overview}>Go to Home</Link>
             </Button>
           }
         />

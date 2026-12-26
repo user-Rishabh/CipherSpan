@@ -16,19 +16,18 @@ function PastCleanup({ report }: { report: DriveCleanupReport }) {
         <div className="min-w-0">
           <h3 className="font-medium break-words">{account}</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {STATUS_LABELS[status]}, started {formatDateTime(startedAt)}
+            {STATUS_LABELS[status]}, {formatDateTime(startedAt)}
           </p>
           <p className="mt-1 text-sm">
-            {formatCount(totals.trashedFiles)} moved to the trash (
-            {formatBytes(totals.trashedBytes)})
+            {formatCount(totals.trashedFiles)} moved to Trash ({formatBytes(totals.trashedBytes)})
             {others > 0 && `, ${formatCount(others)} not confirmed or not moved`}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <ReportExportButtons report={report} />
           <ConfirmButton
-            label="Delete Record"
-            confirmLabel="Confirm Delete Record"
+            label="Delete Entry"
+            confirmLabel="Confirm Delete Entry"
             onConfirm={() => void driveCleanup.deleteReport(report.sessionId)}
           />
         </div>
@@ -47,7 +46,7 @@ export function DriveCleanupHistory({ reports }: { reports: readonly DriveCleanu
   return (
     <section aria-labelledby="drive-history-heading">
       <h2 id="drive-history-heading" className="font-semibold">
-        Google Drive
+        Moved to Google Drive Trash
       </h2>
       <Card className="mt-3 overflow-hidden">
         <ul className="divide-y">

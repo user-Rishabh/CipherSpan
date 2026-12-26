@@ -8,7 +8,7 @@ interface RetentionSelectorProps {
   disabled: boolean
 }
 
-/** One option of the group's "keep this copy" choice. Nothing is selected in advance. */
+/** One option of the group's "keep this file" choice. Nothing is selected in advance. */
 export function RetentionSelector({ groupId, file, checked, disabled }: RetentionSelectorProps) {
   const { staging } = useStagingContext()
   return (
@@ -21,7 +21,7 @@ export function RetentionSelector({ groupId, file, checked, disabled }: Retentio
         onChange={() => staging.retain(groupId, file.id)}
         className="size-4 accent-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
       />
-      Keep
+      Keep This File
       <span className="sr-only">{file.relativePath}</span>
     </label>
   )

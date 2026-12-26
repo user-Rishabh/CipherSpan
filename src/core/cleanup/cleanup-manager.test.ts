@@ -196,7 +196,7 @@ describe('approval', () => {
     decide('Copies/film (1).mp4')
     await manager.start(approval)
     expect(manager.getState()).toMatchObject({ status: 'idle', report: null })
-    expect(manager.getState().startError).toMatch(/plan changed/)
+    expect(manager.getState().startError).toMatch(/choices changed/)
     expect(disk.log).toEqual([])
   })
 
@@ -475,7 +475,7 @@ describe('repeated cleanup', () => {
     expect(manager.getState().pastReports).toHaveLength(1)
 
     await manager.start(approval)
-    expect(manager.getState().startError).toMatch(/plan changed/)
+    expect(manager.getState().startError).toMatch(/choices changed/)
     manager.dismissReport()
     manager.select(['s1:Copies/film.mp4'], true)
     expect(manager.prepareApproval()).toBeNull()
@@ -557,7 +557,7 @@ describe('report and audit record', () => {
     const { disk, manager, approve, store } = setup({ store: real })
     vi.spyOn(store, 'saveSession').mockRejectedValue(new Error('full'))
     await manager.start(approve('Copies/film.mp4'))
-    expect(manager.getState().startError).toMatch(/record couldn't be saved/)
+    expect(manager.getState().startError).toMatch(/couldn't save a record/)
     expect(disk.log).toEqual([])
   })
 

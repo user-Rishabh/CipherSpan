@@ -6,7 +6,7 @@ import { ROUTES } from '@/lib/routes'
 
 export const SECTIONS = [
   { id: 'comparison', label: 'How it compares' },
-  { id: 'cleanup', label: 'Safe cleanup' },
+  { id: 'cleanup', label: 'Safe removal' },
   { id: 'privacy', label: 'Privacy' },
 ] as const
 

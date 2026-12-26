@@ -29,7 +29,7 @@ const STATUS_OPTIONS: readonly { value: StatusFilter; label: string }[] = [
   })),
 ]
 
-/** Master Intelligence links to one group by the name of its file. */
+/** The recommendations page links to one group by the name of its file. */
 function getInitialQuery(state: unknown): string {
   const query = (state as { query?: unknown } | null)?.query
   return typeof query === 'string' ? query : ''
@@ -48,16 +48,16 @@ function StaleNotice({ session }: { session: StagingSession }) {
     <Card role="note" className="flex gap-3 p-5 text-sm leading-relaxed">
       <History className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
       <p>
-        This plan describes <span className="font-medium">{getPlanName(source, session)}</span> as it was on{' '}
-        {formatDateTime(session.detectedAt)}. Files may have been changed, moved or deleted since.
-        You can keep planning, but{' '}
+        These results for <span className="font-medium">{getPlanName(source, session)}</span> are
+        from {formatDateTime(session.detectedAt)}. Files may have changed since then. You can keep
+        choosing, but{' '}
         <Link
           to={isDrive ? ROUTES.drive : ROUTES.scan}
           className="rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
         >
           {SCAN_AGAIN[source]}
         </Link>{' '}
-        before you act on it.
+        before you remove anything.
       </p>
     </Card>
   )
@@ -72,12 +72,7 @@ interface StagingDashboardProps {
   children?: ReactNode
 }
 
-export function StagingDashboard({
-  session,
-  totals,
-  isCurrent,
-  children,
-}: StagingDashboardProps) {
+export function StagingDashboard({ session, totals, isCurrent, children }: StagingDashboardProps) {
   const { staging } = useStagingContext()
   const { groups, decisions } = session
   const { state } = useLocation()
@@ -116,7 +111,7 @@ export function StagingDashboard({
       <section aria-labelledby="review-heading">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <h2 id="review-heading" className="font-semibold">
-            Groups to review
+            Files to review
           </h2>
           <div className="flex flex-col gap-3 sm:flex-row">
             <SearchInput
@@ -147,7 +142,7 @@ export function StagingDashboard({
           {visible.length === 0 ? (
             <EmptyState
               icon={FileSearch}
-              title="No matching groups"
+              title="Nothing matches"
               description="Try a shorter word or another status."
             />
           ) : (

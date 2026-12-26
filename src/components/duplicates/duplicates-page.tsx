@@ -8,6 +8,7 @@ import { SectionTabs } from '@/components/layout/section-tabs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { useCleanup } from '@/hooks/use-cleanup'
 import { useDuplicateDetection, type DetectionView } from '@/hooks/use-duplicate-detection'
 import { useScannerState } from '@/hooks/use-local-scanner'
 import { formatCount } from '@/lib/format'
@@ -17,17 +18,17 @@ type PendingView = Exclude<DetectionView, { status: 'completed' }>
 
 const UNAVAILABLE = {
   'no-scan': {
-    title: 'No files to compare yet',
-    description: 'Scan a folder and calculate its file hashes first. Then you can find duplicates here.',
+    title: 'No folder scanned yet',
+    description:
+      'Choose a folder on this computer first. Its duplicate files will then be listed here.',
   },
   'no-hashes': {
-    title: 'File hashes are needed first',
-    description:
-      'Duplicates are found by comparing the full content of files. Calculate the file hashes for your scan, then come back.',
+    title: 'Your folder is scanned',
+    description: 'CipherSpan still has to look inside the files to find exact copies.',
   },
   busy: {
-    title: 'Files are still being processed',
-    description: 'You can find duplicates once the current scan and its file hashes are finished.',
+    title: 'Still working on your files',
+    description: 'Your results will be here as soon as this is finished.',
   },
 } as const
 
@@ -39,8 +40,10 @@ function PendingDetection({ view, onDetect }: { view: PendingView; onDetect: () 
           icon={Copy}
           {...UNAVAILABLE[view.reason]}
           action={
-            <Button asChild variant="outline">
-              <Link to={ROUTES.scan}>Go to Local Files</Link>
+            <Button asChild variant={view.reason === 'no-scan' ? 'default' : 'outline'}>
+              <Link to={ROUTES.scan}>
+                {view.reason === 'busy' ? 'See Progress' : 'Open My Computer'}
+              </Link>
             </Button>
           }
         />
@@ -50,8 +53,8 @@ function PendingDetection({ view, onDetect }: { view: PendingView; onDetect: () 
         <EmptyState
           icon={Copy}
           title="Ready to compare"
-          description={`${formatCount(view.eligibleCount)} hashed ${view.eligibleCount === 1 ? 'file' : 'files'} can be compared by size and full content.`}
-          action={<Button onClick={onDetect}>Find Exact Duplicates</Button>}
+          description={`${formatCount(view.eligibleCount)} ${view.eligibleCount === 1 ? 'file is' : 'files are'} ready to be compared.`}
+          action={<Button onClick={onDetect}>Find Duplicate Files</Button>}
         />
       )
     case 'detecting':
@@ -78,18 +81,24 @@ function PendingDetection({ view, onDetect }: { view: PendingView; onDetect: () 
 export function DuplicatesPage() {
   const { view, detect } = useDuplicateDetection()
   const rootName = useScannerState(({ root }) => root?.name ?? '')
+  const { deletedIds } = useCleanup().state
+  const deletedCount =
+    view.status === 'completed'
+      ? view.result.groups.flatMap(({ files }) => files).filter(({ id }) => deletedIds.has(id))
+          .length
+      : 0
 
   return (
     <>
       <PageHeader
-        title="Duplicate Groups"
-        description="Files with exactly the same content, whatever their names or folders."
+        title="Duplicates"
+        description="Files on this computer that are exactly the same inside, even if their names differ."
       />
       <SectionTabs section="duplicates" />
       <div className="mt-8 space-y-8">
         {view.status === 'completed' ? (
           <>
-            <DuplicateSummary totals={view.result.totals} />
+            <DuplicateSummary totals={view.result.totals} deletedCount={deletedCount} />
             <DuplicateGroups groups={view.result.groups} rootName={rootName} />
           </>
         ) : (

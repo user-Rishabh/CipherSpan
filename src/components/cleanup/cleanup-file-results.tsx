@@ -19,7 +19,7 @@ const PRIORITY: Record<CleanupOutcome, number> = {
 
 function describe({ outcome, reason, temporaryName }: CleanupFileRecord): string | null {
   if (outcome === 'interrupted') {
-    return `The page closed during the deletion. If the file is missing, look for "${temporaryName}" in the same folder.`
+    return `The page was closed while this file was being deleted. If the file is missing, look for "${temporaryName}" in the same folder.`
   }
   if (!reason) return null
   return temporaryName
@@ -56,7 +56,7 @@ export function CleanupFileResults({ files, rootName }: CleanupFileResultsProps)
                   {rootName}/{file.relativePath}
                 </p>
                 <p className="mt-0.5 break-all text-muted-foreground">
-                  {formatBytes(file.sizeBytes)}, kept copy: {file.retainedPath}
+                  {formatBytes(file.sizeBytes)}, you kept {file.retainedPath}
                 </p>
                 {description && <p className="mt-1 leading-relaxed">{description}</p>}
               </div>

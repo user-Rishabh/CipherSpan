@@ -1,11 +1,11 @@
-import { Cloud, HardDrive, type LucideIcon } from 'lucide-react'
+import { Cloud, Monitor, type LucideIcon } from 'lucide-react'
 
 import { ConnectionLabel } from '@/components/scanner/connection-label'
 import { cn } from '@/lib/utils'
 import type { FileSource, FileSourceKind } from '@/types'
 
 const SOURCE_ICONS: Record<FileSourceKind, LucideIcon> = {
-  local: HardDrive,
+  local: Monitor,
   'google-drive': Cloud,
 }
 
@@ -15,8 +15,8 @@ function describeSource(source: FileSource): string {
   switch (source.kind) {
     case 'local':
       return source.rootName
-        ? `Selected folder: ${source.rootName}`
-        : 'Folders you choose on this computer.'
+        ? `Folder: ${source.rootName}`
+        : 'A folder you choose on this computer.'
     case 'google-drive':
       return source.accountEmail ?? 'Files stored in your Google account.'
   }
@@ -30,7 +30,13 @@ export function SourceItem({ source, className }: { source: FileSource; classNam
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h3 className="font-medium">{source.label}</h3>
-          <ConnectionLabel status={source.connection.status} />
+          {source.kind === 'local' ? (
+            source.rootName === null && (
+              <span className="text-sm text-muted-foreground">No folder chosen</span>
+            )
+          ) : (
+            <ConnectionLabel status={source.connection.status} />
+          )}
         </div>
         <p className="mt-1 text-sm break-words text-muted-foreground">{describeSource(source)}</p>
       </div>

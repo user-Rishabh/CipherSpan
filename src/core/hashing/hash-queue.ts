@@ -100,7 +100,7 @@ export class HashQueue {
   #leave(): void {
     if (this.#stopped || [...this.#workers].some((worker) => !worker.isClosed)) return
     throw new HashSessionError(
-      "The browser couldn't keep the background workers that calculate hashes running. Close other tabs or reload the page, then try again.",
+      "Your browser couldn't keep checking the files. Close other tabs or reload the page, then try again.",
     )
   }
 

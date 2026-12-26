@@ -41,25 +41,30 @@ export function CleanupPreview({ plan, selection, startError }: CleanupPreviewPr
       )}
       <Card>
         <div className="p-5">
-          <h2 className="font-semibold break-words">Cleanup preview for {plan.rootName}</h2>
+          <h2 className="font-semibold break-words">Your removal list for {plan.rootName}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Staging a group didn't approve any deletion. Select each file you want to delete.
+            Nothing has been deleted yet. Select the files you want to delete.
           </p>
           <div className="mt-5">
             <StatList
               stats={[
-                { label: 'Staged files', value: formatCount(candidateCount) },
-                { label: 'Possible recovery', value: formatBytes(candidateBytes) },
-                { label: 'Selected files', value: formatCount(selected.length) },
-                { label: 'Selected size', value: formatBytes(selectedBytes) },
+                {
+                  label: 'Files selected',
+                  value: `${formatCount(selected.length)} of ${formatCount(candidateCount)}`,
+                },
+                {
+                  label: 'Space you will free up',
+                  value: `${formatBytes(selectedBytes)} of ${formatBytes(candidateBytes)}`,
+                },
               ]}
             />
           </div>
           {plan.unavailableGroups > 0 && (
             <p className="mt-4 text-sm text-destructive">
-              {formatCount(plan.unavailableGroups)} staged{' '}
-              {plan.unavailableGroups === 1 ? "group doesn't" : "groups don't"} match the current
-              scan and can't be cleaned up.
+              {formatCount(plan.unavailableGroups)}{' '}
+              {plan.unavailableGroups === 1 ? "choice doesn't" : "choices don't"} fit the latest
+              scan, so {plan.unavailableGroups === 1 ? 'it is' : 'they are'} not listed. Review
+              those files again.
             </p>
           )}
         </div>
@@ -87,7 +92,7 @@ export function CleanupPreview({ plan, selection, startError }: CleanupPreviewPr
         </div>
       </Card>
 
-      <section aria-label="Staged groups" className="space-y-4">
+      <section aria-label="Files on your removal list" className="space-y-4">
         {plan.groups.slice(start, start + PAGE_SIZE).map((group) => (
           <CleanupGroupCard
             key={group.id}
@@ -99,7 +104,7 @@ export function CleanupPreview({ plan, selection, startError }: CleanupPreviewPr
         {plan.groups.length > PAGE_SIZE && (
           <Card>
             <TablePagination
-              label="Staged group pages"
+              label="Removal list pages"
               page={start / PAGE_SIZE}
               pageSize={PAGE_SIZE}
               total={plan.groups.length}

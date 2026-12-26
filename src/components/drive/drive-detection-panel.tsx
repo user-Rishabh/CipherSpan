@@ -13,19 +13,29 @@ export function DriveDetectionPanel() {
   const navigate = useNavigate()
   const totals = detection.status === 'completed' ? detection.result.totals : null
 
+  const title = !totals
+    ? 'Find duplicate files'
+    : totals.redundantCopies === 0
+      ? 'No duplicate files found'
+      : `${formatCount(totals.redundantCopies)} duplicate ${totals.redundantCopies === 1 ? 'file' : 'files'} found`
+
   return (
     <Card className="flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h2 className="font-semibold">Duplicates in Google Drive</h2>
+        <h2 className="font-semibold">{title}</h2>
         <p className="mt-1 max-w-xl text-sm leading-relaxed text-pretty text-muted-foreground">
           {totals
-            ? `${formatCount(totals.groupCount)} ${totals.groupCount === 1 ? 'group' : 'groups'} found, with ${formatBytes(totals.redundantBytes)} of potential redundant storage.`
-            : 'Compare the sizes and checksums from Google to find identical files. No folder on this computer is needed.'}
+            ? totals.redundantCopies === 0
+              ? 'Every file that could be compared is different.'
+              : `You could free up to ${formatBytes(totals.redundantBytes)}. Nothing has been removed.`
+            : 'CipherSpan now looks for files in your Google Drive that are exactly the same. Nothing is downloaded or changed.'}
         </p>
       </div>
       {totals ? (
         <Button asChild>
-          <Link to={ROUTES.driveDuplicates}>View Duplicates</Link>
+          <Link to={ROUTES.driveDuplicates}>
+            {totals.redundantCopies === 0 ? 'See Details' : 'See Duplicates'}
+          </Link>
         </Button>
       ) : (
         <Button
@@ -36,7 +46,7 @@ export function DriveDetectionPanel() {
           }}
         >
           <Copy aria-hidden />
-          Find Duplicates
+          Find Duplicate Files
         </Button>
       )}
     </Card>

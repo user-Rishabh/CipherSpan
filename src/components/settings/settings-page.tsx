@@ -1,35 +1,38 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 
 import { PageHeader } from '@/components/layout/page-header'
 import { SourceItem } from '@/components/scanner/source-item'
 import { UnownedRecords } from '@/components/settings/unowned-records'
 import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { useFileSources } from '@/hooks/use-file-sources'
+import { ROUTES } from '@/lib/routes'
 
 const PRIVACY_COMMITMENTS = [
   {
-    title: 'Processed on your device',
-    description: 'File fingerprints are calculated in your browser, not on a server.',
+    title: 'Files on this computer stay on this computer',
+    description: 'Your browser reads and compares them here. Their contents are never uploaded.',
   },
   {
-    title: 'Plans and records saved in this browser',
+    title: 'Your choices and activity are saved in this browser',
     description:
-      'Staging plans and cleanup records, including file names and locations, are saved only in this browser. You can delete them in Staging & Review and in Cleanup History.',
+      'This includes file names and locations. You can delete them in Review Files and in Activity.',
   },
   {
-    title: 'Kept apart for each account',
+    title: 'Separate for each account',
     description:
-      'Plans, records and exports belong to the Google account that made them. CipherSpan never shows them to another account. They are not encrypted, so on a shared computer use separate browser or Windows profiles as well.',
+      'Your choices, activity and downloads belong to your Google account. CipherSpan never shows them to another account. They are not encrypted, so on a shared computer use separate browser or Windows profiles as well.',
   },
   {
-    title: 'Google Drive scans are read-only',
+    title: 'Google Drive scans can only look',
     description:
-      'CipherSpan can see file details in Google Drive, such as names, sizes and checksums. It cannot open, change or delete the files. Only if you turn on Drive cleanup does it ask Google for permission to manage your files, and it uses that only to move files you approved to the trash. The sign-in is kept in memory and ends when you close the page.',
+      'A scan sees file details, such as names and sizes. It cannot open, change or delete files. Moving duplicates to Trash needs a second permission, which CipherSpan asks for only when you get to that step. Your sign-in ends when you close the page.',
   },
   {
-    title: 'No automatic deletion',
+    title: 'Nothing is deleted automatically',
     description:
-      'CipherSpan suggests which copy to keep. A file is deleted only after you select it and confirm the list in Cleanup.',
+      'You choose which copies to keep. Files are removed only after you select them and confirm the list. Files deleted from this computer may be gone for good. Google Drive files go to Trash, where you can restore them until Google deletes them after 30 days.',
   },
 ] as const
 
@@ -59,10 +62,10 @@ export function SettingsPage() {
     <>
       <PageHeader
         title="Settings"
-        description="See your storage connections and how CipherSpan treats your files. There are no options to change in this version."
+        description="Your connections, and how CipherSpan treats your files."
       />
       <div className="mt-8 max-w-3xl space-y-10">
-        <SettingsSection id="connections-heading" title="Connections">
+        <SettingsSection id="connections-heading" title="Your files">
           <ul className="divide-y">
             {sources.map((source) => (
               <li key={source.id}>
@@ -71,7 +74,7 @@ export function SettingsPage() {
             ))}
           </ul>
         </SettingsSection>
-        <SettingsSection id="privacy-heading" title="Privacy">
+        <SettingsSection id="privacy-heading" title="Privacy and safety">
           <dl className="divide-y">
             {PRIVACY_COMMITMENTS.map(({ title, description }) => (
               <div key={title} className="p-5">
@@ -81,6 +84,16 @@ export function SettingsPage() {
             ))}
           </dl>
           <UnownedRecords />
+        </SettingsSection>
+        <SettingsSection id="help-heading" title="Help">
+          <div className="flex flex-wrap items-center justify-between gap-4 p-5 text-sm">
+            <p className="text-muted-foreground">
+              Read how CipherSpan works, or see the introduction again.
+            </p>
+            <Button asChild variant="outline">
+              <Link to={ROUTES.help}>Open Help</Link>
+            </Button>
+          </div>
         </SettingsSection>
       </div>
     </>

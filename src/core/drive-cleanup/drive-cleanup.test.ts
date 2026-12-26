@@ -217,7 +217,7 @@ describe('approval', () => {
     const { drive, manager, tokens, approve } = await setup()
     tokens.isValid = false
     await manager.start(approve('b'))
-    expect(manager.getState().startError).toContain('not on')
+    expect(manager.getState().startError).toContain('may not move files')
     expect(drive.calls).toEqual([])
   })
 

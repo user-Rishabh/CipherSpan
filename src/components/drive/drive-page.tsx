@@ -5,6 +5,7 @@ import { DriveFilesTable } from '@/components/drive/drive-files-table'
 import { DriveScanProgressCard } from '@/components/drive/drive-scan-progress'
 import { DriveScanSummary } from '@/components/drive/drive-scan-summary'
 import { PageHeader } from '@/components/layout/page-header'
+import { FileListSection } from '@/components/scanner/file-list-section'
 import { useGoogleDrive } from '@/hooks/use-google-drive'
 
 export function DrivePage() {
@@ -17,7 +18,7 @@ export function DrivePage() {
     <>
       <PageHeader
         title="Google Drive"
-        description="List your Drive files and see which ones can be compared exactly. A scan reads file details only. It can't open, change or delete anything in your Drive."
+        description="Find duplicate files in your Google Drive. CipherSpan only sees file details, such as names and sizes. Looking never changes anything."
       />
       <div className="mt-8 space-y-8">
         {drive.configStatus !== 'ready' ? (
@@ -41,7 +42,9 @@ export function DrivePage() {
             <DriveScanSummary status={status} progress={progress} failure={failure} />
             {files.length > 0 && <DriveDetectionPanel />}
             {(status === 'completed' || files.length > 0) && (
-              <DriveFilesTable key={scanId} files={files} />
+              <FileListSection count={files.length}>
+                <DriveFilesTable key={scanId} files={files} />
+              </FileListSection>
             )}
           </>
         )}

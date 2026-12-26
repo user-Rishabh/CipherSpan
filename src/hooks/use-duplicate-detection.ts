@@ -12,7 +12,7 @@ export const detector = new DuplicateDetector((result) => {
   void staging.syncDetection(result, scanner.getState().root?.name ?? '')
 })
 
-function detect(): void {
+export function detectDuplicates(): void {
   const { progress, files } = scanner.getState()
   if (progress.scanId) void detector.detect(progress.scanId, files)
 }
@@ -47,5 +47,5 @@ export function useDuplicateDetection(): { view: DetectionView; detect: () => vo
     return { status: 'ready', eligibleCount }
   }
 
-  return { view: getView(), detect }
+  return { view: getView(), detect: detectDuplicates }
 }

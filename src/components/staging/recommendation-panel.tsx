@@ -23,7 +23,7 @@ function describeChoice(
     return 'You chose a different copy. Your choice stays as it is unless you change it.'
   }
   return decision.acceptedRecommendation
-    ? 'You accepted this recommendation.'
+    ? 'You are keeping the recommended copy.'
     : 'You chose this copy yourself.'
 }
 
@@ -43,16 +43,14 @@ export function RecommendationPanel({ group, decision, rootName }: Recommendatio
   const isChosen = recommended !== undefined && decision?.retainedFileId === recommended.id
 
   return (
-    <Card role="group" aria-label="Recommendation" className="mt-4 p-4 text-sm">
+    <Card role="group" aria-label="Recommendation" className="p-4 text-sm">
       <div className="flex flex-col gap-4 md:flex-row md:justify-between">
         <div className="flex min-w-0 gap-3">
           <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0">
             {recommended ? (
               <>
-                <h4 className="font-semibold break-words">
-                  Recommended copy to keep: {recommended.name}
-                </h4>
+                <h4 className="font-semibold break-words">Best copy to keep: {recommended.name}</h4>
                 <p className="mt-0.5 break-words text-muted-foreground">
                   In {getLocation(recommended) || rootName}
                 </p>
@@ -76,7 +74,7 @@ export function RecommendationPanel({ group, decision, rootName }: Recommendatio
             disabled={decision?.intent === 'excluded'}
             onClick={() => staging.acceptRecommendation(group.id)}
           >
-            Accept Recommendation
+            Keep Recommended Copy
           </Button>
         )}
       </div>
@@ -97,7 +95,7 @@ export function RecommendationPanel({ group, decision, rootName }: Recommendatio
 
       <p className="mt-4 border-t pt-3 text-muted-foreground">
         {choice ?? NO_CHOICE[recommended ? 'recommended' : 'tied']}
-        {recommended && !isChosen && " Accepting it selects the copy. It doesn't stage the group."}
+        {recommended && !isChosen && ' Nothing is removed when you accept it.'}
       </p>
     </Card>
   )

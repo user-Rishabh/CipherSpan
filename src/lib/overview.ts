@@ -1,4 +1,5 @@
 import { calculateStagingTotals } from '@/core/staging/staging-calculator'
+import { getPlanProgress } from '@/lib/journey'
 import type { FileNode, FileSourceKind, StagingSession } from '@/types'
 
 /** What is known about one storage source. Null always means "not known", never zero. */
@@ -7,9 +8,15 @@ export interface SourceFacts {
   filesListed: number | null
   bytesListed: number | null
   duplicateGroups: number | null
+  /** Files beyond the one that would be kept in each group. */
+  extraCopies: number | null
   redundantBytes: number | null
   reviewedGroups: number | null
   stagedBytes: number | null
+  /** Groups for which the user has not finished choosing. */
+  openGroups: number | null
+  /** Copies the user has marked, and that a cleanup could still remove. */
+  copiesToRemove: number | null
   /** When the duplicates were found, if they come from a plan saved on an earlier visit. */
   savedPlanDate: string | null
 }
@@ -18,7 +25,12 @@ interface SourceInput {
   kind: FileSourceKind
   /** Null until a scan on this visit has finished. */
   files: readonly FileNode[] | null
-  detection: { scanId: string; groupCount: number; redundantBytes: number } | null
+  detection: {
+    scanId: string
+    groupCount: number
+    extraCopies: number
+    redundantBytes: number
+  } | null
   session: StagingSession | null
   /** Files that a cleanup has removed since. They are no longer extra copies. */
   removedIds: ReadonlySet<string>
@@ -41,6 +53,10 @@ export function getSourceFacts({
       total + group.files.filter(({ id }) => removedIds.has(id)).length * group.sizeBytes,
     0,
   )
+  const planFiles = (plan?.groups ?? []).flatMap((group) => group.files)
+  const removedCount = planFiles.filter(({ id }) => removedIds.has(id)).length
+  const extraCopies = detection?.extraCopies ?? (plan && planFiles.length - plan.groups.length)
+  const progress = plan && getPlanProgress(kind, plan, removedIds)
   const withoutRemoved = (bytes: number | undefined) =>
     bytes === undefined ? null : Math.max(0, bytes - removedBytes)
   return {
@@ -48,9 +64,12 @@ export function getSourceFacts({
     filesListed: files?.length ?? null,
     bytesListed: files?.reduce((total, { sizeBytes }) => total + (sizeBytes ?? 0), 0) ?? null,
     duplicateGroups: detection?.groupCount ?? totals?.groups ?? null,
+    extraCopies: extraCopies === null ? null : Math.max(0, extraCopies - removedCount),
     redundantBytes: withoutRemoved(detection?.redundantBytes ?? totals?.potentialBytes),
     reviewedGroups: totals?.reviewedGroups ?? null,
     stagedBytes: withoutRemoved(totals?.stagedBytes),
+    openGroups: progress?.openGroups ?? detection?.groupCount ?? null,
+    copiesToRemove: progress?.copiesToRemove ?? null,
     savedPlanDate: plan && !isCurrentPlan ? plan.detectedAt : null,
   }
 }
@@ -62,11 +81,24 @@ export function sumKnown(values: readonly (number | null)[]): number | null {
 }
 
 const CATEGORIES: readonly { label: string; extensions: ReadonlySet<string> }[] = [
-  { label: 'Images', extensions: toSet('jpg jpeg png gif webp heic heif avif bmp tif tiff svg raw cr2 nef arw dng psd') },
+  {
+    label: 'Images',
+    extensions: toSet(
+      'jpg jpeg png gif webp heic heif avif bmp tif tiff svg raw cr2 nef arw dng psd',
+    ),
+  },
   { label: 'Video', extensions: toSet('mp4 mov mkv avi webm wmv m4v mpg mpeg 3gp') },
   { label: 'Audio', extensions: toSet('mp3 wav flac aac m4a ogg opus wma aiff') },
-  { label: 'Documents', extensions: toSet('pdf doc docx xls xlsx ppt pptx odt ods odp txt rtf md csv epub pages numbers key') },
-  { label: 'Archives and installers', extensions: toSet('zip rar 7z tar gz bz2 xz iso dmg exe msi apk') },
+  {
+    label: 'Documents',
+    extensions: toSet(
+      'pdf doc docx xls xlsx ppt pptx odt ods odp txt rtf md csv epub pages numbers key',
+    ),
+  },
+  {
+    label: 'Archives and installers',
+    extensions: toSet('zip rar 7z tar gz bz2 xz iso dmg exe msi apk'),
+  },
 ]
 const OTHER = 'Other'
 

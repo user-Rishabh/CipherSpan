@@ -4,21 +4,21 @@ export const OUTCOME_LABELS: Record<CleanupOutcome, string> = {
   deleted: 'Deleted',
   skipped: 'Needs attention',
   failed: 'Not deleted',
-  'not-processed': 'Not processed',
-  interrupted: 'Interrupted',
+  'not-processed': 'Not reached',
+  interrupted: 'Cut off',
 }
 
 export const SESSION_LABELS: Record<CleanupSessionStatus, string> = {
   running: 'Running',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
+  completed: 'Finished',
+  cancelled: 'Stopped by you',
   stopped: 'Stopped early',
-  interrupted: 'Interrupted',
+  interrupted: 'Cut off',
 }
 
 export const REASON_LABELS: Record<CleanupReason, string> = {
-  'not-approved': 'The plan changed, so your approval no longer covered this file.',
-  'is-retained-file': 'This is the copy to keep.',
+  'not-approved': 'Your choices changed after you confirmed, so this file was left alone.',
+  'is-retained-file': 'This is the file you keep.',
   'outside-folder': "The file isn't at the place where it was scanned.",
   'permission-denied': "The browser wasn't allowed to read the file.",
   'not-found': 'The file was already moved or deleted.',

@@ -7,13 +7,13 @@ export type AnyCleanupReport = CleanupReport | DriveCleanupReport
 
 const COLUMNS = [
   'Storage',
-  'Cleanup',
+  'Folder or account',
   'Started',
   'File name',
   'Location',
   'File ID',
   'Duplicate group',
-  'Master copy',
+  'File kept',
   'Size in bytes',
   'Result',
   'Reason',

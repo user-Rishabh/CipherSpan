@@ -15,7 +15,7 @@ const PAGE_SIZE = 20
 const MB = 1024 ** 2
 
 const SORT_OPTIONS: readonly { value: GroupSort; label: string }[] = [
-  { value: 'recoverable', label: 'Most recoverable' },
+  { value: 'recoverable', label: 'Most space first' },
   { value: 'largest', label: 'Largest files' },
   { value: 'smallest', label: 'Smallest files' },
   { value: 'name-ascending', label: 'Name A to Z' },
@@ -70,7 +70,7 @@ export function DuplicateGroups({ groups, rootName, renderGroup }: DuplicateGrou
         <EmptyState
           icon={CircleCheck}
           title="No duplicates found"
-          description="Every file that was compared has different content, so there are no extra copies to remove."
+          description="Every file that was compared is different, so there is nothing to remove."
         />
       </Card>
     )
@@ -82,7 +82,7 @@ export function DuplicateGroups({ groups, rootName, renderGroup }: DuplicateGrou
     <section aria-labelledby="groups-heading">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <h2 id="groups-heading" className="font-semibold">
-          Duplicate groups
+          Duplicate files
         </h2>
         <div className="flex flex-col gap-3 sm:flex-row">
           <SearchInput
@@ -101,7 +101,7 @@ export function DuplicateGroups({ groups, rootName, renderGroup }: DuplicateGrou
           <Select
             value={sort}
             options={SORT_OPTIONS}
-            label="Sort groups"
+            label="Sort"
             className="sm:w-44"
             onChange={resetPage(setSort)}
           />

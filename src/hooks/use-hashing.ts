@@ -18,21 +18,19 @@ const hashing = new HashManager({
   chunkSize: DEFAULT_CHUNK_SIZE,
 })
 
-function startHashing(includeHashed: boolean): void {
+/** Hashes the files of the current scan that have no hashes yet, or all of them again. */
+export async function checkContents({ again }: { again: boolean }): Promise<void> {
   const { progress, files } = scanner.getState()
-  if (progress.scanId) void hashing.start(progress.scanId, files, { includeHashed })
+  if (progress.scanId) await hashing.start(progress.scanId, files, { includeHashed: again })
 }
 
-const actions = {
-  /** Hashes every file of the current scan that has no hashes yet. */
-  hashRemaining: () => startHashing(false),
-  /** Discards existing hashes and reads every file again. */
-  hashAllAgain: () => startHashing(true),
-  cancel: hashing.cancel,
-}
+export const getContentCheck = () => hashing.getState().progress
 
 export function useHashing() {
-  return { state: useSyncExternalStore(hashing.subscribe, hashing.getState), ...actions }
+  return {
+    state: useSyncExternalStore(hashing.subscribe, hashing.getState),
+    cancel: hashing.cancel,
+  }
 }
 
 export function useIsHashing(): boolean {

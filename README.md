@@ -48,7 +48,7 @@ Known limits:
 - A file edited after the scan is not hashed until you scan again, because its recorded details are out of date.
 - Deleting needs a browser that can both rename and delete opened files. CipherSpan checks this and refuses to run otherwise.
 - Cleanup works only in the same visit as the scan, because file access ends when the page is closed or reloaded.
-- If the browser or computer stops during a deletion, one file can be left with a name that starts with `cipherspan-`. Cleanup History then shows which file it was.
+- If the browser or computer stops during a deletion, one file can be left with a name that starts with `cipherspan-`. The Activity page then shows which file it was.
 - Hard links are separate names for the same data. Browsers do not reveal them, so they are listed as duplicates although removing one frees no space.
 - Scan results, hashes and duplicate groups are kept in memory and are lost when the page is closed or reloaded. Staging plans and cleanup records are saved in the browser's IndexedDB, which clearing site data also deletes.
 - Recommendations recognise English names only, such as "Copy of" and "Downloads". They judge names, folders and dates, and cannot tell which file is the original.
@@ -122,13 +122,34 @@ All addresses are in `src/lib/routes.ts`.
 | --- | --- |
 | `/` | Landing page, the first page a visitor sees |
 | `/sign-in` | Continue with Google, or use local files only |
-| `/overview` and the other pages | The app. Without a session, they lead to the sign-in page and back |
+| `/home`, `/my-computer`, `/google-drive`, `/duplicates`, `/review`, `/remove-duplicates`, `/activity`, `/settings`, `/help` | The app. Without a session, they lead to the sign-in page and back |
 
 The opening of the landing page is a 3D scene that follows the scroll position. Its files, chapters and arrangements are plain data in `src/components/landing/story/story-data.ts`. With reduced motion, each chapter is a still picture. The old address `/welcome` leads to `/`.
 
 To keep the animation smooth, `scene-canvas.tsx` prepares all materials and textures before a scene is shown, draws fewer pixels on slow computers, and stops while a scene is off screen. Values that change on every frame stay out of React state and reuse their buffers.
 
 Google says who signed in, and that answer stays in memory only. After a reload, a Google user signs in again and returns to the same page. See [How users are kept apart](#how-users-are-kept-apart).
+
+### Words in the interface
+
+The interface avoids technical words. The code, the saved data and this README keep them. SHA-256, MD5, checksums and IDs appear only inside **Technical details**, which start closed.
+
+| In the code and here | In the interface |
+| --- | --- |
+| Hashing | Checking file contents |
+| Duplicate detection | Find duplicate files |
+| Hashing and detection together | One button, **Find Duplicate Files** (`src/lib/find-duplicates.ts`) |
+| Cross-environment matching | Compare Local & Drive |
+| Staging area, staging page | Review Files |
+| Staged | On the removal list |
+| Excluded file, excluded group | Keep This Too, Keep All Copies |
+| Retained file, master copy | Keep This File |
+| Master Intelligence | Best Copy Recommendations, a tab of Review Files |
+| Cleanup | Remove Duplicates |
+| Cleanup history | Activity |
+| Unverified match | Match not confirmed |
+
+Home shows one next step at a time. `src/lib/journey.ts` works it out from the four steps: connect, find, review, free up. New users see a short introduction that they can skip. `localStorage` remembers only that it was shown. The same content is on `/help`.
 
 ### Design
 
@@ -145,8 +166,8 @@ src/
 │   ├── sign-in/    Sign-in page
 │   ├── landing/    Landing page with its scroll-driven 3D story
 │   ├── three/      What all 3D scenes share, and the sign-in illustration
-│   ├── intelligence/ Master Intelligence page
-│   ├── dashboard/  Overview page
+│   ├── intelligence/ Best Copy Recommendations page
+│   ├── dashboard/  Home page
 │   ├── scanner/    Scan page, progress, results and storage source display
 │   ├── duplicates/ Duplicates page, summary and group list
 │   ├── staging/    Staging page, group review and plan export
@@ -154,6 +175,7 @@ src/
 │   ├── drive/      Google Drive connection, file list, duplicates and staging
 │   ├── cross-environment/ Files in both places: comparison and staging
 │   ├── drive-cleanup/ Drive cleanup permission, preview, confirmation, progress and report
+│   ├── help/       Introduction, help page and their pictures
 │   ├── settings/   Settings page
 │   └── ui/         Shared primitives
 ├── hooks/          The UI's only route to app data

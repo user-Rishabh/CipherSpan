@@ -15,15 +15,14 @@ export function StagingConflicts({ conflicts }: { conflicts: readonly StagingCon
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div>
         <p>
-          This group can't be staged, because another plan already uses{' '}
-          {conflicts.length === 1 ? 'one of its files' : 'some of its files'}. Undo the staging
-          there, or change your choice here.
+          You can't add this to the removal list, because{' '}
+          {conflicts.length === 1 ? 'one of these files is' : 'some of these files are'} already
+          used in another review. Change your choice there or here.
         </p>
         <ul className="mt-1 space-y-1">
           {conflicts.slice(0, MAX_LISTED).map(({ file, source, role }) => (
             <li key={file.id} className="break-words">
-              {file.relativePath}: {role === 'kept' ? 'the copy to keep' : 'proposed for removal'}{' '}
-              in{' '}
+              {file.relativePath}: {role === 'kept' ? 'the copy to keep' : 'marked for removal'} in{' '}
               <Link
                 to={PLAN_ROUTES[source]}
                 className="rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"

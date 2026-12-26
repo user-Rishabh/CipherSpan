@@ -14,7 +14,7 @@ export async function openLocalFile({ origin, name }: FileNode): Promise<File> {
       const permission = await origin.handle.queryPermission({ mode: 'read' })
       if (permission !== 'granted') {
         throw new HashSessionError(
-          'Permission to read this folder was withdrawn, so hashing stopped. Start it again and allow access to continue.',
+          'Permission to read this folder was withdrawn, so the check stopped. Start it again and allow access to continue.',
           { cause: error },
         )
       }

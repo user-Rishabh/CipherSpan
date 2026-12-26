@@ -13,14 +13,14 @@ import type { CleanupReport } from '@/types'
 
 function getHeading({ status, totals }: CleanupReport) {
   if (status === 'stopped') {
-    return { title: 'Cleanup stopped early', icon: CircleAlert, tone: 'text-destructive' }
+    return { title: 'Stopped early', icon: CircleAlert, tone: 'text-destructive' }
   }
   if (status === 'cancelled') {
-    return { title: 'Cleanup cancelled', icon: CircleSlash, tone: 'text-muted-foreground' }
+    return { title: 'You stopped the removal', icon: CircleSlash, tone: 'text-muted-foreground' }
   }
   return totals.skippedFiles + totals.failedFiles > 0
-    ? { title: 'Cleanup finished with problems', icon: CircleAlert, tone: 'text-destructive' }
-    : { title: 'Cleanup completed', icon: CircleCheck, tone: 'text-success' }
+    ? { title: 'Some files were not deleted', icon: CircleAlert, tone: 'text-destructive' }
+    : { title: 'Duplicates removed', icon: CircleCheck, tone: 'text-success' }
 }
 
 export function CleanupReportView({
@@ -33,13 +33,13 @@ export function CleanupReportView({
   const { totals, stopMessage } = report
   const { title, icon: Icon, tone } = getHeading(report)
   const stats = [
-    { label: 'Deleted files', value: formatCount(totals.deletedFiles) },
-    { label: 'Storage recovered', value: formatBytes(totals.recoveredBytes) },
-    { label: 'Skipped files', value: formatCount(totals.skippedFiles) },
-    { label: 'Failed files', value: formatCount(totals.failedFiles) },
+    { label: 'Files deleted', value: formatCount(totals.deletedFiles) },
+    { label: 'Space freed', value: formatBytes(totals.recoveredBytes) },
+    { label: 'Skipped', value: formatCount(totals.skippedFiles) },
+    { label: 'Not deleted', value: formatCount(totals.failedFiles) },
   ]
   const unfinished = totals.notProcessedFiles + totals.interruptedFiles
-  if (unfinished > 0) stats.push({ label: 'Not processed', value: formatCount(unfinished) })
+  if (unfinished > 0) stats.push({ label: 'Not reached', value: formatCount(unfinished) })
 
   return (
     <Card>
@@ -57,17 +57,17 @@ export function CleanupReportView({
           <StatList stats={stats} />
         </div>
         <p className="mt-5 text-sm text-muted-foreground">
-          The report is saved in this browser. Scan the folder again to update the other pages.
+          You can find this again in Activity. Scan the folder again to update your results.
         </p>
       </div>
       <CleanupFileResults files={report.files} rootName={report.rootName} />
       <div className="flex flex-wrap gap-3 rounded-b-lg border-t bg-muted/60 p-5">
         <ReportExportButtons report={report} />
         <Button variant="outline" onClick={onDone}>
-          Back to Preview
+          Back to Removal List
         </Button>
         <Button asChild variant="outline">
-          <Link to={ROUTES.scan}>Go to Local Files</Link>
+          <Link to={ROUTES.scan}>Open My Computer</Link>
         </Button>
       </div>
     </Card>

@@ -46,7 +46,7 @@ export function DuplicateFileTable({ files, rootName }: DuplicateFileTableProps)
   const start = page * PAGE_SIZE
 
   return (
-    <Card className="mt-4 overflow-hidden">
+    <Card className="overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[42rem] table-fixed text-left text-sm">
           <colgroup>

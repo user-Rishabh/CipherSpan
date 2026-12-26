@@ -10,9 +10,9 @@ import { cn } from '@/lib/utils'
 import type { RecommendationConfidence } from '@/types'
 
 const LEVELS: Record<RecommendationConfidence, { label: string; bars: number }> = {
-  high: { label: 'High confidence', bars: 3 },
-  medium: { label: 'Medium confidence', bars: 2 },
-  low: { label: 'Low confidence', bars: 1 },
+  high: { label: 'Strong suggestion', bars: 3 },
+  medium: { label: 'Good suggestion', bars: 2 },
+  low: { label: 'Weak suggestion', bars: 1 },
   none: { label: 'No copy stands out', bars: 0 },
 }
 
@@ -51,8 +51,8 @@ export function AdviceRow({ advice }: { advice: Advice }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <ConfidenceMark level={recommendation.confidence} />
           <span className="text-sm text-muted-foreground">
-            {PLAN_LABELS[source]},{' '}
-            {formatCount(group.files.length)} copies, {formatBytes(group.sizeBytes)} each
+            {PLAN_LABELS[source]}, {formatCount(group.files.length)} copies,{' '}
+            {formatBytes(group.sizeBytes)} each
           </span>
         </div>
         <h3 className="mt-2.5 font-semibold break-words">
@@ -60,7 +60,7 @@ export function AdviceRow({ advice }: { advice: Advice }) {
         </h3>
         {recommended && (
           <p className="mt-0.5 text-sm break-words text-muted-foreground">
-            {getLocation(recommended) || 'In the scanned folder itself'}
+            {getLocation(recommended) || 'In the folder you scanned'}
           </p>
         )}
         <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">
@@ -80,11 +80,8 @@ export function AdviceRow({ advice }: { advice: Advice }) {
       <div className="flex items-center gap-4 lg:flex-col lg:items-end">
         <StagingStatusLabel status={status} />
         <Button asChild variant="outline">
-          <Link
-            to={PLAN_ROUTES[source]}
-            state={{ query: shown.name }}
-          >
-            Review Group
+          <Link to={PLAN_ROUTES[source]} state={{ query: shown.name }}>
+            Review Files
           </Link>
         </Button>
       </div>

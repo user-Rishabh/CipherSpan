@@ -1,15 +1,15 @@
 const CHECKS = [
   {
     title: 'Is the copy you keep still there?',
-    description: 'It has to exist with the same size and fingerprint as before.',
+    description: 'It has to be there, unchanged since you chose it.',
   },
   {
     title: 'Is this still the same file?',
-    description: 'If it changed since the scan, it is left alone and marked for your attention.',
+    description: 'If it changed since the scan, it is left alone, and CipherSpan tells you.',
   },
   {
     title: 'Did you approve exactly this one?',
-    description: 'If you change a choice after confirming, the approval no longer counts.',
+    description: 'If you change a choice after confirming, you are asked to confirm again.',
   },
 ] as const
 
@@ -22,9 +22,8 @@ export function CleanupSection() {
             Checked again before anything goes
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-pretty text-muted-foreground">
-            Files in Google Drive move to its trash, where you can restore them. Files on your
-            computer are deleted by the browser and may not reach the Recycle Bin, so CipherSpan
-            asks you to confirm that separately.
+            Files in Google Drive move to its Trash, where you can restore them for 30 days. Files
+            on your computer may be deleted permanently, so CipherSpan asks you to confirm that.
           </p>
         </div>
         <dl className="divide-y border-y">

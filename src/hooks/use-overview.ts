@@ -1,11 +1,13 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
+import { useCrossMatches } from '@/hooks/use-cross-matches'
 import { cleanup } from '@/hooks/use-cleanup'
 import { driveCleanup } from '@/hooks/use-drive-cleanup'
 import { useDriveDuplicates } from '@/hooks/use-drive-duplicates'
 import { useDuplicateDetection } from '@/hooks/use-duplicate-detection'
 import { useScannerState } from '@/hooks/use-local-scanner'
-import { driveStaging, useStaging } from '@/hooks/use-staging'
+import { crossStaging, driveStaging, useStaging } from '@/hooks/use-staging'
+import { getNextStep, getPlanProgress } from '@/lib/journey'
 import { getSourceFacts } from '@/lib/overview'
 import type { FileNode } from '@/types'
 
@@ -41,6 +43,7 @@ export function useOverview() {
       detection: result && {
         scanId: result.scanId,
         groupCount: result.totals.groupCount,
+        extraCopies: result.totals.duplicateFiles - result.totals.groupCount,
         redundantBytes: result.totals.recoverableBytes,
       },
       session: localSession,
@@ -58,6 +61,7 @@ export function useOverview() {
       detection: result && {
         scanId: result.scanId,
         groupCount: result.totals.groupCount,
+        extraCopies: result.totals.redundantCopies,
         redundantBytes: result.totals.redundantBytes,
       },
       session: driveSession,
@@ -65,9 +69,21 @@ export function useOverview() {
     })
   }, [hasDriveScan, scan.files, detection, driveSession, trashedIds])
 
+  const { session: crossSession, isLoaded: isCrossLoaded } = useStaging(crossStaging)
+  const { state: crossState } = useCrossMatches()
+  const crossScanId = crossState.status === 'completed' ? crossState.result.scanId : null
+  const nextStep = useMemo(() => {
+    const cross =
+      crossSession && crossSession.scanId === crossScanId
+        ? getPlanProgress('cross', crossSession, trashedIds)
+        : null
+    return getNextStep([local, drive], cross)
+  }, [local, drive, crossSession, crossScanId, trashedIds])
+
   return {
-    isLoaded: isLocalLoaded && isDriveLoaded,
+    isLoaded: isLocalLoaded && isDriveLoaded && isCrossLoaded,
     sources: [local, drive],
+    nextStep,
     isScanningLocal,
     isScanningDrive,
     localFiles: hasLocalScan ? localFiles : NO_FILES,

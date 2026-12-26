@@ -1,9 +1,10 @@
 import { ChevronRight } from 'lucide-react'
 import { useId, useState } from 'react'
 
-import { ALGORITHM_LABELS } from '@/components/cross-environment/cross-labels'
 import { DuplicateFileTable } from '@/components/duplicates/duplicate-file-table'
-import { Fingerprint } from '@/components/duplicates/fingerprint'
+import { MatchBadge } from '@/components/duplicates/match-badge'
+import { MatchDetails } from '@/components/duplicates/match-details'
+import { listDriveIds } from '@/lib/file-list'
 import { getMatchAlgorithms, splitCopies } from '@/core/cross-environment/cross-matcher'
 import { getFingerprint } from '@/core/deduplication/fingerprint'
 import { MY_DRIVE } from '@/core/drive/drive-index'
@@ -52,14 +53,12 @@ export function CrossGroupCard({ group, rootName }: { group: DuplicateGroup; roo
             </span>
           </span>
           <span className="flex items-center gap-6 text-sm max-sm:basis-full max-sm:justify-between max-sm:pl-7">
-            <span className="text-success">
-              Matched by {algorithms.map((name) => ALGORITHM_LABELS[name]).join(' and ')}
-            </span>
-            <span className="text-right sm:w-24">
+            <MatchBadge isVerified />
+            <span className="text-right sm:w-28">
               <span className="block font-medium tabular-nums">
                 {formatBytes(group.recoverableBytes)}
               </span>
-              <span className="block text-muted-foreground">recoverable</span>
+              <span className="block text-muted-foreground">can be freed</span>
             </span>
           </span>
         </button>
@@ -68,28 +67,20 @@ export function CrossGroupCard({ group, rootName }: { group: DuplicateGroup; roo
       <div id={detailsId} hidden={!expanded} className="border-t bg-muted/40 px-5 py-4">
         {expanded && (
           <>
-            <Fingerprint {...getFingerprint(group)} isVerified />
-            <p className="mt-3 text-sm">
-              {formatCount(group.fileCount)} matching copies. Keeping one would free up to{' '}
+            <p className="text-sm">
+              You have {formatCount(group.fileCount)} copies. Keeping one would free up to{' '}
               {formatBytes(group.recoverableBytes)} across both places.
             </p>
-            {algorithms.includes('md5') && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                Google gave no SHA-256 for at least one of these files, so it was matched by MD5.
-                Accidental matches are practically impossible, but a file can be made on purpose to
-                share the MD5 of another.
-              </p>
-            )}
             {foreignCount > 0 && (
               <p className="mt-2 text-sm text-muted-foreground">
                 {formatCount(foreignCount)} of the Drive files{' '}
                 {foreignCount === 1 ? 'belongs' : 'belong'} to someone else and{' '}
-                {foreignCount === 1 ? "doesn't" : "don't"} use your storage, so you could recover
-                less than this.
+                {foreignCount === 1 ? "doesn't" : "don't"} use your storage, so you may free up less
+                than this.
               </p>
             )}
             {local.length > 0 && (
-              <section aria-label="Copies on this computer" className="mt-5">
+              <section aria-label="Copies on this computer" className="mt-5 space-y-3">
                 <h4 className="text-sm font-semibold">
                   On this computer ({formatCount(local.length)})
                 </h4>
@@ -97,13 +88,21 @@ export function CrossGroupCard({ group, rootName }: { group: DuplicateGroup; roo
               </section>
             )}
             {drive.length > 0 && (
-              <section aria-label="Copies in Google Drive" className="mt-5">
+              <section aria-label="Copies in Google Drive" className="mt-5 space-y-3">
                 <h4 className="text-sm font-semibold">
                   In Google Drive ({formatCount(drive.length)})
                 </h4>
                 <DuplicateFileTable files={drive} rootName={MY_DRIVE} />
               </section>
             )}
+            <MatchDetails
+              fingerprint={getFingerprint(group)}
+              algorithms={algorithms}
+              isVerified
+              sizeBytes={group.sizeBytes}
+              groupId={group.id}
+              driveFiles={listDriveIds(drive)}
+            />
           </>
         )}
       </div>

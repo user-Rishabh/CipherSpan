@@ -3,6 +3,7 @@ import { CircleAlert, CircleCheck, CircleSlash, type LucideIcon } from 'lucide-r
 import { ScanIssues } from '@/components/scanner/scan-issues'
 import { StatList } from '@/components/scanner/stat-list'
 import { Card } from '@/components/ui/card'
+import { DetailList, TechnicalDetails } from '@/components/ui/technical-details'
 import { formatBytes, formatCount, formatDuration } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { FinishedScanStatus, ScanIssue, ScanProgress } from '@/types'
@@ -11,10 +12,10 @@ const OUTCOMES: Record<
   FinishedScanStatus,
   { title: string; note: string | null; icon: LucideIcon; tone: string }
 > = {
-  completed: { title: 'Scan completed', note: null, icon: CircleCheck, tone: 'text-success' },
+  completed: { title: 'Scan finished', note: null, icon: CircleCheck, tone: 'text-success' },
   cancelled: {
-    title: 'Scan cancelled',
-    note: 'These results cover only the files found before you cancelled.',
+    title: 'You stopped the scan',
+    note: 'These results cover only the files found before you stopped.',
     icon: CircleSlash,
     tone: 'text-muted-foreground',
   },
@@ -47,14 +48,29 @@ export function ScanSummary({ status, progress, issues }: ScanSummaryProps) {
         <div className="mt-5">
           <StatList
             stats={[
-              { label: 'Total files', value: formatCount(progress.filesDiscovered) },
+              { label: 'Files found', value: formatCount(progress.filesDiscovered) },
               { label: 'Total size', value: formatBytes(progress.bytesDiscovered) },
-              { label: 'Skipped files', value: formatCount(progress.filesSkipped) },
-              { label: 'Scan errors', value: formatCount(progress.errorCount) },
-              { label: 'Time taken', value: progress.elapsedMs < 1000 ? 'Under 1 s' : formatDuration(progress.elapsedMs) },
             ]}
           />
         </div>
+        {issueCount > 0 && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            {formatCount(issueCount)} {issueCount === 1 ? "item couldn't" : "items couldn't"} be
+            included. The list below says why.
+          </p>
+        )}
+        <TechnicalDetails className="mt-4">
+          <DetailList
+            items={[
+              ['Files skipped', formatCount(progress.filesSkipped)],
+              ['Errors', formatCount(progress.errorCount)],
+              [
+                'Time taken',
+                progress.elapsedMs < 1000 ? 'Under 1 s' : formatDuration(progress.elapsedMs),
+              ],
+            ]}
+          />
+        </TechnicalDetails>
       </div>
       {issues.length > 0 && <ScanIssues issues={issues} total={issueCount} />}
     </Card>

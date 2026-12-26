@@ -33,10 +33,7 @@ const LOWERED: Record<RecommendationConfidence, RecommendationConfidence> = {
  * Returns null when the group is not verified and must not be advised on.
  */
 export function recommendMaster(
-  group: Pick<
-    StagingGroup,
-    'files' | 'sha256' | 'fingerprint' | 'sizeBytes' | 'verification'
-  >,
+  group: Pick<StagingGroup, 'files' | 'sha256' | 'fingerprint' | 'sizeBytes' | 'verification'>,
 ): MasterRecommendation | null {
   const { files, verification } = group
   if (verification !== 'verified' || !getGroupChecks(group).isIdentical) return null
@@ -56,7 +53,9 @@ export function recommendMaster(
     )
   }
   if (new Set(files.map((file) => file.sourceKind)).size > 1) {
-    cautions.push('The copies are in different storage sources, which this comparison ignores.')
+    cautions.push(
+      "The copies are in different places. This suggestion doesn't take that into account.",
+    )
   }
 
   const foreign = files.filter((file) => file.drive?.ownedByMe === false).length

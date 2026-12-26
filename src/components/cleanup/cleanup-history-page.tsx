@@ -5,7 +5,6 @@ import { CleanupHistory } from '@/components/cleanup/cleanup-history'
 import { HistoryScope } from '@/components/cleanup/history-scope'
 import { DriveCleanupHistory } from '@/components/drive-cleanup/drive-cleanup-history'
 import { PageHeader } from '@/components/layout/page-header'
-import { SectionTabs } from '@/components/layout/section-tabs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -20,10 +19,9 @@ export function CleanupHistoryPage() {
   return (
     <>
       <PageHeader
-        title="Cleanup History"
-        description="Your cleanups in this browser, with the result for each file. Files on this computer are deleted. Files in Google Drive are moved to its trash."
+        title="Activity"
+        description="The duplicates you have removed, with the result for each file."
       />
-      <SectionTabs section="cleanup" />
       <div className="mt-8 space-y-8">
         <HistoryScope />
         {local.length > 0 && <CleanupHistory reports={local} />}
@@ -32,11 +30,11 @@ export function CleanupHistoryPage() {
           <Card>
             <EmptyState
               icon={History}
-              title="No cleanups yet"
-              description="Stage the groups you have reviewed, then clean them up. The record of each cleanup will be kept here."
+              title="Nothing removed yet"
+              description="When you remove duplicate files, a list of them is kept here."
               action={
                 <Button asChild variant="outline">
-                  <Link to={ROUTES.staging}>Go to Staging & Review</Link>
+                  <Link to={ROUTES.staging}>Review Files</Link>
                 </Button>
               }
             />

@@ -1,9 +1,9 @@
-import { DetectionPanel } from '@/components/duplicates/detection-panel'
 import { PageHeader } from '@/components/layout/page-header'
+import { FileListSection } from '@/components/scanner/file-list-section'
+import { FindDuplicatesPanel } from '@/components/scanner/find-duplicates-panel'
 import { FolderSelector } from '@/components/scanner/folder-selector'
-import { HashingPanel } from '@/components/scanner/hashing-panel'
+import { ScanIntro } from '@/components/scanner/scan-intro'
 import { ScanProgress } from '@/components/scanner/scan-progress'
-import { ScanSteps } from '@/components/scanner/scan-steps'
 import { ScanSummary } from '@/components/scanner/scan-summary'
 import { ScannedFilesTable } from '@/components/scanner/scanned-files-table'
 import { UnsupportedBrowser } from '@/components/scanner/unsupported-browser'
@@ -24,8 +24,8 @@ export function ScanPage() {
   return (
     <>
       <PageHeader
-        title="Local Files"
-        description="Choose a folder and CipherSpan lists every file inside it, including subfolders. Scanning only reads your files, on this device. Nothing is moved, changed or uploaded."
+        title="My Computer"
+        description="Find duplicate files in a folder on this computer. Looking never moves, changes or uploads anything."
       />
 
       <div className="mt-8 space-y-8">
@@ -50,23 +50,22 @@ export function ScanPage() {
           <>
             <ScanSummary status={outcome} progress={progress} issues={state.issues} />
             {outcome === 'completed' && progress.scanId && state.files.length > 0 && (
-              <>
-                <HashingPanel
-                  scanId={progress.scanId}
-                  files={state.files}
-                  totalBytes={progress.bytesDiscovered}
-                />
-                <DetectionPanel />
-              </>
+              <FindDuplicatesPanel
+                scanId={progress.scanId}
+                scannedFiles={state.files}
+                totalBytes={progress.bytesDiscovered}
+              />
             )}
             {/* After a failure, an empty list does not mean the folder is empty. */}
             {(outcome === 'completed' || state.files.length > 0) && (
-              <ScannedFilesTable key={progress.scanId} files={state.files} rootName={root.name} />
+              <FileListSection count={state.files.length}>
+                <ScannedFilesTable key={progress.scanId} files={state.files} rootName={root.name} />
+              </FileListSection>
             )}
           </>
         )}
 
-        {!root && <ScanSteps />}
+        {!root && <ScanIntro />}
       </div>
     </>
   )

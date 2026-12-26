@@ -36,9 +36,9 @@ export function FolderSelector({
         </p>
       )}
       <div className="flex flex-col gap-3 rounded-b-lg border-t bg-muted/60 p-5 sm:flex-row sm:items-center">
-        <Button onClick={onSelect} disabled={busy}>
+        <Button variant={hasFolder ? 'outline' : 'default'} onClick={onSelect} disabled={busy}>
           <FolderOpen aria-hidden />
-          Select Folder to Scan
+          {hasFolder ? 'Choose Another Folder' : 'Choose a Folder'}
         </Button>
         {hasFolder && (
           <Button variant="outline" onClick={onRescan} disabled={busy}>
@@ -48,7 +48,7 @@ export function FolderSelector({
         )}
         {status === 'requesting-permission' && (
           <p role="status" className="text-sm text-muted-foreground">
-            Waiting for you to choose a folder and allow access.
+            Choose a folder in the window that opened, then allow your browser to view it.
           </p>
         )}
       </div>

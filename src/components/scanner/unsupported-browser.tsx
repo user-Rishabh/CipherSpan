@@ -7,12 +7,12 @@ const MESSAGES = {
   'unsupported-browser': {
     title: "This browser can't scan folders",
     description:
-      "It doesn't support the File System Access API that CipherSpan uses to read folders. Open CipherSpan in Chrome or Edge on a computer.",
+      'Open CipherSpan in Chrome or Edge on a computer to scan a folder. You can still use Google Drive here.',
   },
   'insecure-context': {
     title: 'Scanning needs a secure connection',
     description:
-      'Browsers only allow folder access on secure pages. Open CipherSpan at an https address, or at localhost during development.',
+      'Browsers only allow folder access on secure pages. Open CipherSpan at an address that starts with https.',
   },
 } as const
 

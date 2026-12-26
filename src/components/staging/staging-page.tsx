@@ -30,21 +30,21 @@ export function StagingPage() {
   return (
     <>
       <PageHeader
-        title="Staging & Review"
-        description="Choose which copy to keep in each group, and plan what could be removed. Nothing is deleted on this page."
+        title="Review Files"
+        description="Choose which copy to keep, and mark the others for removal. Nothing is deleted on this page."
       />
-      <SectionTabs section="staging" />
+      <SectionTabs section="review" />
       <div className="mt-8 space-y-8">
         {!isPersistent && (
           <p role="alert" className="text-sm text-destructive">
             This browser didn't save your latest decisions. They will be lost when you close or
-            reload the page, so export the plan to keep it.
+            reload the page, so download your choices to keep them.
           </p>
         )}
 
         {!isLoaded && (
           <Card role="status" className="space-y-4 p-5">
-            <span className="sr-only">Loading saved plans</span>
+            <span className="sr-only">Loading your saved choices</span>
             <Skeleton className="h-5 w-1/3" />
             <Skeleton className="h-8 w-2/3" />
           </Card>
@@ -65,16 +65,18 @@ export function StagingPage() {
           <Card>
             <EmptyState
               icon={Inbox}
-              title="No plan yet"
-              description="Find duplicates in a folder first. Each group of identical files can then be reviewed here."
+              title="Nothing to review yet"
+              description="Find duplicate files in a folder first. Then choose here which copies to keep."
               action={
                 canStartPlan ? (
                   <Button onClick={() => void staging.syncDetection(detection, rootName)}>
-                    Start a New Plan
+                    Start Reviewing
                   </Button>
                 ) : (
                   <Button asChild variant="outline">
-                    <Link to={ROUTES.duplicates}>Go to Duplicates</Link>
+                    <Link to={detection === null ? ROUTES.scan : ROUTES.duplicates}>
+                      {detection === null ? 'Open My Computer' : 'See Duplicates'}
+                    </Link>
                   </Button>
                 )
               }

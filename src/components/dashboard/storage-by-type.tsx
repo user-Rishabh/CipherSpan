@@ -21,15 +21,15 @@ export function StorageByType({ localFiles, driveFiles }: StorageByTypeProps) {
   const widest = Math.max(0, ...shares.map(({ bytes }) => bytes))
   const scope =
     localFiles.length > 0 && driveFiles.length > 0
-      ? 'Local files and Google Drive together'
+      ? 'My Computer and Google Drive together'
       : localFiles.length > 0
-        ? 'Local files'
+        ? 'My Computer'
         : 'Google Drive'
 
   return (
     <Card className="flex flex-col">
       <div className="px-5 pt-5">
-        <h2 className="font-semibold">Storage by file type</h2>
+        <h2 className="font-semibold">What uses your space</h2>
         {shares.length > 0 && <p className="mt-0.5 text-sm text-muted-foreground">{scope}</p>}
       </div>
       {shares.length === 0 ? (

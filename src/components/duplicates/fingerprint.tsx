@@ -43,11 +43,11 @@ export function Fingerprint({ value, algorithm = 'sha256', isVerified }: Fingerp
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="text-sm text-muted-foreground">
-          {label} fingerprint{isVerified && ', the same for the full content of every copy'}
+          {label} checksum{isVerified && ', the same for every copy'}
         </p>
         <p className="mt-1 font-mono text-[0.8125rem] break-all">{value}</p>
       </div>
-      <Button variant="outline" aria-label={`Copy ${label} fingerprint`} onClick={copy}>
+      <Button variant="outline" aria-label={`Copy ${label} checksum`} onClick={copy}>
         {status === 'copied' ? <Check aria-hidden /> : <Copy aria-hidden />}
         <span aria-live="polite">{COPY_LABELS[status]}</span>
       </Button>

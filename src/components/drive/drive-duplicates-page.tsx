@@ -66,15 +66,17 @@ export function DriveDuplicatesPage() {
         <Card>
           <EmptyState
             icon={Copy}
-            title={isScanning ? 'Google Drive is being scanned' : 'No Drive files to compare yet'}
+            title={
+              isScanning ? 'Still looking through Google Drive' : 'Google Drive not scanned yet'
+            }
             description={
               isScanning
-                ? 'You can find duplicates once the scan is finished.'
-                : 'Connect Google Drive and scan it first. You do not need to scan a folder on this computer.'
+                ? 'You can find duplicates as soon as the scan is finished.'
+                : 'Connect Google Drive and scan it first. Its duplicate files will then be listed here.'
             }
             action={
               <Button asChild variant="outline">
-                <Link to={ROUTES.drive}>Go to Drive Files</Link>
+                <Link to={ROUTES.drive}>{isScanning ? 'See Progress' : 'Open Google Drive'}</Link>
               </Button>
             }
           />
@@ -90,9 +92,11 @@ export function DriveDuplicatesPage() {
           description={
             hasFailed
               ? 'Something went wrong while comparing the files. Your files were not affected.'
-              : `${formatCount(files.length)} Drive ${files.length === 1 ? 'file' : 'files'} can be checked by size and by the checksums from Google.`
+              : `${formatCount(files.length)} Drive ${files.length === 1 ? 'file is' : 'files are'} ready to be compared.`
           }
-          action={<Button onClick={detect}>{hasFailed ? 'Try Again' : 'Find Duplicates'}</Button>}
+          action={
+            <Button onClick={detect}>{hasFailed ? 'Try Again' : 'Find Duplicate Files'}</Button>
+          }
         />
       </Card>
     )
@@ -101,9 +105,9 @@ export function DriveDuplicatesPage() {
   return (
     <>
       <PageHeader
-        title="Duplicate Groups"
-        documentTitle="Google Drive Duplicate Groups"
-        description="Files within your Google Drive that have exactly the same content, whatever their names or folders."
+        title="Duplicates"
+        documentTitle="Google Drive Duplicates"
+        description="Files in your Google Drive that are exactly the same inside, even if their names differ."
       />
       <SectionTabs section="duplicates" />
       <div className="mt-8 space-y-8">{getContent()}</div>

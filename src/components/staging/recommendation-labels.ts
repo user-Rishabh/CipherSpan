@@ -1,8 +1,8 @@
 import type { RecommendationConfidence } from '@/types'
 
 export const CONFIDENCE_LABELS: Record<RecommendationConfidence, string> = {
-  high: 'High confidence: several signs agree',
-  medium: 'Medium confidence: the signs lean this way, but check the files',
-  low: 'Low confidence: only a slight lead, so check the files yourself',
-  none: 'No recommendation',
+  high: 'Strong suggestion: several signs agree',
+  medium: 'Good suggestion: but have a look at the files',
+  low: 'Weak suggestion: check the files yourself',
+  none: 'No suggestion',
 }

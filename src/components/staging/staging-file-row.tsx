@@ -14,20 +14,20 @@ const ROLES: Record<FileRole, { label: string; row: string; text: string }> = {
   undecided: { label: 'Not decided', row: 'border-l-transparent', text: 'text-muted-foreground' },
   retained: { label: 'Will be kept', row: 'border-l-success bg-success/5', text: 'text-success' },
   candidate: {
-    label: 'Proposed for removal',
+    label: 'Marked for removal',
     row: 'border-l-destructive bg-destructive/5',
     text: 'text-destructive',
   },
   excluded: {
-    label: 'Excluded from cleanup',
+    label: 'Also kept',
     row: 'border-l-input',
     text: 'text-muted-foreground',
   },
 }
 
 const SOURCE_LABELS: Record<FileSourceKind, string> = {
-  local: 'Local Storage',
-  'google-drive': 'Google Drive',
+  local: 'On this computer',
+  'google-drive': 'In Google Drive',
 }
 
 interface StagingFileRowProps {
@@ -71,7 +71,7 @@ export function StagingFileRow({
           {file.name}
           {isRecommended && (
             <span className="ml-2 inline-block rounded-sm bg-accent px-1.5 py-0.5 text-[0.8125rem] leading-none text-accent-foreground">
-              Recommended
+              Best copy
             </span>
           )}
         </p>
@@ -81,15 +81,15 @@ export function StagingFileRow({
           {file.modifiedAt ? formatDateTime(file.modifiedAt) : 'at an unknown time'}
         </p>
         <p className="mt-0.5 text-muted-foreground">
-          {SOURCE_LABELS[file.sourceKind]},{' '}
-          {isVerified
-            ? file.drive
-              ? 'fingerprint from Google matches'
-              : 'content verified when scanned'
-            : 'content not verified'}
+          {SOURCE_LABELS[file.sourceKind]}
+          {!isVerified && ', match not confirmed'}
           {file.drive?.ownedByMe === false && ', owned by someone else'}
           {file.drive?.webViewLink && (
-            <DriveLink name={file.name} href={file.drive.webViewLink} className="ml-1 align-middle" />
+            <DriveLink
+              name={file.name}
+              href={file.drive.webViewLink}
+              className="ml-1 align-middle"
+            />
           )}
         </p>
         {assessment && <FileAssessment assessment={assessment} />}
@@ -98,12 +98,12 @@ export function StagingFileRow({
         <span className={cn('text-sm font-medium', text)}>{label}</span>
         <Button
           variant="outline"
-          className="w-24"
+          className="w-36"
           disabled={isRetained || isGroupExcluded}
-          aria-label={`${isFileExcluded ? 'Include' : 'Exclude'} ${file.relativePath}`}
+          aria-label={`${isFileExcluded ? 'Allow removal of' : 'Also keep'} ${file.relativePath}`}
           onClick={() => staging.setFileExcluded(groupId, file.id, !isFileExcluded)}
         >
-          {isFileExcluded ? 'Include' : 'Exclude'}
+          {isFileExcluded ? 'Allow Removal' : 'Keep This Too'}
         </Button>
       </div>
     </li>

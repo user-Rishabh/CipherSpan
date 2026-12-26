@@ -1,9 +1,8 @@
-import { getDriveCounts } from '@/components/drive/drive-labels'
 import { StatList } from '@/components/scanner/stat-list'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import type { DriveScanProgress } from '@/core/drive/drive-types'
-import { formatDuration } from '@/lib/format'
+import { formatCount, formatDuration } from '@/lib/format'
 
 interface DriveScanProgressCardProps {
   progress: DriveScanProgress
@@ -16,10 +15,10 @@ export function DriveScanProgressCard({ progress, onCancel }: DriveScanProgressC
     <Card className="p-5">
       <div className="flex items-start justify-between gap-4">
         <h2 role="status" className="font-semibold">
-          Scanning Google Drive
+          Looking through Google Drive
         </h2>
         <Button variant="outline" onClick={onCancel}>
-          Cancel Scan
+          Stop
         </Button>
       </div>
       {/* No value: Google does not say how many files there are. */}
@@ -32,14 +31,14 @@ export function DriveScanProgressCard({ progress, onCancel }: DriveScanProgressC
       </div>
       <p className="mt-3 text-sm text-muted-foreground">
         {waitingMs === null
-          ? 'Reading the file list from Google.'
-          : `Google didn't answer in time or is limiting requests. Trying again in about ${Math.ceil(waitingMs / 1000)} s.`}
+          ? 'Reading file details from Google.'
+          : `Google needs a moment. Trying again in about ${Math.ceil(waitingMs / 1000)} s.`}
       </p>
       <div className="mt-5">
         <StatList
           stats={[
-            ...getDriveCounts(progress),
-            { label: 'Elapsed time', value: formatDuration(progress.elapsedMs) },
+            { label: 'Files found', value: formatCount(progress.filesDiscovered) },
+            { label: 'Time so far', value: formatDuration(progress.elapsedMs) },
           ]}
         />
       </div>

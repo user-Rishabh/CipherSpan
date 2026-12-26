@@ -27,11 +27,11 @@ export function DriveStagingPage() {
   return (
     <StagingContext value={CONTEXT}>
       <PageHeader
-        title="Staging & Review"
-        documentTitle="Google Drive Staging & Review"
-        description="Choose which file to keep in each group, and mark the others as proposed for removal. Nothing in Google Drive is changed on this page."
+        title="Review Files"
+        documentTitle="Review Google Drive Files"
+        description="Choose which copy to keep, and mark the others for removal. Nothing in Google Drive is changed on this page."
       />
-      <SectionTabs section="staging" />
+      <SectionTabs section="review" />
       <div className="mt-8 space-y-8">
         {!isPersistent && (
           <p role="alert" className="text-sm text-destructive">
@@ -41,7 +41,7 @@ export function DriveStagingPage() {
         )}
         {!isLoaded && (
           <Card role="status" className="space-y-4 p-5">
-            <span className="sr-only">Loading saved plans</span>
+            <span className="sr-only">Loading your saved choices</span>
             <Skeleton className="h-5 w-1/3" />
             <Skeleton className="h-8 w-2/3" />
           </Card>
@@ -60,14 +60,16 @@ export function DriveStagingPage() {
           <Card>
             <EmptyState
               icon={Inbox}
-              title="No Drive plan yet"
-              description="Find duplicates in Google Drive first. Each group of identical files can then be reviewed here."
+              title="Nothing to review yet"
+              description="Find duplicate files in Google Drive first. Then choose here which copies to keep."
               action={
                 result && result.groups.length > 0 ? (
-                  <Button onClick={detect}>Start a New Plan</Button>
+                  <Button onClick={detect}>Start Reviewing</Button>
                 ) : (
                   <Button asChild variant="outline">
-                    <Link to={ROUTES.driveDuplicates}>Go to Drive Duplicates</Link>
+                    <Link to={result ? ROUTES.driveDuplicates : ROUTES.drive}>
+                      {result ? 'See Duplicates' : 'Open Google Drive'}
+                    </Link>
                   </Button>
                 )
               }

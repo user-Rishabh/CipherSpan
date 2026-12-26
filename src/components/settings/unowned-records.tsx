@@ -13,15 +13,15 @@ export function UnownedRecords() {
   return (
     <div className="flex flex-col items-start gap-4 border-t p-5 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h3 className="font-medium">Records from an earlier version</h3>
+        <h3 className="font-medium">Activity from an earlier version</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          This browser still holds plans and cleanup records that don't say whose they are.
-          CipherSpan doesn't show them to anyone.
+          This browser still holds choices and activity that don't say whose they are. CipherSpan
+          doesn't show them to anyone.
         </p>
       </div>
       <ConfirmButton
-        label="Delete Old Records"
-        confirmLabel="Confirm Delete Old Records"
+        label="Delete Old Activity"
+        confirmLabel="Confirm Delete Old Activity"
         onConfirm={() => void deleteUnownedRecords().then(() => setIsShown(false))}
       />
     </div>

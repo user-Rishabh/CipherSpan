@@ -29,7 +29,7 @@ export function useFileSources(): readonly FileSource[] {
       {
         id: 'local',
         kind: 'local',
-        label: 'Local Storage',
+        label: 'My Computer',
         connection: root
           ? { status: 'connected', connectedAt: root.grantedAt }
           : { status: 'disconnected' },

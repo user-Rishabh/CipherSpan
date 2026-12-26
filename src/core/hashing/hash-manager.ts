@@ -1,20 +1,14 @@
 import { HashQueue, type HashQueueOptions } from '@/core/hashing/hash-queue'
 import { HashSessionError, type HashingState } from '@/core/hashing/hash-types'
 import { ObservableState } from '@/core/observable-state'
-import type {
-  ActiveHashJob,
-  FileNode,
-  HashFailure,
-  HashingProgress,
-  HashOutcome,
-} from '@/types'
+import type { ActiveHashJob, FileNode, HashFailure, HashingProgress, HashOutcome } from '@/types'
 
 /** How often a running session publishes its state, however many files it handles. */
 export const HASH_PUBLISH_INTERVAL_MS = 200
 
 export const MAX_FAILURE_DETAILS = 200
 
-const UNEXPECTED_FAILURE = 'Hashing stopped because of an unexpected problem. Try again.'
+const UNEXPECTED_FAILURE = 'The check stopped because of an unexpected problem. Try again.'
 const ACCESS_DENIED =
   'CipherSpan no longer has permission to read this folder. Allow access when asked, or select the folder again.'
 
@@ -108,10 +102,7 @@ export class HashManager {
 
       session.startedTick = performance.now()
       session.queue = this.#createQueue(session)
-      session.timer = setInterval(
-        () => this.#publish(session, 'hashing'),
-        HASH_PUBLISH_INTERVAL_MS,
-      )
+      session.timer = setInterval(() => this.#publish(session, 'hashing'), HASH_PUBLISH_INTERVAL_MS)
       this.#publish(session, 'hashing')
       await session.queue.run()
       this.#finish(session, 'completed')

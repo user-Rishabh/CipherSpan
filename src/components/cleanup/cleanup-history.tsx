@@ -16,18 +16,18 @@ function PastCleanup({ report }: { report: CleanupReport }) {
         <div className="min-w-0">
           <h3 className="font-medium break-words">{rootName}</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {SESSION_LABELS[status]}, started {formatDateTime(startedAt)}
+            {SESSION_LABELS[status]}, {formatDateTime(startedAt)}
           </p>
           <p className="mt-1 text-sm">
-            {formatCount(totals.deletedFiles)} deleted, {formatBytes(totals.recoveredBytes)}{' '}
-            recovered{problems > 0 && `, ${formatCount(problems)} not deleted`}
+            {formatCount(totals.deletedFiles)} deleted, {formatBytes(totals.recoveredBytes)} freed
+            {problems > 0 && `, ${formatCount(problems)} not deleted`}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <ReportExportButtons report={report} />
           <ConfirmButton
-            label="Delete Record"
-            confirmLabel="Confirm Delete Record"
+            label="Delete Entry"
+            confirmLabel="Confirm Delete Entry"
             onConfirm={() => void cleanup.deleteReport(report.sessionId)}
           />
         </div>
@@ -47,7 +47,7 @@ export function CleanupHistory({ reports }: { reports: readonly CleanupReport[] 
   return (
     <section aria-labelledby="history-heading">
       <h2 id="history-heading" className="font-semibold">
-        Local files
+        Deleted from this computer
       </h2>
       <Card className="mt-3 overflow-hidden">
         <ul className="divide-y">

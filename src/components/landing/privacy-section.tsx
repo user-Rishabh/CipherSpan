@@ -11,17 +11,17 @@ const BrandScene = lazy(() => import('@/components/landing/brand-scene'))
 const FACTS = [
   {
     title: 'Local files stay local',
-    description: 'Your browser reads and compares them. Their content is never uploaded.',
+    description: 'Your browser reads and compares them. Their contents are never uploaded.',
   },
   {
     title: 'Drive scans can only look',
     description:
-      'They see names, sizes and checksums. Moving files to the trash needs a second permission, which you can leave off.',
+      'They see file details, such as names and sizes. Moving files to Trash needs a second permission, and you decide when to give it.',
   },
   {
-    title: 'No CipherSpan account',
+    title: 'No new account needed',
     description:
-      'Your Google sign-in is held in memory and is gone when you close the page. Plans and reports are saved in your browser.',
+      'Use Google, or no account at all. Your sign-in ends when you close the page. Your choices and activity are saved only in your browser.',
   },
 ] as const
 

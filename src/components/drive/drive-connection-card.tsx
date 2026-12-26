@@ -64,7 +64,12 @@ export function DriveConnectionCard({
 
       <div className="flex flex-wrap items-center gap-3 rounded-b-lg border-t bg-muted/60 p-5">
         {auth.status === 'disconnected' && (
-          <Button onClick={onConnect}>Connect Google Drive</Button>
+          <>
+            <Button onClick={onConnect}>Connect Google Drive</Button>
+            <p className="text-sm text-muted-foreground">
+              You sign in with Google. CipherSpan never sees your password.
+            </p>
+          </>
         )}
         {auth.status === 'connecting' && (
           <>
@@ -79,14 +84,18 @@ export function DriveConnectionCard({
         )}
         {auth.status === 'expired' && <Button onClick={onConnect}>Connect Again</Button>}
         {auth.status === 'connected' && (
-          <Button onClick={onScan} disabled={isScanning}>
+          <Button
+            variant={hasScanned ? 'outline' : 'default'}
+            onClick={onScan}
+            disabled={isScanning}
+          >
             {hasScanned ? <RefreshCw aria-hidden /> : <ScanSearch aria-hidden />}
-            {hasScanned ? 'Refresh' : 'Start Scan'}
+            {hasScanned ? 'Scan Again' : 'Scan Google Drive'}
           </Button>
         )}
         {(auth.status === 'connected' || auth.status === 'expired') && (
           <Button variant="outline" onClick={onDisconnect}>
-            Disconnect Google Drive
+            Disconnect
           </Button>
         )}
       </div>

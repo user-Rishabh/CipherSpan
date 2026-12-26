@@ -46,8 +46,8 @@ export function CleanupConfirmation({
             Delete {files.toLowerCase()} from {rootName}?
           </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            They use {formatBytes(totalBytes)} in total. The browser deletes files directly: they
-            may not go to the Recycle Bin, and CipherSpan can't bring them back.
+            This frees up {formatBytes(totalBytes)}. The files may not go to the Recycle Bin, and
+            CipherSpan can't bring them back.
           </DialogDescription>
         </div>
         <ul

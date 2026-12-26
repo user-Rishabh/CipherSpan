@@ -1,13 +1,20 @@
 import { FileSearch, FolderOpen } from 'lucide-react'
 import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 
-import { HashCell } from '@/components/scanner/hash-cell'
+import { HashCell, hasTechnicalInfo } from '@/components/scanner/hash-cell'
 import { SortableHeader } from '@/components/scanner/sortable-header'
 import { TablePagination } from '@/components/scanner/table-pagination'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SearchInput } from '@/components/ui/search-input'
-import { describeFileType, filterFiles, getLocation, sortFiles, type FileSort, type FileSortKey } from '@/lib/file-list'
+import {
+  describeFileType,
+  filterFiles,
+  getLocation,
+  sortFiles,
+  type FileSort,
+  type FileSortKey,
+} from '@/lib/file-list'
 import { formatBytes, formatCount, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { FileNode } from '@/types'
@@ -27,15 +34,15 @@ function firstDirection(key: FileSortKey): FileSort['direction'] {
   return key === 'size' || key === 'modified' ? 'descending' : 'ascending'
 }
 
-/** Last column of the table. By default it shows hashes once there are any. */
+/** Last column of the table. Technical details replace it while the user asks for them. */
 interface ExtraColumn {
   label: string
   /** Renders a complete table cell. */
   render: (file: FileNode) => ReactNode
 }
 
-const HASH_COLUMN: ExtraColumn = {
-  label: 'SHA-256',
+const TECHNICAL_COLUMN: ExtraColumn = {
+  label: 'Technical details',
   render: (file) => <HashCell file={file} />,
 }
 
@@ -85,22 +92,23 @@ interface ScannedFilesTableProps {
 export function ScannedFilesTable({
   files,
   rootName,
-  title = 'Scanned files',
-  emptyDescription = `No readable files were found in "${rootName}". Select another folder to scan.`,
+  title = 'All files',
+  emptyDescription = `No readable files were found in "${rootName}". Choose another folder.`,
   extraColumn,
   children,
 }: ScannedFilesTableProps) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<FileSort>({ key: 'size', direction: 'descending' })
   const [page, setPage] = useState(0)
+  const [showsTechnical, setShowsTechnical] = useState(false)
 
   // Typing and header clicks stay responsive while a long list is recalculated.
   const deferredQuery = useDeferredValue(query)
   const deferredSort = useDeferredValue(sort)
   const sorted = useMemo(() => sortFiles(files, deferredSort), [files, deferredSort])
   const matches = useMemo(() => filterFiles(sorted, deferredQuery), [sorted, deferredQuery])
-  const hasHashes = useMemo(() => files.some((file) => file.hashStatus !== 'pending'), [files])
-  const lastColumn = extraColumn ?? (hasHashes ? HASH_COLUMN : null)
+  const canShowTechnical = useMemo(() => files.some(hasTechnicalInfo), [files])
+  const lastColumn = showsTechnical && canShowTechnical ? TECHNICAL_COLUMN : (extraColumn ?? null)
   const isUpdating = query !== deferredQuery || sort !== deferredSort
 
   function changeSort(key: FileSortKey) {
@@ -164,7 +172,7 @@ export function ScannedFilesTable({
                 <col className="w-32" />
                 <col className="w-28" />
                 <col className="w-52" />
-                {lastColumn && <col className="w-44" />}
+                {lastColumn && <col className="w-52" />}
               </colgroup>
               <thead className="border-b bg-muted/60">
                 <tr>
@@ -205,6 +213,17 @@ export function ScannedFilesTable({
           onPageChange={setPage}
         />
       </Card>
+      {canShowTechnical && (
+        <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={showsTechnical}
+            onChange={(event) => setShowsTechnical(event.target.checked)}
+            className="size-4 accent-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
+          />
+          Show technical details
+        </label>
+      )}
     </section>
   )
 }

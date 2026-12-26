@@ -3,14 +3,15 @@ import { CircleAlert, CircleCheck, CircleSlash } from 'lucide-react'
 import { DRIVE_ERROR_MESSAGES, getDriveCounts } from '@/components/drive/drive-labels'
 import { StatList } from '@/components/scanner/stat-list'
 import { Card } from '@/components/ui/card'
+import { DetailList, TechnicalDetails } from '@/components/ui/technical-details'
 import type { DriveErrorKind, DriveScanProgress } from '@/core/drive/drive-types'
 import { formatCount, formatDuration } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const OUTCOMES = {
-  completed: { title: 'Drive scan completed', icon: CircleCheck, tone: 'text-success' },
-  cancelled: { title: 'Drive scan cancelled', icon: CircleSlash, tone: 'text-muted-foreground' },
-  failed: { title: 'Drive scan stopped early', icon: CircleAlert, tone: 'text-destructive' },
+  completed: { title: 'Google Drive scan finished', icon: CircleCheck, tone: 'text-success' },
+  cancelled: { title: 'You stopped the scan', icon: CircleSlash, tone: 'text-muted-foreground' },
+  failed: { title: 'The scan stopped early', icon: CircleAlert, tone: 'text-destructive' },
 }
 
 interface DriveScanSummaryProps {
@@ -40,25 +41,40 @@ export function DriveScanSummary({ status, progress, failure }: DriveScanSummary
       {progress.unreadableEntries > 0 && (
         <p className="mt-1 text-sm text-muted-foreground">
           {formatCount(progress.unreadableEntries)} more{' '}
-          {progress.unreadableEntries === 1 ? 'entry was' : 'entries were'} left out, because Google
-          sent no usable name or ID.
+          {progress.unreadableEntries === 1 ? 'file was' : 'files were'} left out, because Google
+          didn't send enough details.
         </p>
       )}
       <div className="mt-5">
         <StatList
           stats={[
-            ...getDriveCounts(progress),
+            { label: 'Files found', value: formatCount(progress.filesDiscovered) },
             {
-              label: 'Time taken',
-              value: progress.elapsedMs < 1000 ? 'Under 1 s' : formatDuration(progress.elapsedMs),
+              label: 'Files that can be compared',
+              value: formatCount(progress.filesByClass.comparable),
             },
           ]}
         />
       </div>
       <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-        Supported files have a size and at least one checksum from Google, so they can be compared
-        exactly. The others can't.
+        Some files, such as Google Docs, Sheets and Slides, can't be compared. They are never called
+        duplicates.
       </p>
+      <TechnicalDetails label="Scan details" className="mt-4">
+        <p className="mb-3 max-w-prose leading-relaxed text-muted-foreground">
+          A file can be compared if Google reports its size and at least one checksum, SHA-256 or
+          MD5.
+        </p>
+        <DetailList
+          items={[
+            ...getDriveCounts(progress).map(({ label, value }) => [label, value] as const),
+            [
+              'Time taken',
+              progress.elapsedMs < 1000 ? 'Under 1 s' : formatDuration(progress.elapsedMs),
+            ],
+          ]}
+        />
+      </TechnicalDetails>
     </Card>
   )
 }

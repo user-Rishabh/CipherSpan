@@ -72,3 +72,10 @@ function compareText(a: string, b: string): number {
   if (a === b) return 0
   return a < b ? -1 : 1
 }
+
+/** Names with the IDs that tell Drive files apart. Several can have the same name. */
+export function listDriveIds(files: readonly FileNode[]): readonly { name: string; id: string }[] {
+  return files.flatMap(({ name, origin }) =>
+    origin.kind === 'google-drive' ? [{ name, id: origin.driveFileId }] : [],
+  )
+}

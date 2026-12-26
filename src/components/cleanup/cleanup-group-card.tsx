@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { Fingerprint } from '@/components/duplicates/fingerprint'
+import { MatchDetails } from '@/components/duplicates/match-details'
 import { TablePagination } from '@/components/scanner/table-pagination'
 import { CONFIDENCE_LABELS } from '@/components/staging/recommendation-labels'
 import { Button } from '@/components/ui/button'
@@ -71,7 +71,7 @@ export function CleanupGroupCard({ group, selection, rootName }: CleanupGroupCar
           <div className="min-w-0">
             <h3 className="font-semibold break-words">{retained.name}</h3>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Up to {formatBytes(candidates.length * sizeBytes)} recoverable
+              Up to {formatBytes(candidates.length * sizeBytes)} can be freed
             </p>
           </div>
           <Button
@@ -84,18 +84,21 @@ export function CleanupGroupCard({ group, selection, rootName }: CleanupGroupCar
             }
           >
             {areAllSelected
-              ? 'Clear This Group'
+              ? 'Clear Selection'
               : `Select ${candidates.length === 1 ? 'File' : `All ${formatCount(candidates.length)} Files`}`}
           </Button>
         </div>
-        <div className="mt-4">
-          <Fingerprint value={group.sha256} isVerified />
-        </div>
         <Recommendation group={group} />
+        <MatchDetails
+          fingerprint={{ algorithm: 'sha256', value: group.sha256 }}
+          isVerified
+          sizeBytes={sizeBytes}
+          groupId={group.id}
+        />
       </div>
 
       <div className="border-t border-l-4 border-l-success bg-success/5 px-5 py-4">
-        <p className="mb-1 text-sm font-medium text-success">Will be kept</p>
+        <p className="mb-1 text-sm font-medium text-success">You keep this file</p>
         <FileDetails file={retained} rootName={rootName} />
       </div>
       <ul className="divide-y border-t" aria-label="Files that can be deleted">
@@ -123,7 +126,7 @@ export function CleanupGroupCard({ group, selection, rootName }: CleanupGroupCar
                       checked ? 'text-destructive' : 'text-muted-foreground',
                     )}
                   >
-                    {checked ? 'Selected for deletion' : 'Not selected'}
+                    {checked ? 'Will be deleted' : 'Not selected, will stay'}
                   </span>
                   <FileDetails file={file} rootName={rootName} />
                 </span>

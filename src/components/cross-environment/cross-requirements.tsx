@@ -61,18 +61,18 @@ export function CrossRequirements({ matches }: { matches: CrossMatches }) {
 
   const localText: Record<SideStatus, string> = {
     missing: 'Scan a folder on this computer first.',
-    busy: 'The folder is being scanned or hashed.',
-    'needs-hashes': `${count(local.fileCount, 'file')} listed. Calculate their hashes to make them comparable.`,
+    busy: 'CipherSpan is still working on your folder.',
+    'needs-hashes': `${count(local.fileCount, 'file')} found. Next, select “Find Duplicate Files” on that page, so their contents are checked.`,
     ready:
       unhashed > 0
-        ? `${count(local.hashedCount, 'file')} ready. ${count(unhashed, 'file')} without a hash can't be confirmed.`
+        ? `${count(local.hashedCount, 'file')} ready. ${count(unhashed, 'file')} couldn't be checked, so they can't be matched.`
         : `${count(local.hashedCount, 'file')} ready.`,
   }
   const driveText: Record<SideStatus, string> = {
     missing: 'Connect Google Drive and scan it first.',
     busy: 'Google Drive is being scanned.',
     'needs-hashes': '',
-    ready: `${count(drive.fileCount, 'file')} listed. Google already provides the checksums.`,
+    ready: `${count(drive.fileCount, 'file')} ready.`,
   }
 
   return (
@@ -80,13 +80,13 @@ export function CrossRequirements({ matches }: { matches: CrossMatches }) {
       <div className="p-5">
         <h2 className="font-semibold">Compare this computer with Google Drive</h2>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          The two lists are compared in your browser by size and checksum. Nothing is uploaded,
-          downloaded or changed.
+          CipherSpan looks for files that you have in both places. Nothing is uploaded, downloaded
+          or changed.
         </p>
       </div>
       <ul className="divide-y border-y">
         <Side
-          title="Local Files"
+          title="My Computer"
           status={local.status}
           description={localText[local.status]}
           failure={local.failure}
@@ -108,7 +108,7 @@ export function CrossRequirements({ matches }: { matches: CrossMatches }) {
       )}
       <div className="p-5">
         <Button disabled={local.status !== 'ready' || drive.status !== 'ready'} onClick={match}>
-          {hasFailed ? 'Try Again' : 'Find Matches'}
+          {hasFailed ? 'Try Again' : 'Compare Local & Drive'}
         </Button>
       </div>
     </Card>

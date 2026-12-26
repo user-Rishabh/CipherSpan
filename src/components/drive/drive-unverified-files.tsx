@@ -12,7 +12,7 @@ type KindFilter = 'all' | 'workspace' | 'other'
 
 const FILTERS: readonly { value: KindFilter; label: string }[] = [
   { value: 'all', label: 'All files' },
-  { value: 'workspace', label: 'Workspace files' },
+  { value: 'workspace', label: 'Google Docs, Sheets, Slides' },
   { value: 'other', label: 'Other files' },
 ]
 
@@ -55,7 +55,7 @@ export function DriveUnverifiedFiles({ unverified }: { unverified: readonly Unve
       key={filter}
       files={files}
       rootName={MY_DRIVE}
-      title="Unable to verify"
+      title="Match not confirmed"
       emptyDescription="No files match this filter."
       extraColumn={reasonColumn}
     >
@@ -63,7 +63,7 @@ export function DriveUnverifiedFiles({ unverified }: { unverified: readonly Unve
         value={filter}
         options={FILTERS}
         label="Filter by kind of file"
-        className="sm:w-44"
+        className="sm:w-60"
         onChange={setFilter}
       />
     </ScannedFilesTable>

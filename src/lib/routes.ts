@@ -3,31 +3,42 @@ export const ROUTES = {
   landing: '/',
   signIn: '/sign-in',
 
-  overview: '/overview',
-  scan: '/local-files',
+  overview: '/home',
+  scan: '/my-computer',
   drive: '/google-drive',
   duplicates: '/duplicates',
   driveDuplicates: '/duplicates/google-drive',
-  crossDuplicates: '/duplicates/both',
-  staging: '/staging',
-  driveStaging: '/staging/google-drive',
-  crossStaging: '/staging/both',
-  intelligence: '/intelligence',
-  cleanup: '/cleanup',
-  driveCleanup: '/cleanup/google-drive',
-  cleanupHistory: '/cleanup/history',
+  crossDuplicates: '/duplicates/compare',
+  staging: '/review',
+  driveStaging: '/review/google-drive',
+  crossStaging: '/review/compare',
+  intelligence: '/review/recommendations',
+  cleanup: '/remove-duplicates',
+  driveCleanup: '/remove-duplicates/google-drive',
+  cleanupHistory: '/activity',
   settings: '/settings',
+  help: '/help',
 } as const
 
 /** Where a successful sign-in leads. */
 export const HOME_ROUTE = ROUTES.overview
 
-/** Addresses used before the redesign. */
+/** Addresses used by earlier versions, so that bookmarks keep working. */
 export const MOVED_ROUTES: Readonly<Record<string, string>> = {
+  '/overview': ROUTES.overview,
   '/scan': ROUTES.scan,
+  '/local-files': ROUTES.scan,
   '/google-drive/duplicates': ROUTES.driveDuplicates,
   '/google-drive/staging': ROUTES.driveStaging,
   '/google-drive/cleanup': ROUTES.driveCleanup,
+  '/duplicates/both': ROUTES.crossDuplicates,
+  '/staging': ROUTES.staging,
+  '/staging/google-drive': ROUTES.driveStaging,
+  '/staging/both': ROUTES.crossStaging,
+  '/intelligence': ROUTES.intelligence,
+  '/cleanup': ROUTES.cleanup,
+  '/cleanup/google-drive': ROUTES.driveCleanup,
+  '/cleanup/history': ROUTES.cleanupHistory,
 }
 
 /** Address the landing page had before it became the first page. */

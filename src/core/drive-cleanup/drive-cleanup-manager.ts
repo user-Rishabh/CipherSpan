@@ -34,20 +34,20 @@ export const CLEANUP_CONCURRENCY = 3
 
 const MESSAGES = {
   noOwner: 'You are signed out, so nothing was changed. Sign in again.',
-  changed: 'The plan changed after you confirmed it. Check the files and confirm again.',
-  noAccess: 'Cleanup access to Google Drive is not on, so nothing was moved. Turn it on first.',
-  busy: 'Another tab is cleaning up Google Drive. Wait until it has finished.',
-  audit: "The cleanup record couldn't be saved in this browser, so nothing was moved.",
-  auditLost: "The cleanup record couldn't be saved any more, so the cleanup stopped.",
-  unexpected: 'The cleanup stopped because of an unexpected problem.',
+  changed: 'Your choices changed after you confirmed them. Check the files and confirm again.',
+  noAccess: 'CipherSpan may not move files to Trash yet, so nothing was moved. Allow it first.',
+  busy: 'Another tab is removing files from Google Drive. Wait until it has finished.',
+  audit: "This browser couldn't save a record of your activity, so nothing was moved.",
+  auditLost: "This browser couldn't save your activity any more, so the removal stopped.",
+  unexpected: 'The removal stopped because of an unexpected problem.',
 } as const
 
 /** Problems that would stop every other file as well. */
 const STOPPING: Partial<Record<DriveCleanupReason, string>> = {
-  'sign-in-expired': 'Cleanup access expired or was withdrawn, so the cleanup stopped.',
-  'api-disabled': 'The Google Drive API is turned off for this app, so the cleanup stopped.',
-  'rate-limited': 'Google is limiting requests, so the cleanup stopped. Try again later.',
-  network: "Google Drive couldn't be reached, so the cleanup stopped.",
+  'sign-in-expired': 'The permission expired or was withdrawn, so the removal stopped.',
+  'api-disabled': 'Google Drive is turned off for this app, so the removal stopped.',
+  'rate-limited': 'Google is busy, so the removal stopped. Try again later.',
+  network: "Google Drive couldn't be reached, so the removal stopped.",
 }
 
 export interface DriveCleanupManagerOptions {

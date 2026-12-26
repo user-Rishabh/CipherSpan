@@ -28,11 +28,11 @@ export function CrossStagingPage() {
   return (
     <StagingContext value={CONTEXT}>
       <PageHeader
-        title="Staging & Review"
-        documentTitle="Staging & Review for Both Places"
-        description="Choose which copy to keep, on this computer or in Google Drive, and mark the others as proposed for removal. No file is changed on this page."
+        title="Review Files"
+        documentTitle="Review Files in Both Places"
+        description="Choose which copy to keep, on this computer or in Google Drive, and mark the others for removal. Nothing is changed on this page."
       />
-      <SectionTabs section="staging" />
+      <SectionTabs section="review" />
       <div className="mt-8 space-y-8">
         {!isPersistent && (
           <p role="alert" className="text-sm text-destructive">
@@ -42,7 +42,7 @@ export function CrossStagingPage() {
         )}
         {!isLoaded && (
           <Card role="status" className="space-y-4 p-5">
-            <span className="sr-only">Loading saved plans</span>
+            <span className="sr-only">Loading your saved choices</span>
             <Skeleton className="h-5 w-1/3" />
             <Skeleton className="h-8 w-2/3" />
           </Card>
@@ -62,14 +62,14 @@ export function CrossStagingPage() {
           <Card>
             <EmptyState
               icon={Inbox}
-              title="No plan for both places yet"
-              description="Compare this computer with Google Drive first. Each group with copies in both places can then be reviewed here."
+              title="Nothing to review yet"
+              description="Compare this computer with Google Drive first. Then choose here which copies to keep."
               action={
                 result && result.groups.both.length > 0 ? (
-                  <Button onClick={match}>Start a New Plan</Button>
+                  <Button onClick={match}>Start Reviewing</Button>
                 ) : (
                   <Button asChild variant="outline">
-                    <Link to={ROUTES.crossDuplicates}>Go to Both Places</Link>
+                    <Link to={ROUTES.crossDuplicates}>Compare Local & Drive</Link>
                   </Button>
                 )
               }

@@ -19,7 +19,7 @@ const CHAPTER_NAMES: Record<ChapterId, string> = {
   scan: 'Scan',
   compare: 'Compare',
   choose: 'Choose',
-  clean: 'Clean up',
+  clean: 'Remove',
 }
 
 function Chapter({ id, title, children }: { id: ChapterId; title: string; children: ReactNode }) {
@@ -143,7 +143,8 @@ export function ScrollStory() {
                 Find every duplicate. Keep the right one.
               </h1>
               <p className="mx-auto mt-5 max-w-[29rem] leading-relaxed text-pretty text-muted-foreground sm:mt-6 sm:text-lg">
-                CipherSpan compares files by their content, on your computer and in Google Drive.
+                See which files you have more than once, on your computer and in Google Drive, and
+                free up space safely.
               </p>
               <Button asChild size="lg" variant="ink" className="mt-8 sm:mt-10">
                 <Link to={ROUTES.signIn}>Get Started</Link>
@@ -155,24 +156,21 @@ export function ScrollStory() {
 
         <Chapter id="scan" title="It reads what is inside">
           <p>
-            Every file gets a fingerprint of its complete content. For local files, that happens in
-            your browser. For Google Drive, the fingerprints come from Google.
+            Choose a folder on your computer, or connect Google Drive. CipherSpan looks at what is
+            inside each file. Your computer's files are never uploaded.
           </p>
         </Chapter>
-        <Chapter id="compare" title="Same content, same fingerprint">
+        <Chapter id="compare" title="Same inside, same file">
           <p>
-            Names, folders and dates can mislead. Files are duplicates only when size and
-            fingerprint both match. Here, {FILE_COUNT} files turn out to include {COPY_COUNT} extra
+            Names, folders and dates can mislead. Files are duplicates only if everything inside
+            them is the same. Here, {FILE_COUNT} files turn out to include {COPY_COUNT} extra
             copies.
           </p>
         </Chapter>
-        <Chapter id="choose" title="One copy leads each group">
-          <p>
-            CipherSpan suggests a master copy from names, folders and dates, and tells you its
-            reasons. You can always choose another.
-          </p>
+        <Chapter id="choose" title="You choose which copy to keep">
+          <p>CipherSpan suggests the best copy and tells you why. You can always choose another.</p>
         </Chapter>
-        <Chapter id="clean" title="Only approved copies go">
+        <Chapter id="clean" title="Nothing goes without your OK">
           <p>
             You confirm an exact list, and each file is checked once more before it goes. What stays
             is one of each: {FILE_COUNT - COPY_COUNT} files instead of {FILE_COUNT}.

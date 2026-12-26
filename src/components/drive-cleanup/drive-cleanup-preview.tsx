@@ -52,29 +52,31 @@ export function DriveCleanupPreview({
       )}
       <Card>
         <div className="p-5">
-          <h2 className="font-semibold break-words">Cleanup preview for {plan.account}</h2>
+          <h2 className="font-semibold break-words">Your removal list for {plan.account}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Staging a group didn't approve anything. Select each file you want to move to the trash.
-            Only files in Google Drive are listed. Copies on this computer always stay.
+            Nothing has been moved yet. Select the files you want to move to Trash. Copies on this
+            computer always stay.
           </p>
           <div className="mt-5">
             <StatList
               stats={[
-                { label: 'Proposed files', value: formatCount(offered.length) },
                 {
-                  label: 'Potential recovery',
-                  value: formatBytes(offered.reduce((sum, bytes) => sum + bytes, 0)),
+                  label: 'Files selected',
+                  value: `${formatCount(selected.length)} of ${formatCount(offered.length)}`,
                 },
-                { label: 'Selected files', value: formatCount(selected.length) },
-                { label: 'Selected size', value: formatBytes(selectedBytes) },
+                {
+                  label: 'Space you can free up',
+                  value: `${formatBytes(selectedBytes)} of ${formatBytes(offered.reduce((sum, bytes) => sum + bytes, 0))}`,
+                },
               ]}
             />
           </div>
           {plan.unavailableGroups > 0 && (
             <p className="mt-4 text-sm text-destructive">
-              {formatCount(plan.unavailableGroups)} staged{' '}
-              {plan.unavailableGroups === 1 ? "group doesn't" : "groups don't"} match the current
-              scan and can't be cleaned up.
+              {formatCount(plan.unavailableGroups)}{' '}
+              {plan.unavailableGroups === 1 ? "choice doesn't" : "choices don't"} fit the latest
+              scan, so {plan.unavailableGroups === 1 ? 'it is' : 'they are'} not listed. Review
+              those files again.
             </p>
           )}
         </div>
@@ -102,13 +104,13 @@ export function DriveCleanupPreview({
           </Button>
           {!hasAccess && (
             <p id={hintId} className="text-sm text-muted-foreground">
-              Turn on Drive cleanup first.
+              Allow moving to Trash first.
             </p>
           )}
         </div>
       </Card>
 
-      <section aria-label="Staged groups" className="space-y-4">
+      <section aria-label="Files on your removal list" className="space-y-4">
         {plan.groups.slice(start, start + PAGE_SIZE).map((group) => (
           <DriveCleanupGroupCard
             key={group.id}
@@ -121,7 +123,7 @@ export function DriveCleanupPreview({
         {plan.groups.length > PAGE_SIZE && (
           <Card>
             <TablePagination
-              label="Staged group pages"
+              label="Removal list pages"
               page={start / PAGE_SIZE}
               pageSize={PAGE_SIZE}
               total={plan.groups.length}

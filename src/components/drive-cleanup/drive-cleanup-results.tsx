@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 
 import { OUTCOME_LABELS, REASON_LABELS } from '@/components/drive-cleanup/drive-cleanup-labels'
 import { TablePagination } from '@/components/scanner/table-pagination'
+import { DetailList, TechnicalDetails } from '@/components/ui/technical-details'
 import { formatBytes, formatCount, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { DriveCleanupFileRecord, DriveCleanupOutcome } from '@/types'
@@ -19,24 +20,20 @@ const PRIORITY: Record<DriveCleanupOutcome, number> = {
 
 function describe({ outcome, reason }: DriveCleanupFileRecord): string | null {
   if (outcome === 'unknown') {
-    return 'Google was asked to move the file, but its answer was lost. Check the trash in Google Drive.'
+    return 'Google was asked to move the file, but its answer was lost. Check Trash in Google Drive.'
   }
   return reason && REASON_LABELS[reason]
 }
 
-/** The audit details of one file. */
+/** What identifies one file beyond doubt. */
 function listDetails(file: DriveCleanupFileRecord): readonly (readonly [string, string])[] {
   const isLocalMaster = file.masterSource === 'local'
   return [
-    ['Size', formatBytes(file.sizeBytes)],
     ['Drive file ID', file.fileId],
-    [
-      'Master copy',
-      isLocalMaster
-        ? `${file.masterPath}, on this computer`
-        : `${file.masterPath} (${file.masterFileId})`,
-    ],
-    ['Duplicate group', file.groupId],
+    ...(isLocalMaster
+      ? []
+      : [['ID of the file you kept', file.masterFileId ?? 'Unknown'] as const]),
+    ['Group ID', file.groupId],
     ['Time', file.finishedAt ? formatDateTime(file.finishedAt) : 'Not finished'],
   ]
 }
@@ -61,15 +58,14 @@ export function DriveCleanupResults({ files }: { files: readonly DriveCleanupFil
             >
               <div className="min-w-0">
                 <p className="font-medium break-all">{file.relativePath}</p>
-                <dl className="mt-1 grid gap-x-3 text-muted-foreground sm:grid-cols-[auto_1fr]">
-                  {listDetails(file).map(([label, value]) => (
-                    <div key={label} className="contents">
-                      <dt>{label}</dt>
-                      <dd className="break-all max-sm:mb-1">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <p className="mt-0.5 break-all text-muted-foreground">
+                  {formatBytes(file.sizeBytes)}, you kept {file.masterPath}
+                  {file.masterSource === 'local' && ' on this computer'}
+                </p>
                 {description && <p className="mt-1 leading-relaxed">{description}</p>}
+                <TechnicalDetails className="mt-1">
+                  <DetailList items={listDetails(file)} />
+                </TechnicalDetails>
               </div>
               <p
                 className={cn(

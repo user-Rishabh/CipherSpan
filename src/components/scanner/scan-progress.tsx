@@ -15,10 +15,10 @@ export function ScanProgress({ progress, rootName, onCancel }: ScanProgressProps
     <Card className="p-5">
       <div className="flex items-start justify-between gap-4">
         <h2 role="status" className="min-w-0 font-semibold break-words">
-          Scanning {rootName}
+          Looking through {rootName}
         </h2>
         <Button variant="outline" onClick={onCancel}>
-          Cancel Scan
+          Stop
         </Button>
       </div>
 
@@ -38,9 +38,9 @@ export function ScanProgress({ progress, rootName, onCancel }: ScanProgressProps
       <div className="mt-5">
         <StatList
           stats={[
-            { label: 'Files discovered', value: formatCount(progress.filesDiscovered) },
+            { label: 'Files found', value: formatCount(progress.filesDiscovered) },
             { label: 'Size so far', value: formatBytes(progress.bytesDiscovered) },
-            { label: 'Elapsed time', value: formatDuration(progress.elapsedMs) },
+            { label: 'Time so far', value: formatDuration(progress.elapsedMs) },
           ]}
         />
       </div>

@@ -2,6 +2,7 @@ import { StatList } from '@/components/scanner/stat-list'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
+import { TechnicalDetails } from '@/components/ui/technical-details'
 import { formatBytes, formatCount, formatDuration } from '@/lib/format'
 import type { ActiveHashJob, HashingProgress as HashingProgressData } from '@/types'
 
@@ -39,12 +40,16 @@ export function HashingProgress({ progress, onCancel }: HashingProgressProps) {
     <Card className="p-5">
       <div className="flex items-start justify-between gap-4">
         <h2 role="status" className="font-semibold">
-          {progress.status === 'preparing' ? 'Checking file access' : 'Calculating file hashes'}
+          {progress.status === 'preparing' ? 'Getting ready' : 'Checking file contents'}
         </h2>
         <Button variant="outline" onClick={onCancel}>
-          Cancel Hashing
+          Stop
         </Button>
       </div>
+
+      <p className="mt-1 text-sm text-muted-foreground">
+        CipherSpan is looking inside your files, on this device. You can use other pages meanwhile.
+      </p>
 
       <div className="mt-4 flex items-center gap-4">
         <Progress value={percent} aria-label="Overall progress" className="flex-1" />
@@ -55,25 +60,26 @@ export function HashingProgress({ progress, onCancel }: HashingProgressProps) {
         <StatList
           stats={[
             {
-              label: 'Files completed',
+              label: 'Files checked',
               value: formatCount(progress.filesHashed + progress.filesFailed),
             },
-            { label: 'Files remaining', value: formatCount(progress.filesRemaining) },
-            { label: 'Data processed', value: formatBytes(progress.bytesProcessed) },
-            { label: 'Elapsed time', value: formatDuration(progress.elapsedMs) },
+            { label: 'Files left', value: formatCount(progress.filesRemaining) },
+            { label: 'Time so far', value: formatDuration(progress.elapsedMs) },
           ]}
         />
       </div>
 
       {progress.activeJobs.length > 0 && (
-        <div className="mt-6 border-t pt-4">
-          <h3 className="text-sm font-medium">Now processing</h3>
+        <TechnicalDetails label="Show files being checked" className="mt-5">
+          <p className="text-muted-foreground">
+            {formatBytes(progress.bytesProcessed)} read so far
+          </p>
           <ul className="mt-3 space-y-3">
             {progress.activeJobs.map((job) => (
               <ActiveFile key={job.fileId} job={job} />
             ))}
           </ul>
-        </div>
+        </TechnicalDetails>
       )}
     </Card>
   )

@@ -11,21 +11,36 @@ const session = (scanId = 's1') =>
 
 describe('getSourceFacts', () => {
   it('knows nothing without data, instead of claiming zero', () => {
-    const facts = getSourceFacts({ kind: 'local', files: null, detection: null, session: null, removedIds: NONE })
+    const facts = getSourceFacts({
+      kind: 'local',
+      files: null,
+      detection: null,
+      session: null,
+      removedIds: NONE,
+    })
     expect(facts).toEqual({
       kind: 'local',
       filesListed: null,
       bytesListed: null,
       duplicateGroups: null,
+      extraCopies: null,
       redundantBytes: null,
       reviewedGroups: null,
       stagedBytes: null,
+      openGroups: null,
+      copiesToRemove: null,
       savedPlanDate: null,
     })
   })
 
   it('reports an empty scan as zero files, but duplicates as unknown', () => {
-    const facts = getSourceFacts({ kind: 'local', files: [], detection: null, session: null, removedIds: NONE })
+    const facts = getSourceFacts({
+      kind: 'local',
+      files: [],
+      detection: null,
+      session: null,
+      removedIds: NONE,
+    })
     expect(facts).toMatchObject({ filesListed: 0, bytesListed: 0, duplicateGroups: null })
   })
 
@@ -58,16 +73,26 @@ describe('getSourceFacts', () => {
 
   it('does not mix a new scan with an older plan', () => {
     const files = hashedFiles({ a: 'x' }, 's2')
-    const scanned = getSourceFacts({ kind: 'local', files, detection: null, session: session(), removedIds: NONE })
+    const scanned = getSourceFacts({
+      kind: 'local',
+      files,
+      detection: null,
+      session: session(),
+      removedIds: NONE,
+    })
     expect(scanned).toMatchObject({ duplicateGroups: null, stagedBytes: null })
     const compared = getSourceFacts({
       kind: 'local',
       files,
-      detection: { scanId: 's2', groupCount: 0, redundantBytes: 0 },
+      detection: { scanId: 's2', groupCount: 0, extraCopies: 0, redundantBytes: 0 },
       session: session(),
       removedIds: NONE,
     })
-    expect(compared).toMatchObject({ duplicateGroups: 0, reviewedGroups: null, savedPlanDate: null })
+    expect(compared).toMatchObject({
+      duplicateGroups: 0,
+      reviewedGroups: null,
+      savedPlanDate: null,
+    })
   })
 })
 

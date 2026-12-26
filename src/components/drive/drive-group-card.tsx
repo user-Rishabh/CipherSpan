@@ -2,7 +2,9 @@ import { ChevronRight } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { DuplicateFileTable } from '@/components/duplicates/duplicate-file-table'
-import { Fingerprint } from '@/components/duplicates/fingerprint'
+import { MatchBadge } from '@/components/duplicates/match-badge'
+import { MatchDetails } from '@/components/duplicates/match-details'
+import { listDriveIds } from '@/lib/file-list'
 import { getFingerprint } from '@/core/deduplication/fingerprint'
 import { MY_DRIVE } from '@/core/drive/drive-index'
 import { formatBytes, formatCount } from '@/lib/format'
@@ -13,8 +15,6 @@ export function DriveGroupCard({ group }: { group: DuplicateGroup }) {
   const [expanded, setExpanded] = useState(false)
   const detailsId = useId()
   const [first] = group.files
-  const { algorithm, value } = getFingerprint(group)
-  const redundantCopies = group.fileCount - 1
   const foreignCount = group.files.filter(
     ({ origin }) => origin.kind === 'google-drive' && origin.ownedByMe === false,
   ).length
@@ -41,18 +41,16 @@ export function DriveGroupCard({ group }: { group: DuplicateGroup }) {
               {first.name}
             </span>
             <span className="block text-sm text-muted-foreground">
-              {formatCount(group.fileCount)} identical files, {formatBytes(group.sizeBytes)} each
+              {formatCount(group.fileCount)} copies, {formatBytes(group.sizeBytes)} each
             </span>
           </span>
           <span className="flex items-center gap-6 text-sm max-sm:basis-full max-sm:justify-between max-sm:pl-7">
-            <span className="text-success">
-              Verified by {algorithm === 'md5' ? 'MD5' : 'SHA-256'}
-            </span>
-            <span className="text-right sm:w-24">
+            <MatchBadge isVerified />
+            <span className="text-right sm:w-28">
               <span className="block font-medium tabular-nums">
                 {formatBytes(group.recoverableBytes)}
               </span>
-              <span className="block text-muted-foreground">redundant</span>
+              <span className="block text-muted-foreground">can be freed</span>
             </span>
           </span>
         </button>
@@ -61,29 +59,22 @@ export function DriveGroupCard({ group }: { group: DuplicateGroup }) {
       <div id={detailsId} hidden={!expanded} className="border-t bg-muted/40 px-5 py-4">
         {expanded && (
           <>
-            <Fingerprint algorithm={algorithm} value={value} isVerified />
-            <p className="mt-3 text-sm break-all text-muted-foreground">Group ID: {group.id}</p>
-            <p className="mt-3 text-sm">
-              {formatCount(redundantCopies)} duplicate {redundantCopies === 1 ? 'copy' : 'copies'} ×{' '}
-              {formatBytes(group.sizeBytes)} = {formatBytes(group.recoverableBytes)} of potential
-              redundant storage, if one file is kept.
-            </p>
-            {algorithm === 'md5' && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                Google gave no SHA-256 for at least one of these files, so they were matched by MD5.
-                Accidental matches are practically impossible, but a file can be made on purpose to
-                share the MD5 of another.
-              </p>
-            )}
             {foreignCount > 0 && (
-              <p className="mt-2 text-sm text-muted-foreground">
+              <p className="mb-4 text-sm text-muted-foreground">
                 {formatCount(foreignCount)} of these files{' '}
                 {foreignCount === 1 ? 'belongs' : 'belong'} to someone else and{' '}
-                {foreignCount === 1 ? "doesn't" : "don't"} use your storage, so you could recover
-                less than this.
+                {foreignCount === 1 ? "doesn't" : "don't"} use your storage, so you may free up less
+                than this.
               </p>
             )}
             <DuplicateFileTable files={group.files} rootName={MY_DRIVE} />
+            <MatchDetails
+              fingerprint={getFingerprint(group)}
+              isVerified
+              sizeBytes={group.sizeBytes}
+              groupId={group.id}
+              driveFiles={listDriveIds(group.files)}
+            />
           </>
         )}
       </div>

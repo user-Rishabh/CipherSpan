@@ -21,15 +21,15 @@ const PUBLISH_INTERVAL_MS = 200
 
 const MESSAGES = {
   noOwner: 'You are signed out, so nothing was changed. Sign in again.',
-  changed: 'The plan changed after you confirmed it. Check the files and confirm again.',
+  changed: 'Your choices changed after you confirmed them. Check the files and confirm again.',
   unsupported: "This browser can't delete files safely. Use an up-to-date Chrome or Edge.",
   denied: 'Permission to change this folder was not given, so nothing was deleted.',
-  audit: "The cleanup record couldn't be saved in this browser, so nothing was deleted.",
-  accessLost: 'Permission to change the folder was withdrawn, so the cleanup stopped.',
-  auditLost: "The cleanup record couldn't be saved any more, so the cleanup stopped.",
+  audit: "This browser couldn't save a record of your activity, so nothing was deleted.",
+  accessLost: 'Permission to change the folder was withdrawn, so the removal stopped.',
+  auditLost: "This browser couldn't save your activity any more, so the removal stopped.",
   restore:
-    'A file could not be given its own name back, so the cleanup stopped. Its temporary name is listed below.',
-  unexpected: 'The cleanup stopped because of an unexpected problem.',
+    'A file could not be given its own name back, so the removal stopped. Its temporary name is listed below.',
+  unexpected: 'The removal stopped because of an unexpected problem.',
 } as const
 
 export interface FileHasher {

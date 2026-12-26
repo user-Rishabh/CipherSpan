@@ -1,4 +1,12 @@
-import { ChevronDown, Cloud, LoaderCircle, LogOut, Settings, UserRound } from 'lucide-react'
+import {
+  ChevronDown,
+  CircleHelp,
+  Cloud,
+  LoaderCircle,
+  LogOut,
+  Settings,
+  UserRound,
+} from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { Link, useLocation } from 'react-router'
 
@@ -22,7 +30,7 @@ function AccountMenu() {
   const email = isGuest ? null : owner.email
   const isCleaningLocal = useIsCleaning()
   const isCleaning = useIsCleaningDrive() || isCleaningLocal
-  const name = isGuest ? 'Local files only' : (email ?? 'Google account')
+  const name = isGuest ? 'No account' : (email ?? 'Google account')
 
   return (
     <DropdownMenu.Root>
@@ -43,8 +51,8 @@ function AccountMenu() {
             <span className="block font-medium break-all">{name}</span>
             <span className="mt-0.5 block text-[0.8125rem] leading-snug text-muted-foreground">
               {isGuest
-                ? 'No account. History lasts until you close this tab.'
-                : 'Signed in until you sign out, reload or close this page.'}
+                ? 'Your activity is kept only until you close this tab.'
+                : 'You stay signed in until you sign out, reload or close this page.'}
             </span>
           </DropdownMenu.Label>
           <DropdownMenu.Separator className="mx-1 mb-1.5 h-px bg-border" />
@@ -56,7 +64,7 @@ function AccountMenu() {
           </DropdownMenu.Item>
           <DropdownMenu.Item className={itemClass} disabled={isCleaning} onSelect={signOut}>
             <LogOut className="size-4 text-subtle" aria-hidden />
-            {isCleaning ? 'Sign out after the cleanup' : 'Sign Out'}
+            {isCleaning ? 'Wait until files are removed' : 'Sign Out'}
           </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
@@ -84,7 +92,9 @@ export function TopBar() {
               <span className="truncate">{activity.label}</span>
             </Link>
           ) : (
-            <span className="block truncate">{section?.label}</span>
+            <span className="block truncate">
+              {section?.label ?? (pathname === ROUTES.help ? 'Help' : null)}
+            </span>
           )}
         </div>
         {drive && (
@@ -97,6 +107,13 @@ export function TopBar() {
             <ConnectionLabel status={drive.connection.status} />
           </Link>
         )}
+        <Link
+          to={ROUTES.help}
+          className="flex h-9 items-center gap-2 rounded-md px-2.5 text-sm text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          <CircleHelp className="size-4" aria-hidden />
+          <span className="max-md:sr-only">Help</span>
+        </Link>
         <AccountMenu />
       </div>
     </header>

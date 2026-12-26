@@ -1,4 +1,4 @@
-import { CircleAlert, HardDrive, LoaderCircle } from 'lucide-react'
+import { CircleAlert, Monitor, LoaderCircle } from 'lucide-react'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router'
 
 import { DriveConfigError } from '@/components/drive/drive-config-error'
@@ -39,7 +39,7 @@ export function SignInPage() {
       <div className="relative max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:h-72 max-lg:opacity-50">
         <SceneFrame className="absolute inset-0 lg:inset-y-10" />
         <p className="absolute bottom-10 left-12 max-w-xs text-sm leading-relaxed text-muted-foreground max-lg:hidden">
-          Files with the same pattern have the same content, whatever they are called.
+          Files with the same pattern are the same inside, whatever they are called.
         </p>
       </div>
 
@@ -55,11 +55,14 @@ export function SignInPage() {
             Sign in to your files
           </h1>
           <p className="mt-2.5 leading-relaxed text-pretty text-muted-foreground">
-            Find exact duplicates in Google Drive and on this computer, and decide which copy stays.
+            Find files you have more than once, and decide which copy stays.
           </p>
 
           {hasSwitched && (
-            <p role="status" className="mt-6 rounded-md border bg-muted p-4 text-sm leading-relaxed">
+            <p
+              role="status"
+              className="mt-6 rounded-md border bg-muted p-4 text-sm leading-relaxed"
+            >
               You chose another Google account, so the previous one was signed out. Continue with
               Google to open CipherSpan with the new account.
             </p>
@@ -114,12 +117,12 @@ export function SignInPage() {
               disabled={isConnecting}
               onClick={startAsGuest}
             >
-              <HardDrive aria-hidden />
-              Use Local Files Only
+              <Monitor aria-hidden />
+              Use Without an Account
             </Button>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              No account needed. Your files stay on this computer. Plans and history last only until
-              you close the tab, unless you connect Google Drive.
+              Find duplicates on this computer only. Your choices and activity are kept until you
+              close the tab.
             </p>
           </div>
         </div>

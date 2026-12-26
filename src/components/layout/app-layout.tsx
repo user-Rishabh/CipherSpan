@@ -1,14 +1,18 @@
+import { useState } from 'react'
 import { Navigate, Outlet, ScrollRestoration, useLocation } from 'react-router'
 
+import { WelcomeGuide } from '@/components/help/welcome-guide'
 import { Sidebar } from '@/components/layout/sidebar'
 import { TopBar } from '@/components/layout/top-bar'
 import { useHasSession } from '@/hooks/use-session'
 import { ROUTES } from '@/lib/routes'
+import { hasSeenWelcome, markWelcomeSeen } from '@/lib/welcome'
 
 /** Frame of all pages behind the sign-in. */
 export function AppLayout() {
   const hasSession = useHasSession()
   const { pathname } = useLocation()
+  const [isWelcomeOpen, setIsWelcomeOpen] = useState(() => !hasSeenWelcome())
   if (!hasSession) return <Navigate to={ROUTES.signIn} replace state={{ from: pathname }} />
 
   return (
@@ -31,6 +35,13 @@ export function AppLayout() {
         <Outlet />
       </main>
       <ScrollRestoration />
+      <WelcomeGuide
+        open={isWelcomeOpen}
+        onClose={() => {
+          markWelcomeSeen()
+          setIsWelcomeOpen(false)
+        }}
+      />
     </div>
   )
 }

@@ -16,7 +16,7 @@ const FILTERS: readonly { value: ClassFilter; label: string }[] = [
 ]
 
 const COMPARISON_COLUMN = {
-  label: 'Comparison',
+  label: 'Can it be compared?',
   render: (file: FileNode) => <SupportCell file={file} />,
 }
 
@@ -53,7 +53,7 @@ export function DriveFilesTable({ files }: { files: readonly FileNode[] }) {
     <Select
       value={filter}
       options={FILTERS}
-      label="Filter by file class"
+      label="Filter by kind of file"
       className="sm:w-60"
       onChange={setFilter}
     />
@@ -65,10 +65,10 @@ export function DriveFilesTable({ files }: { files: readonly FileNode[] }) {
       key={filter}
       files={visible}
       rootName={MY_DRIVE}
-      title="Drive files"
+      title="All files"
       emptyDescription={
         filter === 'all'
-          ? 'Your Google Drive has no files outside the trash.'
+          ? 'Your Google Drive has no files outside its Trash.'
           : 'No files match this filter.'
       }
       extraColumn={COMPARISON_COLUMN}
