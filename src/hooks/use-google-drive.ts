@@ -55,6 +55,11 @@ async function connect(): Promise<boolean> {
   return isConnected
 }
 
+/** Signs in first if the token has run out, using the same click. */
+export async function startDriveScan(): Promise<void> {
+  if (auth.hasValidToken() || (await connect())) await driveScanner.start()
+}
+
 const actions = {
   connect: () => void connect(),
   cancelConnect: auth.cancelConnect,
@@ -65,10 +70,6 @@ const actions = {
     if (!auth.hasValidToken() && cleanupAuth.hasValidToken()) void cleanupAuth.disconnect()
     else cleanupAuth.release()
     void auth.disconnect()
-  },
-  /** Signs in first if the token has run out, using the same click. */
-  startScan: async () => {
-    if (auth.hasValidToken() || (await connect())) await driveScanner.start()
   },
   cancelScan: driveScanner.cancel,
 }

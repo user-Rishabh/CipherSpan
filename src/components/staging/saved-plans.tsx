@@ -28,7 +28,7 @@ function SavedPlan({ plan, current }: { plan: StagingSession; current: StagingSe
         {reusableCount > 0 && (
           <p className="mt-1 text-sm">
             {formatCount(reusableCount)} {reusableCount === 1 ? 'choice fits' : 'choices fit'} the
-            files above. You still add them to the removal list yourself.
+            files above. You still tick those files yourself.
           </p>
         )}
       </div>

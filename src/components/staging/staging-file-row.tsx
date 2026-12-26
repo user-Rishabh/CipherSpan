@@ -3,37 +3,30 @@ import { useState } from 'react'
 
 import { FilePreviewButton } from '@/components/review/file-preview'
 import { FileThumbnail } from '@/components/review/file-thumbnail'
-import { FileAssessment } from '@/components/staging/file-assessment'
-import { RetentionSelector } from '@/components/staging/retention-selector'
 import { Button } from '@/components/ui/button'
 import type { ReviewContext } from '@/core/staging/smart-review'
 import { useStagingContext } from '@/hooks/use-staging'
 import { getLocation } from '@/lib/file-list'
 import { formatBytes, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { CandidateAssessment, FileSourceKind, StagingFile } from '@/types'
+import type { FileSourceKind, StagingFile } from '@/types'
 
 export type FileRole =
-  | 'undecided'
-  | 'retained'
-  | 'selected'
-  | 'unselected'
-  /** Can't be removed in this review, whatever the user decides. */
+  /** The user has not said anything about this group yet. */
+  | 'open'
+  | 'kept'
+  | 'removed'
+  /** Always stays, whatever the user decides. */
   | 'fixed'
   /** Removed since the scan. */
   | 'gone'
 
-const ROLES: Record<FileRole, { label: string; row: string; text: string }> = {
-  undecided: { label: 'Not decided', row: 'border-l-transparent', text: 'text-muted-foreground' },
-  retained: { label: 'You keep this', row: 'border-l-success bg-success/5', text: 'text-success' },
-  selected: {
-    label: 'Marked for removal',
-    row: 'border-l-destructive bg-destructive/5',
-    text: 'text-destructive',
-  },
-  unselected: { label: 'Not selected', row: 'border-l-input', text: 'text-muted-foreground' },
-  fixed: { label: 'Stays', row: 'border-l-input', text: 'text-muted-foreground' },
-  gone: { label: 'Already removed', row: 'border-l-transparent', text: 'text-muted-foreground' },
+const ROWS: Record<FileRole, string> = {
+  open: 'border-l-transparent',
+  kept: 'border-l-success',
+  removed: 'border-l-destructive bg-destructive/5',
+  fixed: 'border-l-success',
+  gone: 'border-l-transparent opacity-60',
 }
 
 const SOURCE_LABELS: Record<FileSourceKind, string> = {
@@ -41,17 +34,62 @@ const SOURCE_LABELS: Record<FileSourceKind, string> = {
   'google-drive': 'In Google Drive',
 }
 
+interface KeepOrRemoveProps {
+  role: 'open' | 'kept' | 'removed'
+  fileName: string
+  /** Set for the last copy that stays. */
+  isLastKept: boolean
+  onChange: (remove: boolean) => void
+}
+
+/** The one decision about a file. Nothing is chosen in advance. */
+function KeepOrRemove({ role, fileName, isLastKept, onChange }: KeepOrRemoveProps) {
+  const option =
+    'h-9 px-3.5 text-sm font-medium outline-none first:rounded-l-md last:rounded-r-md focus-visible:ring-[3px] focus-visible:ring-ring/40 enabled:cursor-pointer disabled:cursor-not-allowed'
+  return (
+    <div role="group" aria-label={`Keep or remove ${fileName}`} className="inline-flex shrink-0">
+      <button
+        type="button"
+        aria-pressed={role === 'kept'}
+        onClick={() => role !== 'kept' && onChange(false)}
+        className={cn(
+          option,
+          'border border-r-0 border-input',
+          role === 'kept'
+            ? 'bg-accent text-accent-foreground'
+            : 'text-muted-foreground hover:text-foreground',
+        )}
+      >
+        Keep
+      </button>
+      <button
+        type="button"
+        aria-pressed={role === 'removed'}
+        disabled={isLastKept}
+        title={isLastKept ? 'One copy always stays. Keep another copy first.' : undefined}
+        onClick={() => role !== 'removed' && onChange(true)}
+        className={cn(
+          option,
+          'border border-input',
+          role === 'removed'
+            ? 'bg-destructive text-destructive-foreground'
+            : 'text-muted-foreground hover:text-foreground disabled:text-subtle/50',
+        )}
+      >
+        Remove
+      </button>
+    </div>
+  )
+}
+
 interface StagingFileRowProps {
   groupId: string
   file: StagingFile
   role: FileRole
-  /** Whether the user chose this file as the one to keep. */
-  isChosen: boolean
-  canSelect: boolean
-  isRecommended: boolean
-  assessment: CandidateAssessment | undefined
-  isKeepingAll: boolean
-  isVerified: boolean
+  isLastKept: boolean
+  isSuggested: boolean
+  /** False if CipherSpan isn't sure that the copies are the same. */
+  canDecide: boolean
   context: ReviewContext
 }
 
@@ -59,35 +97,24 @@ export function StagingFileRow({
   groupId,
   file,
   role,
-  isChosen,
-  canSelect,
-  isRecommended,
-  assessment,
-  isKeepingAll,
-  isVerified,
+  isLastKept,
+  isSuggested,
+  canDecide,
   context,
 }: StagingFileRowProps) {
   const { staging } = useStagingContext()
   const [wasRefused, setWasRefused] = useState(false)
-  const { label, row, text } = ROLES[role]
   const location = getLocation(file) || context.rootName
-  const isSelected = role === 'selected'
-  const isForeign = file.drive?.ownedByMe === false
-
-  function select() {
-    setWasRefused(!staging.setFileStaged(groupId, file.id, !isSelected, context))
-  }
 
   return (
-    <li className={cn('border-l-4 p-4', row, role === 'gone' && 'opacity-60')}>
-      <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        <div className="flex min-w-0 flex-1 gap-4">
-          <FileThumbnail file={file} className="size-16" />
+    <li className={cn('border-l-4 p-4', ROWS[role])}>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
+          <FileThumbnail file={file} />
           <div className="min-w-0 text-sm">
-            <p className={cn('font-medium', text)}>{label}</p>
-            <p className="mt-0.5 font-medium break-words">
+            <p className="font-medium break-words">
               {file.name}
-              {isRecommended && (
+              {isSuggested && (
                 <span className="ml-2 inline-block rounded-sm bg-accent px-1.5 py-0.5 text-[0.8125rem] leading-none text-accent-foreground">
                   Best copy
                 </span>
@@ -100,58 +127,46 @@ export function StagingFileRow({
               {formatBytes(file.sizeBytes)}, modified{' '}
               {file.modifiedAt ? formatDateTime(file.modifiedAt) : 'at an unknown time'}
             </p>
-            {isForeign && (
-              <p className="mt-0.5 text-muted-foreground">
-                Belongs to someone else, so you can't remove it
-              </p>
-            )}
-            {!isVerified && <p className="mt-0.5 text-destructive">Match not confirmed</p>}
-            {assessment && <FileAssessment assessment={assessment} />}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 md:shrink-0 lg:flex-nowrap md:justify-end">
-          {role !== 'gone' && (
-            <>
-              <RetentionSelector
-                groupId={groupId}
-                file={file}
-                checked={isChosen}
-                disabled={isKeepingAll}
-              />
-              {role !== 'fixed' && !isChosen && (
-                <label className="flex min-h-9 items-center gap-2 text-sm font-medium whitespace-nowrap has-enabled:cursor-pointer has-disabled:text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    disabled={!isSelected && !canSelect}
-                    onChange={select}
-                    className="size-4 accent-destructive outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
-                  />
-                  Remove
-                  <span className="sr-only">{file.relativePath}</span>
-                </label>
-              )}
-              <FilePreviewButton file={file} />
-              {file.drive?.webViewLink && (
-                <Button asChild variant="outline">
-                  <a
-                    href={file.drive.webViewLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open ${file.name} in Google Drive`}
-                  >
-                    <ExternalLink aria-hidden />
-                    Open
-                  </a>
-                </Button>
-              )}
-            </>
+        <div className="flex flex-wrap items-center gap-3 md:shrink-0 md:justify-end">
+          {role === 'gone' && <p className="text-sm text-muted-foreground">Already removed</p>}
+          {role === 'fixed' && (
+            <p className="text-sm text-muted-foreground">
+              {file.drive?.ownedByMe === false
+                ? "Stays, it's someone else's file"
+                : 'Stays on this computer'}
+            </p>
+          )}
+          {role !== 'gone' && <FilePreviewButton file={file} />}
+          {role !== 'gone' && file.drive?.webViewLink && (
+            <Button asChild variant="ghost">
+              <a
+                href={file.drive.webViewLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${file.name} in Google Drive`}
+              >
+                <ExternalLink aria-hidden />
+                Open
+              </a>
+            </Button>
+          )}
+          {role !== 'gone' && role !== 'fixed' && canDecide && (
+            <KeepOrRemove
+              role={role}
+              fileName={file.relativePath}
+              isLastKept={isLastKept}
+              onChange={(remove) =>
+                setWasRefused(!staging.setFileStaged(groupId, file.id, remove, context))
+              }
+            />
           )}
         </div>
       </div>
-      {wasRefused && !isSelected && (
+      {wasRefused && (
         <p role="alert" className="mt-3 text-sm text-destructive">
-          This file couldn't be selected. Another review may already use one of these files.
+          That didn't work. One of these files may already be used in another review.
         </p>
       )}
     </li>

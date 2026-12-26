@@ -4,7 +4,6 @@ import { Link } from 'react-router'
 import { DriveCleanupResults } from '@/components/drive-cleanup/drive-cleanup-results'
 import { StatList } from '@/components/scanner/stat-list'
 import { Button } from '@/components/ui/button'
-import { ReportExportButtons } from '@/components/cleanup/report-export-buttons'
 import { Card } from '@/components/ui/card'
 import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
@@ -36,10 +35,13 @@ export function DriveCleanupReportView({ report, onDone }: DriveCleanupReportVie
   const stats = [
     { label: 'Moved to Trash', value: formatCount(totals.trashedFiles) },
     { label: 'Size in Trash', value: formatBytes(totals.trashedBytes) },
-    { label: 'Permanently deleted', value: formatCount(totals.permanentlyDeletedFiles) },
-    { label: 'Needs attention', value: formatCount(totals.skippedFiles) },
-    { label: 'Not moved', value: formatCount(totals.failedFiles) },
   ]
+  if (totals.skippedFiles > 0) {
+    stats.push({ label: 'Needs attention', value: formatCount(totals.skippedFiles) })
+  }
+  if (totals.failedFiles > 0) {
+    stats.push({ label: 'Not moved', value: formatCount(totals.failedFiles) })
+  }
   if (totals.unknownFiles > 0) {
     stats.push({ label: 'Result unknown', value: formatCount(totals.unknownFiles) })
   }
@@ -63,7 +65,8 @@ export function DriveCleanupReportView({ report, onDone }: DriveCleanupReportVie
           <StatList stats={stats} />
         </div>
         <p className="mt-5 max-w-prose text-sm leading-relaxed text-muted-foreground">
-          Files in Trash still use storage. You get the space back when you{' '}
+          Nothing was deleted permanently. Files in Trash still use storage. You get the space back
+          when you{' '}
           <a
             href={TRASH_URL}
             target="_blank"
@@ -73,17 +76,14 @@ export function DriveCleanupReportView({ report, onDone }: DriveCleanupReportVie
             empty Trash in Google Drive
           </a>
           , or after 30 days, when Google deletes them permanently. Until then you can restore them
-          there. You can find this list again in Activity.
+          there. You can find this list again in Activity, and download it there.
         </p>
       </div>
       <DriveCleanupResults files={report.files} />
       <div className="flex flex-wrap gap-3 rounded-b-lg border-t bg-muted/60 p-5">
-        <ReportExportButtons report={report} />
-        <Button variant="outline" onClick={onDone}>
-          Back to Removal List
-        </Button>
+        <Button onClick={onDone}>Done</Button>
         <Button asChild variant="outline">
-          <Link to={ROUTES.drive}>Open Google Drive</Link>
+          <Link to={ROUTES.drive}>Scan Again</Link>
         </Button>
       </div>
     </Card>

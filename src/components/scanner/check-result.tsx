@@ -6,42 +6,24 @@ import {
   Files,
   FolderOpen,
   RotateCw,
-  type LucideIcon,
 } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 
 import { HASH_FAILURE_LABELS } from '@/components/scanner/hash-labels'
 import { IssueList } from '@/components/scanner/issue-list'
+import { ResultScreen, type Answer } from '@/components/scanner/result-screen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { DetailList, TechnicalDetails } from '@/components/ui/technical-details'
 import { useDuplicateDetection } from '@/hooks/use-duplicate-detection'
 import { checkFolderAgain, chooseAndCheckFolder, findDuplicates } from '@/hooks/use-find-duplicates'
-import { useFocusOnShow } from '@/hooks/use-focus-on-show'
 import { useHashing } from '@/hooks/use-hashing'
 import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
-import { cn } from '@/lib/utils'
 import type { FileNode, FinishedScanStatus } from '@/types'
 
 const files = (count: number) => `${formatCount(count)} ${count === 1 ? 'file' : 'files'}`
-
-const TONES = {
-  found: 'bg-accent text-accent-foreground',
-  good: 'bg-accent text-success',
-  neutral: 'bg-secondary text-muted-foreground',
-  problem: 'bg-secondary text-destructive',
-} as const
-
-interface Answer {
-  icon: LucideIcon
-  tone: keyof typeof TONES
-  title: string
-  text: string
-  /** The most helpful next step. Without one, choosing another folder is. */
-  action?: ReactNode
-}
 
 interface CheckResultProps {
   scanId: string
@@ -63,7 +45,6 @@ export function CheckResult({
   locked,
   scanFailure,
 }: CheckResultProps) {
-  const headingRef = useFocusOnShow<HTMLHeadingElement>()
   const { progress, failures, failureMessage } = useHashing().state
   const { view, detect } = useDuplicateDetection()
   const uncheckedCount = useMemo(
@@ -115,7 +96,7 @@ export function CheckResult({
         text: `You could free up to ${formatBytes(recoverableBytes)} in ${rootName}. Nothing has been removed.`,
         action: (
           <Button asChild>
-            <Link to={ROUTES.duplicates}>See Duplicates</Link>
+            <Link to={ROUTES.smartReview}>Review Files</Link>
           </Button>
         ),
       }
@@ -157,26 +138,32 @@ export function CheckResult({
     }
   }
 
-  const { icon: Icon, tone, title, text, action } = getAnswer()
+  const answer = getAnswer()
   const hasChecked = isOwnCheck && progress.status !== 'idle'
 
   return (
     <>
-      <section className="flex min-h-[52svh] flex-col items-center justify-center text-center">
-        <title>{`${title} | CipherSpan`}</title>
-        <span className={cn('flex size-20 items-center justify-center rounded-full', TONES[tone])}>
-          <Icon className="size-9" strokeWidth={1.5} aria-hidden />
-        </span>
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="mt-6 text-3xl leading-tight font-semibold tracking-[-0.025em] text-balance outline-none sm:text-4xl"
-        >
-          {title}
-        </h1>
-        <p className="mt-3 max-w-xl leading-relaxed break-words text-pretty text-muted-foreground">
-          {text}
-        </p>
+      <ResultScreen
+        answer={answer}
+        buttons={
+          <>
+            <Button
+              variant={answer.action ? 'outline' : 'default'}
+              disabled={locked}
+              onClick={() => void chooseAndCheckFolder()}
+            >
+              <FolderOpen aria-hidden />
+              Check Another Folder
+            </Button>
+            {scanStatus === 'completed' && (
+              <Button variant="outline" disabled={locked} onClick={() => void checkFolderAgain()}>
+                <RotateCw aria-hidden />
+                Scan Again
+              </Button>
+            )}
+          </>
+        }
+      >
         {(scanFailure || (isOwnCheck && failureMessage)) && (
           <p role="alert" className="mt-3 max-w-xl text-sm text-destructive">
             {scanFailure ?? failureMessage}
@@ -195,24 +182,7 @@ export function CheckResult({
             </button>
           </p>
         )}
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          {action}
-          <Button
-            variant={action ? 'outline' : 'default'}
-            disabled={locked}
-            onClick={() => void chooseAndCheckFolder()}
-          >
-            <FolderOpen aria-hidden />
-            Check Another Folder
-          </Button>
-          {scanStatus === 'completed' && (
-            <Button variant="outline" disabled={locked} onClick={() => void checkFolderAgain()}>
-              <RotateCw aria-hidden />
-              Scan Again
-            </Button>
-          )}
-        </div>
-      </section>
+      </ResultScreen>
 
       {hasChecked && (
         <Card>

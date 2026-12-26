@@ -33,7 +33,7 @@ export function DriveDuplicateSummary({
         </h2>
         {totals.groupCount > 0 && (
           <Button asChild>
-            <Link to={ROUTES.driveStaging}>Review Files</Link>
+            <Link to={ROUTES.smartReview}>Review Files</Link>
           </Button>
         )}
       </div>

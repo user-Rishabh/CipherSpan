@@ -71,7 +71,7 @@ export function DriveDuplicatesPage() {
             }
             description={
               isScanning
-                ? 'You can find duplicates as soon as the scan is finished.'
+                ? 'Its duplicate files will be listed here as soon as the scan is finished.'
                 : 'Connect Google Drive and scan it first. Its duplicate files will then be listed here.'
             }
             action={

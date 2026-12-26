@@ -138,13 +138,13 @@ The interface avoids technical words. The code, the saved data and this README k
 | --- | --- |
 | Hashing | Checking file contents |
 | Duplicate detection | Find duplicate files |
-| Hashing and detection together | Part of one check that starts when a folder is chosen (`src/lib/find-duplicates.ts`): finding files, looking inside them, comparing them, then the answer. My Computer shows one screen at a time: choose, wait, result. Google Drive has one button, **Find Duplicate Files** |
+| Hashing and detection together | Part of one check that starts when a folder is chosen (`src/lib/find-duplicates.ts`): finding files, looking inside them, comparing them, then the answer. My Computer and Google Drive show one screen at a time: choose or connect, wait, result. The Drive check has no step that looks inside files |
 | Cross-environment matching | Compare Local & Drive |
 | Staging area, staging page, Smart Review | Review Files |
-| Staged | Selected, on the removal list |
-| Excluded file, excluded group | Not selected, Keep All Copies |
-| Retained file, master copy | Keep This File |
-| Master Intelligence | Best Copy Recommendations, a tab of Review Files |
+| Staged | Selected, Remove |
+| Excluded file, excluded group | Keep, Keep All Copies |
+| Retained file, master copy | Keep, You keep |
+| Master Intelligence | Best Copy Recommendations, under More options in Review Files |
 | Cleanup | Remove Duplicates |
 | Cleanup history | Activity |
 | Unverified match | Match not confirmed |
@@ -170,12 +170,12 @@ src/
 │   ├── dashboard/  Home page
 │   ├── scanner/    Scan page, progress, results and storage source display
 │   ├── duplicates/ Duplicates page, summary and group list
-│   ├── review/     Smart Review: totals, bulk actions, list, previews
-│   ├── staging/    Staging page, group review and plan export
-│   ├── cleanup/    Cleanup preview, confirmation, progress and report
-│   ├── drive/      Google Drive connection, file list, duplicates and staging
+│   ├── review/     Review page: totals, list, selection bar, previews
+│   ├── staging/    Groups and copies in the review, plan export
+│   ├── cleanup/    Remove Duplicates page, confirmation, progress and report
+│   ├── drive/      Google Drive connection, file list and duplicates
 │   ├── cross-environment/ Files in both places: comparison and staging
-│   ├── drive-cleanup/ Drive cleanup permission, preview, confirmation, progress and report
+│   ├── drive-cleanup/ Drive cleanup permission, list, confirmation, progress and report
 │   ├── help/       Introduction, help page and their pictures
 │   ├── settings/   Settings page
 │   └── ui/         Shared primitives
@@ -232,7 +232,7 @@ File names, types, locations and dates are never used to decide whether files ma
 1. A finished detection creates a plan for that scan. It copies file details, but no file handles or contents.
 2. `staging-manager.ts` records the user's decisions. It has no access to files, so it cannot change them.
 3. `staging-validator.ts` derives each group's status from the group and its decision: unreviewed, under review, ready, staged, excluded or needs attention. The status is never stored, so an invalid group cannot remain staged.
-4. Changing the kept copy or an exclusion withdraws the approval of a staged group.
+4. Every change to a staged group is checked again before it is saved. If it isn't valid, nothing changes.
 5. `indexed-db-staging-store.ts` saves plans per scan. A later scan starts a new plan, and earlier decisions can be reused on request for groups with the same content and paths. Reused groups have to be staged again.
 
 `cipherspan-staging.json` is a cleanup plan, not permission to delete. It has a schema version, and `authorizesDeletion` is always `false`. It lists the size, SHA-256 and MD5 of every file so that a later step can check them again. Removal candidates appear only for staged groups. `manifest-validator.ts` checks the file before it is downloaded.
@@ -241,12 +241,13 @@ File names, types, locations and dates are never used to decide whether files ma
 
 `/review` lists the groups of this computer and of Google Drive together. Each group still belongs to its own plan, with its own database, and files in both places have a page of their own. The rules are in `src/core/staging/smart-review.ts`.
 
-1. **Accept All Recommendations** fills in the suggested copy where the confidence is high or medium. It skips groups that the user has decided or excluded, groups whose files changed, and unverified groups. It stages nothing.
-2. **Select All Eligible Duplicates** stages the other copies of groups whose copy to keep is chosen or clear. It never marks the copy to keep, files the user took out, files of other people, files of this computer in a comparison with Drive, files removed since the scan, or a Drive file at the same place as a local one, which could be its synced twin. Every file it leaves out is written down as protected.
-3. A group whose files are used by another plan is left out, and the user is told how many.
-4. A bulk action is one database transaction. It works only on files that were scanned during this visit.
-5. Taking the last mark away from a group excludes the group, so a later bulk action doesn't select it again.
-6. Staging is still not an approval. Files are selected again on the removal page and confirmed there, and each one is checked just before it goes.
+1. One tick for each file stages its extra copies (`stageGroup`). The copy to keep is the one the user chose, or the suggestion where the confidence is high or medium. Otherwise the tick opens the group, so that the user chooses.
+2. **Select All Extra Copies** does the same for all groups in one database transaction (`stageAllEligible`). It never marks the copy to keep, files the user took out, files of other people, files of this computer in a comparison with Drive, files removed since the scan, or a Drive file at the same place as a local one, which could be its synced twin. Groups that need a choice, unverified groups and groups the user keeps are left out.
+3. Inside a group, every copy has **Keep** and **Remove** (`setFileStaged`). At least one copy always stays. Which copy is stored as the retained one follows from that.
+4. A group whose files are used by another plan is left out, and the user is told.
+5. Unticking a group excludes it, so a later bulk action doesn't select it again. **Clear** only withdraws the selection.
+6. Bulk actions work only on files that were scanned during this visit.
+7. Staging is still not an approval. `/remove-duplicates` lists what is staged, for both places on one page. The button there only opens the confirmation, which names every file and needs its own tick. Each place is confirmed separately, and each file is checked just before it goes.
 
 **Previews.** Local pictures, PDFs, video, audio and plain text are shown from the file on disk. The app sets the type itself, so a web page with a changed name can't run. SVG and HTML are never shown. Text is read up to 64 KB, thumbnails are made for pictures up to 25 MB, and nothing is uploaded or saved.
 
@@ -269,7 +270,7 @@ The rules are in `evidence-rules.ts` and the scoring is in `master-recommender.t
 ### How cleanup works
 
 1. `cleanup-plan.ts` lists the candidates of staged groups, matched to the files and handles of the current scan. A saved plan or an exported file alone cannot be used.
-2. The user selects files and confirms the exact list. Neither staging nor a recommendation counts as approval, and an approval lapses when the group is staged again.
+2. The page lists what is staged, and the user confirms the exact list in a dialog. Neither staging nor a recommendation counts as approval, and an approval lapses when the group is staged again.
 3. `cleanup-manager.ts` works through the approved files one at a time. The audit record is saved before a file is touched. If it cannot be saved, nothing is deleted.
 4. `cleanup-executor.ts` verifies each file: it must be where it was scanned, still approved and not the kept copy. The kept copy and the file are both read completely, and both must match the recorded size and SHA-256. Any doubt means that the file is skipped.
 5. The file is renamed first, and the kept copy is looked up again. A junction or link can make one file on disk appear at two paths, with equal hashes and handles that the browser calls different. If the kept copy disappears with the rename, they were the same file, and the name is given back.

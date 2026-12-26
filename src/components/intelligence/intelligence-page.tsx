@@ -5,7 +5,6 @@ import { Link } from 'react-router'
 import { AdviceRow } from '@/components/intelligence/advice-row'
 import { ScoringRules } from '@/components/intelligence/scoring-rules'
 import { PageHeader } from '@/components/layout/page-header'
-import { SectionTabs } from '@/components/layout/section-tabs'
 import { StatList } from '@/components/scanner/stat-list'
 import { TablePagination } from '@/components/scanner/table-pagination'
 import { Button } from '@/components/ui/button'
@@ -100,11 +99,9 @@ export function IntelligencePage() {
   return (
     <>
       <PageHeader
-        title="Review Files"
-        documentTitle="Best Copy Recommendations"
+        title="Best Copy Recommendations"
         description="The best copy to keep of each file, and why. These are only suggestions. You make the choice."
       />
-      <SectionTabs section="review" />
       <div className="mt-8 space-y-8">
         {advice.length > 0 && (
           <Card className="p-5">

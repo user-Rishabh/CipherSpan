@@ -42,22 +42,11 @@ const APP_PAGES = [
   page(ROUTES.smartReview, () =>
     import('@/components/review/smart-review-page').then((module) => module.SmartReviewPage),
   ),
-  page(ROUTES.staging, () =>
-    import('@/components/staging/staging-page').then((module) => module.StagingPage),
-  ),
-  page(ROUTES.driveStaging, () =>
-    import('@/components/drive/drive-staging-page').then((module) => module.DriveStagingPage),
-  ),
   page(ROUTES.intelligence, () =>
     import('@/components/intelligence/intelligence-page').then((module) => module.IntelligencePage),
   ),
   page(ROUTES.cleanup, () =>
-    import('@/components/cleanup/cleanup-page').then((module) => module.CleanupPage),
-  ),
-  page(ROUTES.driveCleanup, () =>
-    import('@/components/drive-cleanup/drive-cleanup-page').then(
-      (module) => module.DriveCleanupPage,
-    ),
+    import('@/components/cleanup/remove-page').then((module) => module.RemovePage),
   ),
   page(ROUTES.cleanupHistory, () =>
     import('@/components/cleanup/cleanup-history-page').then((module) => module.CleanupHistoryPage),

@@ -1,6 +1,7 @@
 import { ObservableState } from '@/core/observable-state'
 import { findStagingConflicts, type OtherPlans } from '@/core/staging/staging-conflicts'
 import {
+  markGroup,
   planBulkAccept,
   planBulkSelect,
   toggleFile,
@@ -164,28 +165,20 @@ export class StagingManager {
     )
   }
 
-  /** Stages a single copy, or takes it out. Returns false, changing nothing, if it can't. */
+  /** Stages a single copy, or keeps it. Returns false, changing nothing, if it can't. */
   readonly setFileStaged = (
     groupId: string,
     fileId: string,
     selected: boolean,
     context: ReviewContext,
-  ): boolean => {
-    const group = this.#findGroup(groupId)
-    const decision = this.#state.get().session?.decisions[groupId]
-    const next = group && toggleFile(group, decision, fileId, selected, context)
-    if (!next) return false
-    if (next.intent === 'staged') {
-      const others = this.#getOtherPlans()
-      const isAllowed =
-        validateForStaging(group, next).length === 0 &&
-        others.every(({ isLoaded }) => isLoaded) &&
-        findStagingConflicts(group, next, others).length === 0
-      if (!isAllowed) return false
-    }
-    this.#commit([[groupId, next]])
-    return true
-  }
+  ): boolean =>
+    this.#decide(groupId, (group, decision) =>
+      toggleFile(group, decision, fileId, selected, context),
+    )
+
+  /** Stages the extra copies of one group. Returns false, changing nothing, if it can't. */
+  readonly stageGroup = (groupId: string, context: ReviewContext): boolean =>
+    this.#decide(groupId, (group, decision) => markGroup(group, decision, context))
 
   /** Withdraws approval but keeps the choices. */
   readonly unstage = (groupId: string): void => {
@@ -291,6 +284,26 @@ export class StagingManager {
     if (!group) return
     const next = change(group, this.#state.get().session?.decisions[groupId])
     if (next) this.#commit([[groupId, next]])
+  }
+
+  /** Applies a choice by the user. An approval has to pass the same checks as everywhere else. */
+  #decide(
+    groupId: string,
+    change: (group: StagingGroup, decision?: StagingDecision) => StagingDecision | null,
+  ): boolean {
+    const group = this.#findGroup(groupId)
+    const next = group && change(group, this.#state.get().session?.decisions[groupId])
+    if (!next) return false
+    if (next.intent === 'staged') {
+      const others = this.#getOtherPlans()
+      const isAllowed =
+        validateForStaging(group, next).length === 0 &&
+        others.every(({ isLoaded }) => isLoaded) &&
+        findStagingConflicts(group, next, others).length === 0
+      if (!isAllowed) return false
+    }
+    this.#commit([[groupId, next]])
+    return true
   }
 
   /** All groups change together, in one write. */

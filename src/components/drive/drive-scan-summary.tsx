@@ -1,39 +1,19 @@
-import { CircleAlert, CircleCheck, CircleSlash } from 'lucide-react'
-
-import { DRIVE_ERROR_MESSAGES, getDriveCounts } from '@/components/drive/drive-labels'
+import { getDriveCounts } from '@/components/drive/drive-labels'
 import { StatList } from '@/components/scanner/stat-list'
 import { Card } from '@/components/ui/card'
 import { DetailList, TechnicalDetails } from '@/components/ui/technical-details'
-import type { DriveErrorKind, DriveScanProgress } from '@/core/drive/drive-types'
+import type { DriveScanProgress } from '@/core/drive/drive-types'
 import { formatCount, formatDuration } from '@/lib/format'
-import { cn } from '@/lib/utils'
-
-const OUTCOMES = {
-  completed: { title: 'Google Drive scan finished', icon: CircleCheck, tone: 'text-success' },
-  cancelled: { title: 'You stopped the scan', icon: CircleSlash, tone: 'text-muted-foreground' },
-  failed: { title: 'The scan stopped early', icon: CircleAlert, tone: 'text-destructive' },
-}
 
 interface DriveScanSummaryProps {
-  status: keyof typeof OUTCOMES
   progress: DriveScanProgress
-  failure: DriveErrorKind | null
 }
 
-export function DriveScanSummary({ status, progress, failure }: DriveScanSummaryProps) {
-  const { title, icon: Icon, tone } = OUTCOMES[status]
+export function DriveScanSummary({ progress }: DriveScanSummaryProps) {
   return (
     <Card className="p-5">
-      <h2 role="status" className="flex items-center gap-2.5 font-semibold">
-        <Icon className={cn('size-5', tone)} aria-hidden />
-        {title}
-      </h2>
-      {failure && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {DRIVE_ERROR_MESSAGES[failure]}
-        </p>
-      )}
-      {status !== 'completed' && progress.filesDiscovered > 0 && (
+      <h2 className="font-semibold">What was scanned</h2>
+      {progress.status !== 'completed' && progress.filesDiscovered > 0 && (
         <p className="mt-1 text-sm text-muted-foreground">
           The list is incomplete. Some folder names may be missing.
         </p>

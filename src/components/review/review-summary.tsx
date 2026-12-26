@@ -1,84 +1,113 @@
+import { ListChecks } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 
-import { BulkActions } from '@/components/review/bulk-actions'
-import { StatList } from '@/components/scanner/stat-list'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Progress } from '@/components/ui/progress'
 import { addReviewTotals } from '@/core/staging/smart-review'
 import type { ReviewPlan } from '@/hooks/use-review-plans'
 import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
-import { getPlanName } from '@/lib/staging-list'
+
+const filesOf = (count: number) => `${formatCount(count)} ${count === 1 ? 'file' : 'files'}`
 
 interface ReviewSummaryProps {
   plans: readonly ReviewPlan[]
-  onReviewIndividually: () => void
+  onShowOpen: () => void
 }
 
-/** Where the user stands, and what can be done for many files at once. */
-export function ReviewSummary({ plans, onReviewIndividually }: ReviewSummaryProps) {
-  const totals = addReviewTotals(plans.map((plan) => plan.totals))
-  const { selectedBytes, recoverableBytes, filesSelected } = totals
-  const percent =
-    recoverableBytes > 0 ? Math.min(100, Math.floor((selectedBytes / recoverableBytes) * 100)) : 0
-  const names = plans.map(({ source, session }) => getPlanName(source, session)).join(' and ')
-  const withSelection = plans.filter((plan) => plan.totals.filesSelected > 0)
+/** What was found, and the one button that does most of the work. */
+export function ReviewSummary({ plans, onShowOpen }: ReviewSummaryProps) {
+  const [message, setMessage] = useState<string | null>(null)
+  const { copies, groups, recoverableBytes, reviewGroups } = addReviewTotals(
+    plans.map(({ totals }) => totals),
+  )
+  // Files of an earlier visit can't be opened or checked any more.
+  const current = plans.filter(({ isCurrent }) => isCurrent)
+
+  function selectAll() {
+    const results = current.map(({ staging, context }) => staging.stageAllEligible(context))
+    const added = results.reduce((sum, { files }) => sum + files, 0)
+    const conflicts = results.reduce((sum, result) => sum + result.conflicts, 0)
+    setMessage(
+      [
+        added === 0
+          ? 'There is nothing more to select at once.'
+          : `${filesOf(added)} selected. Nothing has been deleted.`,
+        conflicts > 0 &&
+          `${filesOf(conflicts)} left out, because another review already uses the same copies.`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    )
+  }
 
   return (
-    <Card>
-      <div className="p-5 sm:p-6">
-        <h2 className="font-semibold break-words">Duplicates in {names}</h2>
-        <div className="mt-5">
-          <StatList
-            stats={[
-              { label: 'Duplicate groups', value: formatCount(totals.groups) },
-              { label: 'Duplicate copies', value: formatCount(totals.copies) },
-              { label: 'Space you could free up', value: formatBytes(recoverableBytes) },
-              { label: 'Confident suggestions', value: formatCount(totals.confidentGroups) },
-              { label: 'Need your review', value: formatCount(totals.reviewGroups) },
-            ]}
-          />
+    <Card className="p-5 sm:p-6">
+      <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold tracking-[-0.015em]">
+            {copies === 0
+              ? 'Nothing left to remove'
+              : `${formatCount(copies)} extra ${copies === 1 ? 'copy' : 'copies'} of ${filesOf(groups)}`}
+          </h2>
+          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-pretty text-muted-foreground">
+            {copies === 0
+              ? 'There are no more copies here that you can remove.'
+              : `You can free up to ${formatBytes(recoverableBytes)}. One copy of each file always stays.`}
+          </p>
         </div>
-        <div className="mt-6">
-          <BulkActions plans={plans} onReviewIndividually={onReviewIndividually} />
-        </div>
+        {copies > 0 && (
+          <Button size="lg" disabled={current.length === 0} onClick={selectAll}>
+            <ListChecks aria-hidden />
+            Select All Extra Copies
+          </Button>
+        )}
       </div>
-      <div className="rounded-b-lg border-t bg-muted/60 p-5 sm:px-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1">
-            <p className="text-sm">
-              <span className="font-semibold tabular-nums">
-                {formatCount(filesSelected)} {filesSelected === 1 ? 'file' : 'files'} selected
-              </span>
-              <span className="text-muted-foreground tabular-nums">
-                , {formatBytes(selectedBytes)} of {formatBytes(recoverableBytes)}
-              </span>
-            </p>
-            <Progress
-              value={percent}
-              aria-label="Share of the possible space that is selected"
-              className="mt-2 max-w-md"
-            />
-            <p className="mt-2 text-sm text-muted-foreground">
-              Selected files stay where they are until you confirm the removal on the next page.
-            </p>
-          </div>
-          {withSelection.length > 0 && (
-            <div className="flex flex-wrap gap-3">
-              {withSelection.map(({ source }) => (
-                <Button key={source} asChild>
-                  <Link to={source === 'local' ? ROUTES.cleanup : ROUTES.driveCleanup}>
-                    Continue to Remove Duplicates
-                    {withSelection.length > 1 &&
-                      (source === 'local' ? ' (My Computer)' : ' (Google Drive)')}
-                  </Link>
-                </Button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      <p role="status" className="mt-3 text-sm empty:hidden">
+        {message}
+      </p>
+      {reviewGroups > 0 && (
+        <p className="mt-4 border-t pt-4 text-sm">
+          {reviewGroups === 1
+            ? "For 1 file, CipherSpan isn't sure which copy is best."
+            : `For ${filesOf(reviewGroups)}, CipherSpan isn't sure which copy is best.`}{' '}
+          <button
+            type="button"
+            onClick={onShowOpen}
+            className="cursor-pointer rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
+          >
+            Choose {reviewGroups === 1 ? 'It' : 'Them'} Yourself
+          </button>
+        </p>
+      )}
     </Card>
+  )
+}
+
+/** Stays in view while the user scrolls, so the next step is never far away. */
+export function SelectionBar({ plans }: { plans: readonly ReviewPlan[] }) {
+  const { filesSelected, selectedBytes } = addReviewTotals(plans.map(({ totals }) => totals))
+  if (filesSelected === 0) return null
+  return (
+    <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-input bg-popover p-4 shadow-2xl shadow-black/60 sm:px-5">
+      <p className="text-sm">
+        <span className="font-semibold tabular-nums">{filesOf(filesSelected)} selected</span>
+        <span className="text-muted-foreground tabular-nums">, {formatBytes(selectedBytes)}</span>
+      </p>
+      <div className="flex gap-3">
+        <Button
+          variant="ghost"
+          onClick={() => {
+            for (const { staging } of plans) staging.unstageAll()
+          }}
+        >
+          Clear
+        </Button>
+        <Button asChild>
+          <Link to={ROUTES.cleanup}>Continue</Link>
+        </Button>
+      </div>
+    </div>
   )
 }

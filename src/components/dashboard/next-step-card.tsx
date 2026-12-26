@@ -75,21 +75,13 @@ function describe(next: NextStep): { title: string; text: string; action: ReactN
       return {
         title: 'Choose which copies to keep',
         text: `There are duplicate files ${PLACES[next.source].name}. CipherSpan suggests the best copy of each, and you decide.`,
-        action: (
-          <StepButton to={next.source === 'cross' ? PLAN_ROUTES.cross : ROUTES.smartReview}>
-            Review Files
-          </StepButton>
-        ),
+        action: <StepButton to={PLAN_ROUTES[next.source]}>Review Files</StepButton>,
       }
     case 'remove':
       return {
         title: 'You can free up space now',
-        text: 'The copies you marked are on your removal list. Check them one last time, then confirm.',
-        action: (
-          <StepButton to={next.source === 'local' ? ROUTES.cleanup : ROUTES.driveCleanup}>
-            Remove Duplicates
-          </StepButton>
-        ),
+        text: 'You have selected copies to remove. Check them one last time, then confirm.',
+        action: <StepButton to={ROUTES.cleanup}>Remove Duplicates</StepButton>,
       }
     case 'done':
       return {

@@ -96,9 +96,9 @@ export const TOPICS: readonly Topic[] = [
     step: 'review',
     title: 'Choosing which copy to keep',
     points: [
-      'In Review Files, “Accept All Recommendations” chooses the best copy wherever the suggestion is clear.',
-      "“Select All Eligible Duplicates” puts the other copies on your removal list. That doesn't delete them yet.",
-      'Open a group to look at its files, keep a different copy or untick one. “Keep All Copies” leaves the whole group alone.',
+      'In Review Files, “Select All Extra Copies” ticks every file for which CipherSpan is sure about the best copy. That does not delete anything yet.',
+      'You can also tick files one by one.',
+      'Open a file to see all its copies, and choose “Keep” or “Remove” for each. One copy always stays.',
     ],
   },
   {
@@ -106,7 +106,7 @@ export const TOPICS: readonly Topic[] = [
     step: 'free',
     title: 'Removing duplicates',
     points: [
-      'You select files from your removal list, check them once more and confirm.',
+      'After Review Files, select “Continue”. You see the list once more, and confirm it.',
       'Files on this computer are deleted by the browser. They may not go to the Recycle Bin, so you may not get them back.',
       'Google Drive files move to its Trash. You can restore them there until Trash is emptied. Google deletes them after 30 days.',
       'Just before each file goes, CipherSpan checks that the copy you keep is still there and unchanged.',

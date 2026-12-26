@@ -15,7 +15,7 @@ export function StagingConflicts({ conflicts }: { conflicts: readonly StagingCon
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div>
         <p>
-          You can't add this to the removal list, because{' '}
+          You can't select this, because{' '}
           {conflicts.length === 1 ? 'one of these files is' : 'some of these files are'} already
           used in another review. Change your choice there or here.
         </p>

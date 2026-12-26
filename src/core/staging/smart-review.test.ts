@@ -330,11 +330,53 @@ describe('changing single files', () => {
     expect(selected()).toEqual([...EXTRA])
   })
 
-  it('refuses the copy to keep, and any copy while there is none to keep', async () => {
-    const { manager, find, selected } = await setup()
-    expect(manager.setFileStaged(find('beach.jpg').id, BEST, true, LOCAL)).toBe(false)
-    expect(manager.setFileStaged(find('cat.jpg').id, 's1:A/cat.jpg', true, LOCAL)).toBe(false)
+  it('never lets the last copy go', async () => {
+    const { manager, find, selected, decision } = await setup()
+    const { id } = find('beach.jpg')
+    manager.stageAllEligible(LOCAL)
+    expect(manager.setFileStaged(id, BEST, true, LOCAL)).toBe(false)
+    expect(selected()).toEqual([...EXTRA])
+    expect(decision('beach.jpg')?.retainedFileId).toBe(BEST)
+  })
+
+  it('keeps another copy when the suggested one goes', async () => {
+    const { manager, find, selected, decision } = await setup()
+    const { id } = find('beach.jpg')
+    expect(manager.setFileStaged(id, BEST, true, LOCAL)).toBe(true)
+    expect(selected()).toEqual([BEST])
+    expect(decision('beach.jpg')).toMatchObject({
+      retainedFileId: EXTRA[0],
+      acceptedRecommendation: false,
+    })
+    // Two copies are kept now, so the one that stands for the group may go as well.
+    expect(manager.setFileStaged(id, EXTRA[0], true, LOCAL)).toBe(true)
+    expect(decision('beach.jpg')?.retainedFileId).toBe(EXTRA[1])
+    expect(manager.setFileStaged(id, EXTRA[1], true, LOCAL)).toBe(false)
+  })
+
+  it('works without a suggestion, from either side', async () => {
+    const { manager, find, selected, decision } = await setup()
+    const { id } = find('cat.jpg')
+    expect(manager.setFileStaged(id, 's1:A/cat.jpg', true, LOCAL)).toBe(true)
+    expect(selected()).toEqual(['s1:A/cat.jpg'])
+    expect(decision('cat.jpg')?.retainedFileId).toBe('s1:B/cat.jpg')
+    manager.reset(id)
+    // The first copy to be kept marks the others.
+    expect(manager.setFileStaged(id, 's1:A/cat.jpg', false, LOCAL)).toBe(true)
+    expect(selected()).toEqual(['s1:B/cat.jpg'])
+    expect(decision('cat.jpg')?.retainedFileId).toBe('s1:A/cat.jpg')
+  })
+
+  it('selects the extra copies of one group, but not without a clear choice', async () => {
+    const { manager, find, selected, status } = await setup()
+    expect(manager.stageGroup(find('cat.jpg').id, LOCAL)).toBe(false)
+    const { id } = find('beach.jpg')
+    expect(manager.stageGroup(id, LOCAL)).toBe(true)
+    expect(selected()).toEqual([...EXTRA])
+    manager.setGroupExcluded(id, true)
     expect(selected()).toEqual([])
+    expect(manager.stageGroup(id, LOCAL)).toBe(true)
+    expect(status('beach.jpg')).toBe('staged')
   })
 
   it('keeps the whole group once nothing is selected, and can bring it back', async () => {

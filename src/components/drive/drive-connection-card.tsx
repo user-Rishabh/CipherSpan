@@ -1,4 +1,4 @@
-import { CircleAlert, RefreshCw, ScanSearch } from 'lucide-react'
+import { CircleAlert, ScanSearch } from 'lucide-react'
 
 import type { GoogleAuthState } from '@/adapters/google-drive/google-auth'
 import { SIGN_IN_MESSAGES } from '@/components/drive/drive-labels'
@@ -11,8 +11,6 @@ const PERMISSIONS_URL = 'https://myaccount.google.com/connections'
 
 interface DriveConnectionCardProps {
   auth: GoogleAuthState
-  isScanning: boolean
-  hasScanned: boolean
   onConnect: () => void
   onCancelConnect: () => void
   onDisconnect: () => void
@@ -21,8 +19,6 @@ interface DriveConnectionCardProps {
 
 export function DriveConnectionCard({
   auth,
-  isScanning,
-  hasScanned,
   onConnect,
   onCancelConnect,
   onDisconnect,
@@ -84,13 +80,9 @@ export function DriveConnectionCard({
         )}
         {auth.status === 'expired' && <Button onClick={onConnect}>Connect Again</Button>}
         {auth.status === 'connected' && (
-          <Button
-            variant={hasScanned ? 'outline' : 'default'}
-            onClick={onScan}
-            disabled={isScanning}
-          >
-            {hasScanned ? <RefreshCw aria-hidden /> : <ScanSearch aria-hidden />}
-            {hasScanned ? 'Scan Again' : 'Scan Google Drive'}
+          <Button onClick={onScan}>
+            <ScanSearch aria-hidden />
+            Scan Google Drive
           </Button>
         )}
         {(auth.status === 'connected' || auth.status === 'expired') && (

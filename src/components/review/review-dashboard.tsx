@@ -1,11 +1,10 @@
 import { FileSearch, History } from 'lucide-react'
-import { useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 
-import { ReviewSummary } from '@/components/review/review-summary'
+import { ReviewSummary, SelectionBar } from '@/components/review/review-summary'
 import { TablePagination } from '@/components/scanner/table-pagination'
 import { StagingGroupCard } from '@/components/staging/staging-group-card'
-import { STATUS_LABELS } from '@/components/staging/staging-labels'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SearchInput } from '@/components/ui/search-input'
@@ -22,18 +21,16 @@ import {
   type ReviewItem,
 } from '@/lib/review-list'
 import { getPlanName, PLAN_LABELS } from '@/lib/staging-list'
-import type { StagingStatus } from '@/types'
 
 const PAGE_SIZE = 20
 
+/** Short lists need no search. */
+const SEARCH_FROM = 6
+
 const FILTERS: readonly { value: ReviewFilter; label: string }[] = [
-  { value: 'all', label: 'All groups' },
-  { value: 'needs-review', label: 'Need your review' },
-  { value: 'suggested', label: 'Confident suggestions' },
-  ...(Object.keys(STATUS_LABELS) as StagingStatus[]).map((value) => ({
-    value,
-    label: STATUS_LABELS[value],
-  })),
+  { value: 'all', label: 'All files' },
+  { value: 'needs-review', label: 'Need your choice' },
+  { value: 'staged', label: 'Selected' },
 ]
 
 /** The recommendations page links to one group by the name of its file. */
@@ -55,15 +52,14 @@ function StaleNotice({ plan: { source, session } }: { plan: ReviewPlan }) {
       <History className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
       <p>
         These results for <span className="font-medium">{getPlanName(source, session)}</span> are
-        from {formatDateTime(session.detectedAt)}. Files may have changed since then. You can keep
-        choosing one by one, but{' '}
+        from {formatDateTime(session.detectedAt)}. Files may have changed since then, so{' '}
         <Link
           to={isDrive ? ROUTES.drive : ROUTES.scan}
           className="rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
         >
           {SCAN_AGAIN[source]}
         </Link>{' '}
-        before you select many files at once or remove anything.
+        before you remove anything.
       </p>
     </Card>
   )
@@ -71,12 +67,10 @@ function StaleNotice({ plan: { source, session } }: { plan: ReviewPlan }) {
 
 interface ReviewDashboardProps {
   plans: readonly ReviewPlan[]
-  /** Shown between the summary and the group list. */
-  children?: ReactNode
 }
 
 /** Reviews one plan, or several together. Every group still belongs to its own plan. */
-export function ReviewDashboard({ plans, children }: ReviewDashboardProps) {
+export function ReviewDashboard({ plans }: ReviewDashboardProps) {
   const { state } = useLocation()
   const [query, setQuery] = useState(() => getInitialQuery(state))
   const [filter, setFilter] = useState<ReviewFilter>('all')
@@ -106,7 +100,7 @@ export function ReviewDashboard({ plans, children }: ReviewDashboardProps) {
   }
 
   /** Lists only what needs a decision, with the first group open. */
-  function reviewIndividually() {
+  function showOpen() {
     const [first] = filterReviewItems(items, '', 'needs-review', new Set())
     setQuery('')
     setFilter('needs-review')
@@ -123,10 +117,9 @@ export function ReviewDashboard({ plans, children }: ReviewDashboardProps) {
         .map((plan) => (
           <StaleNotice key={plan.source} plan={plan} />
         ))}
-      <ReviewSummary plans={plans} onReviewIndividually={reviewIndividually} />
-      {children}
+      <ReviewSummary plans={plans} onShowOpen={showOpen} />
 
-      <section aria-labelledby="review-heading">
+      <section aria-labelledby="review-heading" hidden={items.length === 0}>
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <h2
             id="review-heading"
@@ -134,9 +127,12 @@ export function ReviewDashboard({ plans, children }: ReviewDashboardProps) {
             tabIndex={-1}
             className="scroll-mt-20 rounded-sm font-semibold outline-none"
           >
-            Files to review
+            Your files
           </h2>
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div
+            className="flex flex-col gap-3 sm:flex-row"
+            hidden={items.length < SEARCH_FROM && filter === 'all' && query === ''}
+          >
             <SearchInput
               value={query}
               label="Search by name or location"
@@ -149,7 +145,7 @@ export function ReviewDashboard({ plans, children }: ReviewDashboardProps) {
             <Select
               value={filter}
               options={FILTERS}
-              label="Filter groups"
+              label="Show"
               className="sm:w-48"
               onChange={(value) => {
                 setFilter(value)
@@ -165,10 +161,10 @@ export function ReviewDashboard({ plans, children }: ReviewDashboardProps) {
           {visible.length === 0 ? (
             <EmptyState
               icon={FileSearch}
-              title={filter === 'needs-review' ? 'Nothing left to review' : 'Nothing matches'}
+              title={filter === 'needs-review' ? 'Nothing left to choose' : 'Nothing matches'}
               description={
                 filter === 'needs-review'
-                  ? 'Every remaining group has a clear suggestion or your own choice.'
+                  ? 'CipherSpan has a suggestion for every other file, or you have chosen already.'
                   : 'Try a shorter word or another filter.'
               }
             />
@@ -194,19 +190,20 @@ export function ReviewDashboard({ plans, children }: ReviewDashboardProps) {
             </ul>
           )}
           <TablePagination
-            label="Review group pages"
+            label="Pages of the list"
             page={currentPage}
             pageSize={PAGE_SIZE}
             total={visible.length}
             totalLabel={
               visible.length === items.length
-                ? `${formatCount(items.length)} ${items.length === 1 ? 'group' : 'groups'}`
-                : `${formatCount(visible.length)} of ${formatCount(items.length)} groups`
+                ? `${formatCount(items.length)} ${items.length === 1 ? 'file' : 'files'}`
+                : `${formatCount(visible.length)} of ${formatCount(items.length)} files`
             }
             onPageChange={setPage}
           />
         </Card>
       </section>
+      <SelectionBar plans={plans} />
     </>
   )
 }

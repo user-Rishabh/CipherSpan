@@ -114,7 +114,7 @@ export function FilePreviewButton({ file }: { file: StagingFile }) {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <Button
-        variant="outline"
+        variant="ghost"
         aria-label={`Preview ${file.relativePath}`}
         onClick={() => setIsOpen(true)}
       >

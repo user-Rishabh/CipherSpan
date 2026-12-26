@@ -136,10 +136,85 @@ function markOnly(
   }
 }
 
+/** The copy that stands for the group: the earlier choice, the suggestion, or the best that stays. */
+function pickRetained(
+  group: StagingGroup,
+  decision: StagingDecision | undefined,
+  kept: readonly StagingFile[],
+  { source }: ReviewContext,
+): string | null {
+  const isKept = (fileId: string | null | undefined) => kept.some(({ id }) => id === fileId)
+  if (isKept(decision?.retainedFileId)) return decision?.retainedFileId ?? null
+  if (isKept(group.recommendation?.fileId)) return group.recommendation?.fileId ?? null
+  const scores = new Map(
+    group.recommendation?.candidates.map(({ fileId, score }) => [fileId, score]),
+  )
+  const best = kept.toSorted(
+    (a, b) =>
+      Number(isRemovable(b, source)) - Number(isRemovable(a, source)) ||
+      (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0),
+  )
+  return best[0]?.id ?? null
+}
+
+/** Marks a single copy. At least one other copy always stays. Null if it can't be done. */
+function markFile(
+  group: StagingGroup,
+  decision: StagingDecision | undefined,
+  fileId: string,
+  context: ReviewContext,
+): StagingDecision | null {
+  const remaining = listRemaining(group, context)
+  const file = remaining.find(({ id }) => id === fileId)
+  if (!file || !isRemovable(file, context.source)) return null
+  const marked = [...listSelectedFiles(group, decision, context), file]
+  const kept = remaining.filter((other) => !marked.includes(other))
+  const retainedFileId = pickRetained(group, decision, kept, context)
+  if (retainedFileId === null) return null
+  const base: StagingDecision = {
+    ...(decision ?? OPEN_DECISION),
+    retainedFileId,
+    acceptedRecommendation:
+      decision?.retainedFileId === retainedFileId
+        ? decision.acceptedRecommendation
+        : retainedFileId === group.recommendation?.fileId,
+  }
+  return markOnly(group, base, marked, context)
+}
+
 /**
- * Marks a single copy, or takes the mark away. Uses the suggested copy as the one to keep if the
- * user has not chosen. Null if it can't be done. Taking away the last mark keeps the whole group.
+ * Keeps a single copy. As the first choice for a group, that marks its other copies. Later it only
+ * takes the mark away, and without any mark left, the whole group is kept.
  */
+function keepFile(
+  group: StagingGroup,
+  decision: StagingDecision | undefined,
+  fileId: string,
+  context: ReviewContext,
+): StagingDecision | null {
+  if (decision?.intent === 'excluded') return null
+  const marked = listSelectedFiles(group, decision, context)
+  if (decision && marked.length > 0) {
+    if (!marked.some(({ id }) => id === fileId)) return null
+    const rest = marked.filter(({ id }) => id !== fileId)
+    return rest.length > 0
+      ? markOnly(group, decision, rest, context)
+      : { ...decision, excludedFileIds: [], intent: 'excluded', stagedAt: null }
+  }
+  const current = decision ?? OPEN_DECISION
+  const chosen: StagingDecision = {
+    ...current,
+    retainedFileId: fileId,
+    acceptedRecommendation: false,
+    excludedFileIds: current.excludedFileIds.filter((id) => id !== fileId),
+    intent: 'open',
+    groupChanged: false,
+  }
+  const eligible = listEligible(group, chosen, context)
+  return eligible.length === 0 ? null : markOnly(group, chosen, eligible, context)
+}
+
+/** Says for one copy whether it goes or stays. Null if that can't be done. */
 export function toggleFile(
   group: StagingGroup,
   decision: StagingDecision | undefined,
@@ -147,31 +222,20 @@ export function toggleFile(
   selected: boolean,
   context: ReviewContext,
 ): StagingDecision | null {
-  const marked = listSelectedFiles(group, decision, context)
-  if (!selected) {
-    if (!decision || !marked.some(({ id }) => id === fileId)) return null
-    const rest = marked.filter(({ id }) => id !== fileId)
-    return rest.length > 0
-      ? markOnly(group, decision, rest, context)
-      : { ...decision, excludedFileIds: [], intent: 'excluded', stagedAt: null }
-  }
-  const retainedFileId = decision?.retainedFileId ?? group.recommendation?.fileId ?? null
-  const remaining = listRemaining(group, context)
-  const file = remaining.find(({ id }) => id === fileId)
-  if (
-    !file ||
-    fileId === retainedFileId ||
-    !isRemovable(file, context.source) ||
-    !remaining.some(({ id }) => id === retainedFileId)
-  ) {
-    return null
-  }
-  const base: StagingDecision = {
-    ...(decision ?? OPEN_DECISION),
-    retainedFileId,
-    acceptedRecommendation: decision?.retainedFileId ? decision.acceptedRecommendation : true,
-  }
-  return markOnly(group, base, [...marked, file], context)
+  return selected
+    ? markFile(group, decision, fileId, context)
+    : keepFile(group, decision, fileId, context)
+}
+
+/** Marks the extra copies of one group, also if the user kept the whole group before. */
+export function markGroup(
+  group: StagingGroup,
+  decision: StagingDecision | undefined,
+  context: ReviewContext,
+): StagingDecision | null {
+  const reopened: StagingDecision | undefined =
+    decision?.intent === 'excluded' ? { ...decision, intent: 'open', stagedAt: null } : decision
+  return markEligible(group, reopened, context)
 }
 
 export interface BulkResult {
@@ -225,8 +289,32 @@ export function needsReview(
   if (status === 'needs-attention') return true
   return (
     (status === 'unreviewed' || status === 'under-review') &&
+    countExtraCopies(group, decision, context) > 0 &&
     acceptAdvice(group, decision, context) === null
   )
+}
+
+/**
+ * Copies that can go while one stays. Assumes the suggested copy stays if nothing is chosen, but not
+ * in a comparison: there a copy on this computer always stays, so every Drive copy can go.
+ */
+export function countExtraCopies(
+  group: StagingGroup,
+  decision: StagingDecision | undefined,
+  context: ReviewContext,
+): number {
+  if (checkGroup(group).length > 0) return 0
+  const remaining = listRemaining(group, context)
+  const suggestedId = context.source === 'cross' ? null : group.recommendation?.fileId
+  const retainedId = decision?.retainedFileId ?? suggestedId
+  const retained = remaining.find(({ id }) => id === retainedId)
+  // Without any copy to keep, a file that can't be removed is as good as a kept one.
+  const removable = remaining.filter(
+    (file) => file !== retained && isRemovable(file, context.source),
+  )
+  const copies =
+    retained || removable.length < remaining.length ? removable.length : removable.length - 1
+  return Math.max(0, copies)
 }
 
 /** Space the group can free if the user marks every copy that may go. */
@@ -235,23 +323,14 @@ export function getRecoverableBytes(
   decision: StagingDecision | undefined,
   context: ReviewContext,
 ): number {
-  if (decision?.intent === 'excluded' || checkGroup(group).length > 0) return 0
-  const remaining = listRemaining(group, context)
-  const retainedId = decision?.retainedFileId ?? group.recommendation?.fileId
-  const retained = remaining.find(({ id }) => id === retainedId)
-  // Without any copy to keep, a file that can't be removed is as good as a kept one.
-  const removable = remaining.filter(
-    (file) => file !== retained && isRemovable(file, context.source),
-  )
-  const copies =
-    retained || removable.length < remaining.length ? removable.length : removable.length - 1
-  return Math.max(0, copies) * group.sizeBytes
+  if (decision?.intent === 'excluded') return 0
+  return countExtraCopies(group, decision, context) * group.sizeBytes
 }
 
 export interface ReviewTotals {
-  /** Groups that still have at least two files. */
+  /** Groups with at least one copy that can go. */
   groups: number
-  /** Files beyond one in each of these groups. */
+  /** Copies that can go while one of each stays. */
   copies: number
   recoverableBytes: number
   /** Groups whose suggestion is clear enough for the bulk actions. */
@@ -284,8 +363,9 @@ export function calculateReviewTotals(
     if (remaining < 2) continue
     const decision = decisions[group.id]
     const selected = listSelectedFiles(group, decision, context).length
-    totals.groups += 1
-    totals.copies += remaining - 1
+    const extra = countExtraCopies(group, decision, context)
+    if (extra > 0) totals.groups += 1
+    totals.copies += extra
     totals.recoverableBytes += getRecoverableBytes(group, decision, context)
     if (acceptAdvice(group, undefined, context)) totals.confidentGroups += 1
     if (acceptAdvice(group, decision, context)) totals.acceptableGroups += 1

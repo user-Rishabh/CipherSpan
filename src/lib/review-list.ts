@@ -25,6 +25,11 @@ export function getItemKey(source: PlanSource, groupId: string): string {
   return `${source}:${groupId}`
 }
 
+/** Groups with only one file left are finished. */
+function isOpen({ files }: StagingGroup, { removedIds }: ReviewContext): boolean {
+  return files.filter(({ id }) => !removedIds.has(id)).length > 1
+}
+
 /** Most space first. Ignores decisions, so groups stay in place while the user works. */
 export function listReviewItems<T extends ListedPlan>(
   plans: readonly T[],
@@ -33,7 +38,9 @@ export function listReviewItems<T extends ListedPlan>(
     calculateRecoverableBytes(group.files.length, group.sizeBytes)
   return plans
     .flatMap((plan) =>
-      plan.session.groups.map((group) => ({ key: getItemKey(plan.source, group.id), plan, group })),
+      plan.session.groups
+        .filter((group) => isOpen(group, plan.context))
+        .map((group) => ({ key: getItemKey(plan.source, group.id), plan, group })),
     )
     .sort(
       (a, b) =>

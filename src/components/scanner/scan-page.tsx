@@ -3,6 +3,7 @@ import { CheckProgress, type CheckStep } from '@/components/scanner/check-progre
 import { CheckResult } from '@/components/scanner/check-result'
 import { FileListSection } from '@/components/scanner/file-list-section'
 import { FolderSelector } from '@/components/scanner/folder-selector'
+import { MINIMUM_LOADING_MS } from '@/components/scanner/loading-screen'
 import { ScanIntro } from '@/components/scanner/scan-intro'
 import { ScanSummary } from '@/components/scanner/scan-summary'
 import { ScannedFilesTable } from '@/components/scanner/scanned-files-table'
@@ -14,9 +15,6 @@ import { chooseAndCheckFolder } from '@/hooks/use-find-duplicates'
 import { useHashing, useIsHashing } from '@/hooks/use-hashing'
 import { useLocalScanner } from '@/hooks/use-local-scanner'
 import { useMinimumVisible } from '@/hooks/use-minimum-visible'
-
-/** Long enough to read what is going on, even if a small folder is checked in an instant. */
-const MINIMUM_PROGRESS_MS = 2000
 
 export function ScanPage() {
   const { state, support, cancel } = useLocalScanner()
@@ -36,7 +34,7 @@ export function ScanPage() {
   }
 
   const step = getStep()
-  const isShown = useMinimumVisible(step !== null, progress.scanId, MINIMUM_PROGRESS_MS)
+  const isShown = useMinimumVisible(step !== null, progress.scanId, MINIMUM_LOADING_MS)
   const { status: readingStatus, scanId: readingScanId } = hashing.state.progress
   // Someone who selects Stop, or has a problem to look at, shouldn't have to wait.
   const wasInterrupted =

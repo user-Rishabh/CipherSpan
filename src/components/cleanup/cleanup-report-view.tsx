@@ -4,7 +4,6 @@ import { Link } from 'react-router'
 import { CleanupFileResults } from '@/components/cleanup/cleanup-file-results'
 import { StatList } from '@/components/scanner/stat-list'
 import { Button } from '@/components/ui/button'
-import { ReportExportButtons } from '@/components/cleanup/report-export-buttons'
 import { Card } from '@/components/ui/card'
 import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
@@ -35,9 +34,13 @@ export function CleanupReportView({
   const stats = [
     { label: 'Files deleted', value: formatCount(totals.deletedFiles) },
     { label: 'Space freed', value: formatBytes(totals.recoveredBytes) },
-    { label: 'Skipped', value: formatCount(totals.skippedFiles) },
-    { label: 'Not deleted', value: formatCount(totals.failedFiles) },
   ]
+  if (totals.skippedFiles > 0) {
+    stats.push({ label: 'Skipped', value: formatCount(totals.skippedFiles) })
+  }
+  if (totals.failedFiles > 0) {
+    stats.push({ label: 'Not deleted', value: formatCount(totals.failedFiles) })
+  }
   const unfinished = totals.notProcessedFiles + totals.interruptedFiles
   if (unfinished > 0) stats.push({ label: 'Not reached', value: formatCount(unfinished) })
 
@@ -57,17 +60,14 @@ export function CleanupReportView({
           <StatList stats={stats} />
         </div>
         <p className="mt-5 text-sm text-muted-foreground">
-          You can find this again in Activity. Scan the folder again to update your results.
+          You can find this list again in Activity, and download it there.
         </p>
       </div>
       <CleanupFileResults files={report.files} rootName={report.rootName} />
       <div className="flex flex-wrap gap-3 rounded-b-lg border-t bg-muted/60 p-5">
-        <ReportExportButtons report={report} />
-        <Button variant="outline" onClick={onDone}>
-          Back to Removal List
-        </Button>
+        <Button onClick={onDone}>Done</Button>
         <Button asChild variant="outline">
-          <Link to={ROUTES.scan}>Open My Computer</Link>
+          <Link to={ROUTES.scan}>Scan Again</Link>
         </Button>
       </div>
     </Card>

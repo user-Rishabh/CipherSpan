@@ -10,8 +10,8 @@ export const PLAN_LABELS: Record<PlanSource, string> = {
 }
 
 export const PLAN_ROUTES: Record<PlanSource, string> = {
-  local: ROUTES.staging,
-  'google-drive': ROUTES.driveStaging,
+  local: ROUTES.smartReview,
+  'google-drive': ROUTES.smartReview,
   cross: ROUTES.crossStaging,
 }
 

@@ -47,15 +47,9 @@ export const SECTION_TABS = {
     { to: ROUTES.driveDuplicates, label: 'Google Drive' },
     { to: ROUTES.crossDuplicates, label: 'Compare Local & Drive' },
   ],
+  /** Shown only if there are files in both places. */
   review: [
     { to: ROUTES.smartReview, label: 'All Files' },
-    { to: ROUTES.staging, label: 'My Computer' },
-    { to: ROUTES.driveStaging, label: 'Google Drive' },
-    { to: ROUTES.crossStaging, label: 'Local & Drive' },
-    { to: ROUTES.intelligence, label: 'Best Copy Recommendations' },
-  ],
-  remove: [
-    { to: ROUTES.cleanup, label: 'My Computer' },
-    { to: ROUTES.driveCleanup, label: 'Google Drive' },
+    { to: ROUTES.crossStaging, label: 'In Both Places' },
   ],
 } as const satisfies Record<string, readonly Tab[]>

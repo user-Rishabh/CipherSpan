@@ -40,7 +40,7 @@ export function ManifestExport({ session, stagedCount, isCurrent }: ManifestExpo
       </Button>
       {stagedCount === 0 && (
         <p id={hintId} className="order-last basis-full text-sm text-muted-foreground">
-          Add something to your removal list first to download your choices.
+          Tick a file first to download your choices.
         </p>
       )}
       {errors.length > 0 && (

@@ -31,7 +31,7 @@ function PlaceBar({ facts, widest }: { facts: SourceFacts; widest: number }) {
         <span className="text-muted-foreground tabular-nums">
           {formatCount(extraCopies)} {extraCopies === 1 ? 'duplicate' : 'duplicates'},{' '}
           {formatBytes(redundantBytes)}
-          {marked > 0 && ` (${formatBytes(marked)} on your removal list)`}
+          {marked > 0 && ` (${formatBytes(marked)} selected)`}
         </span>
       </div>
       <div className="mt-2 flex h-2 gap-0.5" aria-hidden>

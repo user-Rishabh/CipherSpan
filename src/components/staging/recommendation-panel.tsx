@@ -1,102 +1,48 @@
-import { CircleAlert, Lightbulb } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 
+import { FileAssessment } from '@/components/staging/file-assessment'
 import { CONFIDENCE_LABELS } from '@/components/staging/recommendation-labels'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { useStagingContext } from '@/hooks/use-staging'
-import { getLocation } from '@/lib/file-list'
-import type { StagingDecision, StagingFile, StagingGroup } from '@/types'
+import { TechnicalDetails } from '@/components/ui/technical-details'
+import type { StagingGroup } from '@/types'
 
-const NO_CHOICE = {
-  recommended:
-    "This is only a suggestion, based on names, folders and dates. It can't tell which file is the original.",
-  tied: 'Choose the copy you want to keep below.',
-}
-
-/** Where the user's own choice stands compared with the recommendation. */
-function describeChoice(
-  decision: StagingDecision | undefined,
-  recommended: StagingFile,
-): string | null {
-  if (!decision || decision.retainedFileId === null) return null
-  if (decision.retainedFileId !== recommended.id) {
-    return 'You chose a different copy. Your choice stays as it is unless you change it.'
-  }
-  return decision.acceptedRecommendation
-    ? 'You are keeping the recommended copy.'
-    : 'You chose this copy yourself.'
-}
-
-interface RecommendationPanelProps {
-  group: StagingGroup
-  decision: StagingDecision | undefined
-  rootName: string
-}
-
-export function RecommendationPanel({ group, decision, rootName }: RecommendationPanelProps) {
-  const { staging } = useStagingContext()
-  const { recommendation, files } = group
+/** What to watch out for stays visible. The reasons for the suggestion open on request. */
+export function RecommendationPanel({ group: { recommendation, files } }: { group: StagingGroup }) {
   if (!recommendation) return null
-
-  const recommended = files.find((file) => file.id === recommendation.fileId)
-  const choice = recommended ? describeChoice(decision, recommended) : null
-  const isChosen = recommended !== undefined && decision?.retainedFileId === recommended.id
+  const { fileId, confidence, reasons, cautions, candidates } = recommendation
 
   return (
-    <Card role="group" aria-label="Recommendation" className="p-4 text-sm">
-      <div className="flex flex-col gap-4 md:flex-row md:justify-between">
-        <div className="flex min-w-0 gap-3">
-          <Lightbulb className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-          <div className="min-w-0">
-            {recommended ? (
-              <>
-                <h4 className="font-semibold break-words">Best copy to keep: {recommended.name}</h4>
-                <p className="mt-0.5 break-words text-muted-foreground">
-                  In {getLocation(recommended) || rootName}
-                </p>
-              </>
-            ) : (
-              <h4 className="font-semibold">No copy stands out</h4>
-            )}
-            {recommended && (
-              <p className="mt-2 font-medium">{CONFIDENCE_LABELS[recommendation.confidence]}</p>
-            )}
-            <ul className="mt-2 list-disc space-y-1 pl-4">
-              {recommendation.reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        {recommended && !isChosen && (
-          <Button
-            variant="outline"
-            disabled={decision?.intent === 'excluded'}
-            onClick={() => staging.acceptRecommendation(group.id)}
-          >
-            Keep Recommended Copy
-          </Button>
-        )}
-      </div>
-
-      {recommendation.cautions.length > 0 && (
-        <div className="mt-4 flex gap-3 border-t pt-4">
+    <>
+      {cautions.map((caution) => (
+        <p key={caution} className="mt-4 flex gap-2.5 text-sm">
           <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
-          <div>
-            <h5 className="font-medium">Check before you decide</h5>
-            <ul className="mt-1 space-y-1">
-              {recommendation.cautions.map((caution) => (
-                <li key={caution}>{caution}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
-
-      <p className="mt-4 border-t pt-3 text-muted-foreground">
-        {choice ?? NO_CHOICE[recommended ? 'recommended' : 'tied']}
-        {recommended && !isChosen && ' Nothing is removed when you accept it.'}
-      </p>
-    </Card>
+          {caution}
+        </p>
+      ))}
+      <TechnicalDetails
+        label={fileId ? 'Why is this the best copy?' : 'Why is there no best copy?'}
+        className="mt-4"
+      >
+        <p className="font-medium">{CONFIDENCE_LABELS[confidence]}</p>
+        <ul className="mt-2 list-disc space-y-1 pl-4">
+          {reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+        <p className="mt-3 text-muted-foreground">
+          This is only a suggestion, based on names, folders and dates. It can't tell which file is
+          the original.
+        </p>
+        <ul className="mt-4 space-y-3 border-t pt-4">
+          {candidates.map((candidate) => (
+            <li key={candidate.fileId}>
+              <span className="break-words">
+                {files.find(({ id }) => id === candidate.fileId)?.relativePath}
+              </span>
+              <FileAssessment assessment={candidate} />
+            </li>
+          ))}
+        </ul>
+      </TechnicalDetails>
+    </>
   )
 }
