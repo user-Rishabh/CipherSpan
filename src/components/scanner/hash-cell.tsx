@@ -1,7 +1,12 @@
 import { HASH_FAILURE_LABELS } from '@/components/scanner/hash-labels'
 import type { FileNode } from '@/types'
 
-const STATUS_LABELS = { pending: 'Not checked yet', cancelled: 'Not checked', failed: 'Failed' }
+const STATUS_LABELS = {
+  pending: 'Not checked yet',
+  cancelled: 'Not checked',
+  failed: 'Failed',
+  'unique-size': 'Not read: the only file of this size',
+}
 
 function getChecksums({ hashes, origin }: FileNode) {
   return origin.kind === 'google-drive' ? origin.checksums : hashes

@@ -86,7 +86,9 @@ export const TOPICS: readonly Topic[] = [
     step: 'find',
     title: 'How duplicates are found',
     points: [
-      'CipherSpan compares the full contents of files, not their names.',
+      'CipherSpan first compares the sizes of your files. Files of the same size are then read in full, because only their contents show if they are the same.',
+      'A file is not read if no other file has the same size. Pictures are always read, to find similar ones.',
+      'If you compare your computer with Google Drive, files that could have a copy there are read then.',
       'Two files with the same name but different contents are not duplicates.',
       "If CipherSpan can't be sure, it says “Match not confirmed”. Those files can't be removed here.",
     ],

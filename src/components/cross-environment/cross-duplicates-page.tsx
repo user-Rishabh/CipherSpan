@@ -2,13 +2,19 @@ import { LoaderCircle } from 'lucide-react'
 
 import { CrossRequirements } from '@/components/cross-environment/cross-requirements'
 import { CrossResults } from '@/components/cross-environment/cross-results'
+import { ReadingForDrive } from '@/components/cross-environment/reading-for-drive'
 import { PageHeader } from '@/components/layout/page-header'
 import { Card } from '@/components/ui/card'
 import { useCrossMatches } from '@/hooks/use-cross-matches'
 
 export function CrossDuplicatesPage() {
   const matches = useCrossMatches()
-  const { state } = matches
+  const { state, reading, rootName } = matches
+  const { status } = reading.progress
+
+  if (status === 'preparing' || status === 'hashing') {
+    return <ReadingForDrive rootName={rootName} reading={reading} />
+  }
 
   return (
     <>

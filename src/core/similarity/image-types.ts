@@ -75,3 +75,10 @@ export interface ImageComparison {
   /** Set if one picture shows only a part of the other. */
   crop: { of: 'first' | 'second'; region: Region } | null
 }
+
+const SUPPORTED = new Set(['jpg', 'jpeg', 'png', 'webp'])
+
+/** Pictures that can be compared by how they look. Their size says nothing about that. */
+export function isComparablePicture({ extension }: { extension: string | null }): boolean {
+  return extension !== null && SUPPORTED.has(extension)
+}

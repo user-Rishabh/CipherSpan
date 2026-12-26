@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
 import { openLocalFile } from '@/adapters/local/open-file'
+import { isComparablePicture } from '@/core/similarity/image-types'
 import { SimilarImageFinder } from '@/core/similarity/similar-image-finder'
 import { useDeletedIds } from '@/hooks/use-cleanup'
 import { scanner } from '@/hooks/use-local-scanner'
@@ -28,13 +29,21 @@ followOwner((ownerId, previousId) => {
   if (ownerId !== null) void finder.load()
 })
 
-// A result belongs to one list of files. It must not outlive a new scan or a new check.
-let comparedFiles = scanner.getState().files
+const listPictures = () => scanner.getState().files.filter(isComparablePicture)
+
+// A result belongs to the pictures of one scan. It must not outlive a new scan or a new check of
+// them. That other files are read later, for a comparison with Google Drive, doesn't matter.
+let compared = { ...scanner.getState(), pictures: listPictures() }
 scanner.subscribe(() => {
-  const { files } = scanner.getState()
-  if (files === comparedFiles) return
-  comparedFiles = files
-  finder.clear()
+  const { files, progress } = scanner.getState()
+  if (files === compared.files && progress.scanId === compared.progress.scanId) return
+  const before = compared
+  compared = { ...scanner.getState(), pictures: listPictures() }
+  const isSame =
+    progress.scanId === before.progress.scanId &&
+    compared.pictures.length === before.pictures.length &&
+    compared.pictures.every((picture, index) => picture === before.pictures[index])
+  if (!isSame) finder.clear()
 })
 
 /** A part of every scan. Does nothing with files other than pictures. */

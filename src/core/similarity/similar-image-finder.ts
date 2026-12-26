@@ -5,6 +5,7 @@ import { ObservableState } from '@/core/observable-state'
 import { getLevel } from '@/core/similarity/image-matcher'
 import {
   FINGERPRINT_VERSION,
+  isComparablePicture,
   ImageError,
   type ImageFingerprint,
   type ImageProblem,
@@ -26,7 +27,6 @@ import {
 } from '@/core/similarity/similarity-types'
 import type { FileNode } from '@/types'
 
-const SUPPORTED = new Set(['jpg', 'jpeg', 'png', 'webp'])
 /** Pictures as well, but the browser can't open them all, or they can hold several. */
 const OTHER_IMAGES = new Set(
   'gif bmp tif tiff heic heif avif svg ico psd raw cr2 nef dng'.split(' '),
@@ -201,7 +201,7 @@ export class SimilarImageFinder {
     for (const file of files) {
       const extension = file.extension ?? ''
       if (OTHER_IMAGES.has(extension)) run.skipped.push({ file, problem: 'unsupported-format' })
-      if (!SUPPORTED.has(extension)) continue
+      if (!isComparablePicture(file)) continue
       const sha256 = file.hashStatus === 'hashed' ? file.hashes?.sha256 : undefined
       if (!sha256) {
         run.skipped.push({ file, problem: 'unreadable' })

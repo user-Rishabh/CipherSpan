@@ -1,4 +1,4 @@
-import { checkContents, getContentCheck } from '@/hooks/use-hashing'
+import { checkContents, getContentCheck, planReading } from '@/hooks/use-hashing'
 import { detectDuplicates } from '@/hooks/use-duplicate-detection'
 import { scanner } from '@/hooks/use-local-scanner'
 import { findSimilarImages } from '@/hooks/use-similar-images'
@@ -20,6 +20,7 @@ export const findDuplicates = createFindDuplicates({
     const { progress, files } = scanner.getState()
     return { scanId: progress.scanId, files }
   },
+  planReading,
   checkContents,
   getCheck: getContentCheck,
   compare: compareFiles,

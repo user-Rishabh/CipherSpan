@@ -12,6 +12,8 @@ const MAX_SILENT_CHECKS = 10
 
 interface PendingJob {
   id: string
+  /** Heartbeats without new data after which the file is given up. */
+  maxQuietBeats: number
   onProgress: (bytesProcessed: number) => void
   resolve: (hashes: ContentHashes) => void
   reject: (error: HashFileError) => void
@@ -28,6 +30,8 @@ export class HashWorkerClient {
   #job: PendingJob | null = null
   #nextJob = 0
   #silentChecks = 0
+  /** Heartbeats since the last data. The worker is fine then, but the file doesn't arrive. */
+  #quietBeats = 0
   #watchdog: ReturnType<typeof setInterval> | undefined
   #closed = false
 
@@ -62,6 +66,7 @@ export class HashWorkerClient {
     blob: Blob,
     chunkSize: number,
     onProgress: (bytesProcessed: number) => void,
+    maxQuietBeats = Infinity,
   ): Promise<ContentHashes> {
     if (this.#closed) return Promise.reject(new HashFileError('worker-failed'))
     if (this.#job) throw new Error('A hashing worker handles one file at a time')
@@ -69,7 +74,8 @@ export class HashWorkerClient {
     // A fresh ID per job means a late message can never be credited to another file.
     const id = String((this.#nextJob += 1))
     return new Promise((resolve, reject) => {
-      this.#job = { id, onProgress, resolve, reject }
+      this.#quietBeats = 0
+      this.#job = { id, maxQuietBeats, onProgress, resolve, reject }
       this.#startWatchdog()
       this.#worker.postMessage({ type: 'hash', jobId: id, blob, chunkSize })
     })
@@ -97,9 +103,18 @@ export class HashWorkerClient {
         this.close()
         return
       case 'heartbeat':
+        this.#quietBeats += 1
+        if (this.#job && this.#quietBeats >= this.#job.maxQuietBeats) {
+          // Only ending the thread ends a read that waits for data.
+          this.#takeJob()?.reject(new HashFileError('stalled'))
+          this.close()
+        }
         return
       case 'progress':
-        if (message.jobId === this.#job?.id) this.#job.onProgress(message.bytesProcessed)
+        if (message.jobId === this.#job?.id) {
+          this.#quietBeats = 0
+          this.#job.onProgress(message.bytesProcessed)
+        }
         return
       case 'done':
         if (message.jobId === this.#job?.id) {

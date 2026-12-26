@@ -18,10 +18,18 @@ export type HashFailureReason =
   | 'unreadable'
   /** The file no longer matches the size or date recorded by the scan. */
   | 'changed'
+  /** No data arrived for minutes, as with a file that is only stored online. */
+  | 'stalled'
   | 'worker-failed'
   | 'hash-error'
 
-export type HashStatus = 'pending' | 'hashed' | 'failed' | 'cancelled'
+export type HashStatus =
+  | 'pending'
+  | 'hashed'
+  | 'failed'
+  | 'cancelled'
+  /** Not read, because no other file of the scan has its size. Says nothing about other places. */
+  | 'unique-size'
 
 /** What became of one file in a hashing session. */
 export type HashOutcome =

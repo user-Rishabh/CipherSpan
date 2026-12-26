@@ -16,8 +16,10 @@ describe('createFindDuplicates', () => {
   let check: Pick<HashingProgress, 'scanId' | 'status'>
   const compare = vi.fn(async () => {})
   const checkContents = vi.fn(async (options: { again: boolean }) => void options)
+  const planReading = vi.fn()
   const find = createFindDuplicates({
     getScan: () => scan,
+    planReading,
     checkContents,
     getCheck: () => check,
     compare,
@@ -48,6 +50,18 @@ describe('createFindDuplicates', () => {
     check = { scanId: 's1', status }
     await find()
     expect(compare).not.toHaveBeenCalled()
+  })
+
+  it('compares without reading anything if no file can have a copy', async () => {
+    planReading.mockImplementationOnce(() => {
+      scan = {
+        scanId: 's1',
+        files: unchecked.map((file) => ({ ...file, hashStatus: 'unique-size' })),
+      }
+    })
+    await find()
+    expect(checkContents).not.toHaveBeenCalled()
+    expect(compare).toHaveBeenCalledOnce()
   })
 
   it('does not compare the files of another scan', async () => {

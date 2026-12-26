@@ -214,10 +214,14 @@ src/
 
 ### How hashing works
 
+Listing a folder already gives the size of every file, and files of different sizes can't be the same. `reading-plan.ts` therefore picks the files to read: those whose size another file in the folder has, those whose size a listed Google Drive file has, those without a known size, and all JPG, PNG and WebP pictures, which the similarity check needs. All others get the status `unique-size`. It means "can't have an exact copy in this folder", not "checked", and says nothing about other places. Such files have no hash, so they can't be in a group or a cleanup.
+
+If Google Drive is scanned after the folder, `compare-with-drive.ts` reads the files that are missing when the user selects Compare Local & Drive. It has its own progress and Stop button. Exact results are worked out again from the longer list and are the same, because the added files have a size of their own. Similar pictures and choices stay. Files that were stopped or failed appear under "Match not confirmed". It doesn't run during a cleanup, and stops if one starts.
+
 1. `hash-manager.ts` runs one session at a time. It confirms file access, tracks totals and publishes progress five times a second.
 2. `hash-queue.ts` runs up to four lanes, one fewer than the number of processor cores. Each lane owns one worker and handles one file at a time.
 3. Before and after hashing, the queue checks that the file still matches its scan record. If it does not, the file fails instead of getting an unreliable hash.
-4. `hash-worker-client.ts` sends the worker a reference to the file, not its bytes. It also detects workers that crash or stop responding.
+4. `hash-worker-client.ts` sends the worker a reference to the file, not its bytes. It also detects workers that crash or stop responding. A file that delivers no data for three minutes, such as one that is only stored online, is given up and listed with that reason. Browsers don't tell which files are stored online.
 5. In the worker, `hash-utils.ts` reads the file in chunks and feeds each chunk to both hash functions.
 6. When the session ends, the results are added to the scanned files.
 
@@ -324,9 +328,10 @@ Disconnecting withdraws CipherSpan's access at Google and clears the list. Saved
 1. `cross-matcher.ts` gets the finished lists of a local scan and a Drive scan. It works on their details only, so it cannot read, upload, download or change a file, and it sends no request.
 2. Files are grouped by exact size, then by a checksum of the full content: SHA-256 with SHA-256. If Google gives no SHA-256 for a file, it is matched by MD5, which local files always have too. It shares the checksum rules with the Drive detection, so an MD5 is never compared with a SHA-256.
 3. Groups are kept apart as in both places, only on this computer, or only in Google Drive. A file is **unverified** if the other side has a file of the same size but there is no checksum that could confirm a match. A size that the other side doesn't have rules out a match without a checksum.
-4. A result belongs to exactly two lists. A new scan, new hashes or a deletion on this computer clears it. Moving Drive files to the trash doesn't, because the running cleanup still needs it. Its ID comes from the two scans, so repeating a comparison updates the same plan.
-5. Groups in both places go to a staging plan of their own, in the IndexedDB database `cipherspan-cross/<owner>`. The cleanup of local files never reads it.
-6. `staging-conflicts.ts` compares the three kinds of plans before a group is staged. A file can be proposed for removal by one plan only, and never while another plan keeps it. Otherwise two plans could together remove every copy.
+4. Files on this computer that have the size of a Drive file are always read before the comparison, also if Google gives no checksum for it. If the Drive scan was incomplete, or a Drive file has no size, the page says that there may be more matches.
+5. A result belongs to exactly two lists. A new scan, new hashes or a deletion on this computer clears it. Moving Drive files to the trash doesn't, because the running cleanup still needs it. Its ID comes from the two scans, so repeating a comparison updates the same plan.
+6. Groups in both places go to a staging plan of their own, in the IndexedDB database `cipherspan-cross/<owner>`. The cleanup of local files never reads it.
+7. `staging-conflicts.ts` compares the three kinds of plans before a group is staged. A file can be proposed for removal by one plan only, and never while another plan keeps it. Otherwise two plans could together remove every copy.
 
 If the scanned folder is synced with Google Drive, a local copy and its Drive copy are one file. Checksums cannot reveal that, so the app shows a warning.
 

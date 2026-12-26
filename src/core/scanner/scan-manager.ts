@@ -120,6 +120,24 @@ export class ScanManager {
     })
   }
 
+  /** Notes which files need not be read. Files that were read already keep what is known. */
+  readonly recordReadingPlan = (scanId: string, neededIds: ReadonlySet<string>): void => {
+    const state = this.#store.get()
+    if (state.progress.scanId !== scanId) return
+    const files = state.files.map((file): FileNode => {
+      if (file.hashStatus === 'hashed') return file
+      if (!neededIds.has(file.id)) {
+        if (file.hashStatus === 'unique-size') return file
+        return { ...file, hashStatus: 'unique-size', hashes: null, hashFailure: null }
+      }
+      return file.hashStatus === 'unique-size' ? { ...file, hashStatus: 'pending' } : file
+    })
+    // The list stays the same object if nothing in it has changed.
+    if (files.some((file, index) => file !== state.files[index])) {
+      this.#store.set({ ...state, files })
+    }
+  }
+
   /** Adds duplicate totals to the summary of the given scan. */
   readonly recordDuplicates = (
     scanId: string,
@@ -205,7 +223,11 @@ export class ScanManager {
     this.#store.set({ ...this.#store.get(), progress: toProgress(scan, 'scanning') })
   }
 
-  #finish(scan: ActiveScan, status: FinishedScanStatus, failureMessage: string | null = null): void {
+  #finish(
+    scan: ActiveScan,
+    status: FinishedScanStatus,
+    failureMessage: string | null = null,
+  ): void {
     if (this.#active !== scan) return
     this.#active = null
     clearInterval(scan.timer)
@@ -249,8 +271,8 @@ function applyOutcome(file: FileNode, outcome: HashOutcome | undefined): FileNod
     case 'failed':
       return { ...file, hashStatus: 'failed', hashes: null, hashFailure: outcome.reason }
     case 'cancelled':
-      // Hashes from an earlier session are still valid.
-      if (file.hashStatus === 'hashed') return file
+      // Hashes from an earlier session are still valid, and so is that none was needed.
+      if (file.hashStatus === 'hashed' || file.hashStatus === 'unique-size') return file
       return { ...file, hashStatus: 'cancelled', hashes: null, hashFailure: null }
     case undefined:
       return file

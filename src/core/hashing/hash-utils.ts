@@ -61,7 +61,5 @@ export function getDefaultConcurrency(cores: number | undefined): number {
 /** Whether a file differs from its scan record. Details the source lacks are not compared. */
 export function hasChangedSinceScan(node: FileNode, file: File): boolean {
   if (node.sizeBytes !== null && node.sizeBytes !== file.size) return true
-  return (
-    node.modifiedAt !== null && node.modifiedAt !== new Date(file.lastModified).toISOString()
-  )
+  return node.modifiedAt !== null && node.modifiedAt !== new Date(file.lastModified).toISOString()
 }

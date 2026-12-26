@@ -7,10 +7,14 @@ import {
 } from '@/core/hashing/hash-types'
 import { hasChangedSinceScan } from '@/core/hashing/hash-utils'
 import { HashWorkerClient } from '@/core/hashing/hash-worker-client'
+import { HEARTBEAT_INTERVAL_MS } from '@/core/hashing/hash-worker-host'
 import type { FileNode, HashFailureReason, HashOutcome } from '@/types'
 
 /** Crashes in a row before a lane gives up instead of starting another worker. */
 export const MAX_CONSECUTIVE_CRASHES = 3
+
+/** A file that delivers nothing for this long is given up, and the next one follows. */
+export const NO_DATA_LIMIT_MS = 3 * 60_000
 
 export interface HashQueueOptions {
   createWorker: CreateWorker
@@ -86,7 +90,9 @@ export class HashQueue {
       const outcome = await this.#process(file, worker)
       if (this.#stopped) return
 
-      crashes = worker.isClosed ? crashes + 1 : 0
+      // A file that never arrives costs its worker too, but says nothing against the next one.
+      const isStalled = outcome.status === 'failed' && outcome.reason === 'stalled'
+      if (!isStalled) crashes = worker.isClosed ? crashes + 1 : 0
       this.#events.onOutcome(file, outcome)
     }
 
@@ -120,9 +126,14 @@ export class HashQueue {
   async #process(file: FileNode, worker: HashWorkerClient): Promise<HashOutcome> {
     try {
       const blob = await this.#openUnchanged(file)
-      const hashes = await worker.hash(blob, this.#options.chunkSize, (bytes) => {
-        if (!this.#stopped) this.#events.onProgress(file, bytes)
-      })
+      const hashes = await worker.hash(
+        blob,
+        this.#options.chunkSize,
+        (bytes) => {
+          if (!this.#stopped) this.#events.onProgress(file, bytes)
+        },
+        NO_DATA_LIMIT_MS / HEARTBEAT_INTERVAL_MS,
+      )
       // A file edited while it was being read could yield hashes of mixed content.
       await this.#openUnchanged(file)
       return { status: 'hashed', hashes }
@@ -134,7 +145,7 @@ export class HashQueue {
   }
 
   async #openUnchanged(file: FileNode): Promise<File> {
-    const current = await this.#options.openFile(file)
+    const current = await withLimit(this.#options.openFile(file))
     if (hasChangedSinceScan(file, current)) throw new HashFileError('changed')
     return current
   }
@@ -153,5 +164,18 @@ export class HashQueue {
         ? secondError.reason
         : classifyFileError(secondError)
     }
+  }
+}
+
+/** Opening a file that is only stored online can wait for ever as well. */
+async function withLimit<T>(opening: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new HashFileError('stalled')), NO_DATA_LIMIT_MS)
+  })
+  try {
+    return await Promise.race([opening, limit])
+  } finally {
+    clearTimeout(timer)
   }
 }

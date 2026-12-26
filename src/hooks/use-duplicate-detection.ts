@@ -32,7 +32,10 @@ export function useDuplicateDetection(): { view: DetectionView; detect: () => vo
   const scanId = useScannerState(({ progress }) => progress.scanId)
   const isScanning = useScannerState(({ progress }) => progress.status === 'scanning')
   const isHashing = useIsHashing()
-  const eligibleCount = useMemo(() => files.filter(isEligible).length, [files])
+  const eligibleCount = useMemo(
+    () => files.filter((file) => isEligible(file) || file.hashStatus === 'unique-size').length,
+    [files],
+  )
 
   function getView(): DetectionView {
     if (isScanning || isHashing) return { status: 'unavailable', reason: 'busy' }

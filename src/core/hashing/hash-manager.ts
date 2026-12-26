@@ -48,6 +48,9 @@ interface Session {
   totalBytes: number
   startedTick: number
   queue: HashQueue | null
+  /** Settles when the user stops, because a file that is being opened can keep the queue waiting. */
+  stopped: Promise<void>
+  stop: () => void
   timer: ReturnType<typeof setInterval> | undefined
   outcomes: Map<string, HashOutcome>
   active: Map<string, ActiveHashJob>
@@ -104,7 +107,7 @@ export class HashManager {
       session.queue = this.#createQueue(session)
       session.timer = setInterval(() => this.#publish(session, 'hashing'), HASH_PUBLISH_INTERVAL_MS)
       this.#publish(session, 'hashing')
-      await session.queue.run()
+      await Promise.race([session.queue.run(), session.stopped])
       this.#finish(session, 'completed')
     } catch (error) {
       this.#finish(
@@ -124,6 +127,7 @@ export class HashManager {
       if (!session.outcomes.has(file.id)) session.outcomes.set(file.id, { status: 'cancelled' })
     }
     this.#finish(session, 'cancelled')
+    session.stop()
   }
 
   #createQueue(session: Session): HashQueue {
@@ -172,7 +176,11 @@ export class HashManager {
 }
 
 function createSession(scanId: string, files: readonly FileNode[]): Session {
+  let stop = () => {}
+  const stopped = new Promise<void>((resolve) => (stop = resolve))
   return {
+    stopped,
+    stop: () => stop(),
     scanId,
     files,
     totalBytes: files.reduce((total, file) => total + (file.sizeBytes ?? 0), 0),

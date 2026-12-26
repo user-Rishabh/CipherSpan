@@ -25,6 +25,7 @@ import {
 } from '@/hooks/use-find-duplicates'
 import { useSimilarImages } from '@/hooks/use-similar-images'
 import { useHashing } from '@/hooks/use-hashing'
+import { isUnsettled } from '@/core/hashing/reading-plan'
 import { formatBytes, formatCount } from '@/lib/format'
 import { ROUTES } from '@/lib/routes'
 import type { FileNode, FinishedScanStatus } from '@/types'
@@ -54,12 +55,15 @@ export function CheckResult({
   const { progress, failures, failureMessage } = useHashing().state
   const { view } = useDuplicateDetection()
   const { result: similar, status: similarStatus } = useSimilarImages()
-  const uncheckedCount = useMemo(
-    () => scannedFiles.filter(({ hashStatus }) => hashStatus !== 'hashed').length,
+  const uncheckedCount = useMemo(() => scannedFiles.filter(isUnsettled).length, [scannedFiles])
+  const skipped = useMemo(
+    () => scannedFiles.filter(({ hashStatus }) => hashStatus === 'unique-size'),
     [scannedFiles],
   )
+  const readCount = scannedFiles.length - uncheckedCount - skipped.length
   // Progress left over from an earlier scan says nothing about this one.
   const isOwnCheck = progress.scanId === scanId
+  const own = isOwnCheck ? progress : null
 
   function getAnswer(): Answer {
     if (scanStatus !== 'completed') {
@@ -191,6 +195,13 @@ export function CheckResult({
             {scanFailure ?? failureMessage}
           </p>
         )}
+        {view.status === 'completed' && skipped.length > 0 && (
+          <p className="mt-3 max-w-xl text-sm text-muted-foreground">
+            {files(readCount)} {readCount === 1 ? 'was' : 'were'} read in full.{' '}
+            {files(skipped.length)} {skipped.length === 1 ? 'was' : 'were'} not read, because no
+            other file in this folder has the same size, so there can't be an exact copy here.
+          </p>
+        )}
         {scanStatus === 'completed' && similarStatus === 'cancelled' && (
           <p className="mt-3 max-w-xl text-sm text-muted-foreground">
             You stopped the check of your pictures, so similar ones may be missing.
@@ -211,29 +222,37 @@ export function CheckResult({
         )}
       </ResultScreen>
 
-      {hasChecked && (
+      {(hasChecked || skipped.length > 0) && (
         <Card>
           <div className="p-5">
             <TechnicalDetails label="How your files were compared">
               <p className="mb-3 max-w-prose leading-relaxed text-muted-foreground">
-                CipherSpan calculates a SHA-256 and an MD5 hash of each file's full contents. Files
-                are duplicates only if their size and both hashes match.
+                CipherSpan first compares the sizes. Files of the same size, and all JPG, PNG and
+                WebP pictures, are read in full to calculate a SHA-256 and an MD5 hash. Files are
+                duplicates only if their size and both hashes match. A file whose size no other file
+                has is not read. If you compare the folder with Google Drive, those that could have
+                a copy there are read then.
               </p>
               <DetailList
                 items={[
-                  ['Files hashed', formatCount(progress.filesHashed)],
-                  ['Failed', formatCount(progress.filesFailed)],
-                  ['Cancelled', formatCount(progress.filesCancelled)],
-                  ['Not processed', formatCount(progress.filesRemaining)],
-                  ['Data read', formatBytes(progress.bytesProcessed)],
+                  ['Files hashed', formatCount(own?.filesHashed ?? 0)],
+                  ['Not read, only file of its size', formatCount(skipped.length)],
+                  [
+                    'Data not read',
+                    formatBytes(skipped.reduce((sum, { sizeBytes }) => sum + (sizeBytes ?? 0), 0)),
+                  ],
+                  ['Failed', formatCount(own?.filesFailed ?? 0)],
+                  ['Cancelled', formatCount(own?.filesCancelled ?? 0)],
+                  ['Not processed', formatCount(own?.filesRemaining ?? 0)],
+                  ['Data read', formatBytes(own?.bytesProcessed ?? 0)],
                 ]}
               />
               <Button variant="outline" className="mt-4" onClick={() => void findDuplicates(true)}>
-                Check All Files Again
+                Check Files Again
               </Button>
             </TechnicalDetails>
           </div>
-          {failures.length > 0 && (
+          {own && failures.length > 0 && (
             <IssueList
               title="Files that couldn't be checked"
               total={progress.filesFailed}

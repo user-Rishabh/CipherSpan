@@ -1,8 +1,11 @@
+import { isUnsettled } from '@/core/hashing/reading-plan'
 import type { FileNode, HashingProgress, ScanProgress } from '@/types'
 
 interface FindDuplicatesOptions {
   getScan: () => { scanId: string | null; files: readonly FileNode[] }
-  /** Reads the files' contents. Settles when that has finished, failed or been cancelled. */
+  /** Marks files that need not be read, because nothing can be a copy of them. */
+  planReading: () => void
+  /** Reads the contents of the others. Settles when that has finished, failed or been cancelled. */
   checkContents: (options: { again: boolean }) => Promise<void>
   getCheck: () => Pick<HashingProgress, 'scanId' | 'status'>
   /** Runs every comparison that applies to the files. */
@@ -15,6 +18,7 @@ interface FindDuplicatesOptions {
  */
 export function createFindDuplicates({
   getScan,
+  planReading,
   checkContents,
   getCheck,
   compare,
@@ -22,7 +26,10 @@ export function createFindDuplicates({
   return async (again = false): Promise<void> => {
     const { scanId, files } = getScan()
     if (!scanId || files.length === 0) return
-    if (again || files.some(({ hashStatus }) => hashStatus !== 'hashed')) {
+    planReading()
+    const planned = getScan().files
+    const isIncomplete = planned.some(isUnsettled)
+    if (isIncomplete || (again && planned.some(({ hashStatus }) => hashStatus === 'hashed'))) {
       await checkContents({ again })
       const check = getCheck()
       if (check.scanId !== scanId || check.status !== 'completed') return

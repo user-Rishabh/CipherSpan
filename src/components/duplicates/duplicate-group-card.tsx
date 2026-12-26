@@ -65,7 +65,7 @@ export function DuplicateGroupCard({ group, rootName }: DuplicateGroupCardProps)
               <p role="alert" className="mb-4 flex gap-2.5 text-sm text-destructive">
                 <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                 CipherSpan isn't sure that these files are the same, so they can't be removed. On My
-                Computer, open “Technical details” and select “Check All Files Again”.
+                Computer, open “Technical details” and select “Check Files Again”.
               </p>
             )}
             <DuplicateFileTable files={group.files} rootName={rootName} />

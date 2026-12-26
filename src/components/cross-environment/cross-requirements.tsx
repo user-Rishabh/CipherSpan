@@ -55,18 +55,18 @@ function Side({
 
 /** Shown until there is a result: what each side still needs, and the button to compare. */
 export function CrossRequirements({ matches }: { matches: CrossMatches }) {
-  const { state, match, local, drive } = matches
+  const { state, match, local, drive, isLocked } = matches
   const hasFailed = state.status === 'failed'
-  const unhashed = local.fileCount - local.hashedCount
+  const unread = local.fileCount - local.readyCount
 
   const localText: Record<SideStatus, string> = {
     missing: 'Scan a folder on this computer first.',
     busy: 'CipherSpan is still working on your folder.',
     'needs-hashes': `${count(local.fileCount, 'file')} found. Next, select “Find Duplicate Files” on that page, so their contents are checked.`,
     ready:
-      unhashed > 0
-        ? `${count(local.hashedCount, 'file')} ready. ${count(unhashed, 'file')} couldn't be checked, so they can't be matched.`
-        : `${count(local.hashedCount, 'file')} ready.`,
+      unread > 0
+        ? `${count(local.readyCount, 'file')} ready. ${count(unread, 'file')} couldn't be checked, so they can't be matched.`
+        : `${count(local.readyCount, 'file')} ready.`,
   }
   const driveText: Record<SideStatus, string> = {
     missing: 'Connect Google Drive and scan it first.',
@@ -80,8 +80,9 @@ export function CrossRequirements({ matches }: { matches: CrossMatches }) {
       <div className="p-5">
         <h2 className="font-semibold">Compare this computer with Google Drive</h2>
         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          CipherSpan looks for files that you have in both places. Nothing is uploaded, downloaded
-          or changed.
+          CipherSpan looks for files that you have in both places. If needed, it first reads files
+          of your folder that have the same size as a file in Google Drive. Nothing is uploaded or
+          changed.
         </p>
       </div>
       <ul className="divide-y border-y">
@@ -107,7 +108,10 @@ export function CrossRequirements({ matches }: { matches: CrossMatches }) {
         </p>
       )}
       <div className="p-5">
-        <Button disabled={local.status !== 'ready' || drive.status !== 'ready'} onClick={match}>
+        <Button
+          disabled={isLocked || local.status !== 'ready' || drive.status !== 'ready'}
+          onClick={match}
+        >
           {hasFailed ? 'Try Again' : 'Compare Local & Drive'}
         </Button>
       </div>

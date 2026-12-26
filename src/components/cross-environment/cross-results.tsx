@@ -52,8 +52,10 @@ interface CrossResultsProps {
 
 export function CrossResults({ result, matches }: CrossResultsProps) {
   const [category, setCategory] = useState<Category>('both')
-  const { rootName, local, drive } = matches
+  const { rootName, local, drive, reading, unknownDriveFiles, isLocked } = matches
   const { totals, groups, unverified } = result
+  const unread = unverified.filter(({ reason }) => reason === 'not-hashed').length
+  const failed = unverified.filter(({ reason }) => reason === 'hash-failed').length
   const { label, description, empty } = CATEGORIES[category]
   const getCount = (name: Category) =>
     name === 'unverified' ? unverified.length : groups[name].length
@@ -82,6 +84,32 @@ export function CrossResults({ result, matches }: CrossResultsProps) {
             , so there may be more matches.
           </p>
         )}
+        {unread > 0 && (
+          <div role="note" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <p>
+              {formatCount(unread)} {unread === 1 ? 'file' : 'files'} on this computer could have a
+              copy in Google Drive, but {unread === 1 ? "wasn't" : "weren't"} read.{' '}
+              {reading.failureMessage}
+            </p>
+            <Button variant="outline" disabled={isLocked} onClick={matches.match}>
+              Read And Compare
+            </Button>
+          </div>
+        )}
+        {failed > 0 && (
+          <p role="note" className="mt-2 text-sm text-muted-foreground">
+            {formatCount(failed)} {failed === 1 ? 'file' : 'files'} with a possible copy in Google
+            Drive couldn't be read. You find {failed === 1 ? 'it' : 'them'} under “Match not
+            confirmed”, with the reason.
+          </p>
+        )}
+        {unknownDriveFiles > 0 && (
+          <p role="note" className="mt-2 text-sm text-muted-foreground">
+            Google gives no size for {formatCount(unknownDriveFiles)} Drive{' '}
+            {unknownDriveFiles === 1 ? 'file' : 'files'}, so CipherSpan can't tell if you have{' '}
+            {unknownDriveFiles === 1 ? 'it' : 'them'} here too.
+          </p>
+        )}
         {matches.trashedCount > 0 && (
           <div role="note" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             <p>
@@ -89,7 +117,7 @@ export function CrossResults({ result, matches }: CrossResultsProps) {
               {matches.trashedCount === 1 ? 'Drive copy was' : 'Drive copies were'} moved to Trash
               since this comparison.
             </p>
-            <Button variant="outline" onClick={matches.match}>
+            <Button variant="outline" disabled={isLocked} onClick={matches.match}>
               Compare Again
             </Button>
           </div>
@@ -116,7 +144,10 @@ export function CrossResults({ result, matches }: CrossResultsProps) {
               ],
               ['Drive files without a copy here', formatCount(totals.driveWithoutLocalCopy)],
               ['Match not confirmed', formatCount(unverified.length)],
-              ['Google documents and shortcuts', formatCount(totals.unsupportedFiles)],
+              [
+                'Google documents, shortcuts and files without a size',
+                formatCount(totals.unsupportedFiles),
+              ],
             ]}
           />
         </TechnicalDetails>

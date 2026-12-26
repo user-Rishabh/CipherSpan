@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { HashManager, type HashManagerOptions } from '@/core/hashing/hash-manager'
-import { MAX_CONSECUTIVE_CRASHES } from '@/core/hashing/hash-queue'
+import { MAX_CONSECUTIVE_CRASHES, NO_DATA_LIMIT_MS } from '@/core/hashing/hash-queue'
 import { HashSessionError } from '@/core/hashing/hash-types'
 import {
   createBrokenWorker,
@@ -263,5 +263,94 @@ describe('HashManager', () => {
     await manager.start('s1', files)
     await first
     expect(progress()).toMatchObject({ status: 'completed', filesHashed: 1 })
+  })
+
+  describe('a file that delivers no data', () => {
+    afterEach(() => vi.useRealTimers())
+    const BEAT_MS = 2_000
+
+    /** Workers that say they are alive, but answer only when the test says so. */
+    function setupWaiting(contents: Record<string, string>) {
+      const app = setup(contents, { concurrency: 1, worker: createSilentWorker })
+      const beat = async (count: number) => {
+        for (let index = 0; index < count; index += 1) {
+          await vi.advanceTimersByTimeAsync(BEAT_MS)
+          for (const worker of app.workers) worker.emit({ type: 'heartbeat' })
+          await vi.advanceTimersByTimeAsync(0)
+        }
+      }
+      return { ...app, beat }
+    }
+    const LIMIT = NO_DATA_LIMIT_MS / BEAT_MS
+
+    it('is given up after three minutes and reported, and the others follow', async () => {
+      vi.useFakeTimers()
+      const names = ['a', 'b', 'c', 'd', 'e']
+      const app = setupWaiting(Object.fromEntries(names.map((name) => [name, 'x'])))
+      const done = app.manager.start('s1', app.files)
+      await vi.advanceTimersByTimeAsync(0)
+      await app.beat(LIMIT - 1)
+      expect(app.progress().filesFailed).toBe(0)
+      // More in a row than the number of crashes after which a check gives up.
+      await app.beat(3 * LIMIT + 10)
+      expect(app.workers.length).toBeGreaterThan(MAX_CONSECUTIVE_CRASHES)
+      const hashes = { md5: 'm', sha256: 's' }
+      app.workers.at(-1)?.emit({ type: 'done', jobId: '1', hashes, bytesProcessed: 1 })
+      await done
+      expect(app.progress()).toMatchObject({ status: 'completed', filesHashed: 1, filesFailed: 4 })
+      expect(app.outcome('a')).toEqual({ status: 'failed', reason: 'stalled' })
+      expect(app.manager.getState().failures[0]).toEqual({ path: 'a', reason: 'stalled' })
+      expect(app.workers.every(({ terminated }) => terminated)).toBe(true)
+    })
+
+    it('is not given up as long as some data arrives', async () => {
+      vi.useFakeTimers()
+      const app = setupWaiting({ a: 'xxxx' })
+      void app.manager.start('s1', app.files)
+      await vi.advanceTimersByTimeAsync(0)
+      for (let part = 1; part <= 3; part += 1) {
+        await app.beat(LIMIT - 1)
+        app.workers[0]?.emit({ type: 'progress', jobId: '1', bytesProcessed: part })
+      }
+      expect(app.progress()).toMatchObject({ status: 'hashing', filesFailed: 0 })
+      app.manager.cancel()
+    })
+
+    it('can be stopped at once while it waits', async () => {
+      vi.useFakeTimers()
+      const app = setupWaiting({ a: 'x' })
+      const done = app.manager.start('s1', app.files)
+      await vi.advanceTimersByTimeAsync(0)
+      await app.beat(10)
+      app.manager.cancel()
+      await done
+      expect(app.progress()).toMatchObject({ status: 'cancelled', filesCancelled: 1 })
+      expect(app.workers[0]?.terminated).toBe(true)
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it('can be stopped at once while it is being opened', async () => {
+      const app = setup(
+        { a: 'x' },
+        { worker: createSilentWorker, openFile: () => new Promise(() => undefined) },
+      )
+      const done = app.manager.start('s1', app.files)
+      await vi.waitFor(() => expect(app.progress().activeJobs).toBeDefined())
+      app.manager.cancel()
+      await done
+      expect(app.progress()).toMatchObject({ status: 'cancelled', filesCancelled: 1 })
+    })
+
+    it('is given up as well if it cannot even be opened', async () => {
+      vi.useFakeTimers()
+      const app = setup(
+        { a: 'x' },
+        { worker: createSilentWorker, openFile: () => new Promise(() => undefined) },
+      )
+      const done = app.manager.start('s1', app.files)
+      await vi.advanceTimersByTimeAsync(NO_DATA_LIMIT_MS + 1)
+      await done
+      expect(app.outcome('a')).toEqual({ status: 'failed', reason: 'stalled' })
+    })
   })
 })

@@ -60,8 +60,9 @@ export function UncheckedFiles() {
         </Card>
       )}
       <p className="text-sm text-muted-foreground">
-        Every file is checked for exact copies. Pictures on this computer are also checked for ones
-        that look alike.
+        Every file is checked for exact copies. If no other file has the same size, there can't be
+        one, so CipherSpan doesn't read the file. Pictures on this computer are also checked for
+        ones that look alike.
       </p>
     </>
   )

@@ -2,28 +2,12 @@ import { useMemo, useSyncExternalStore } from 'react'
 
 import { isEligible } from '@/core/deduplication/duplicate-matcher'
 import { crossMatcher } from '@/hooks/cross-matcher'
-import { cleanup } from '@/hooks/use-cleanup'
-import { driveCleanup, useTrashedIds } from '@/hooks/use-drive-cleanup'
+import { compareWithDrive, useDeferredReading } from '@/hooks/compare-with-drive'
+import { useIsCleaning } from '@/hooks/use-cleanup'
+import { useIsCleaningDrive, useTrashedIds } from '@/hooks/use-drive-cleanup'
 import { driveScanner } from '@/hooks/use-google-drive'
 import { useIsHashing } from '@/hooks/use-hashing'
-import { scanner, useScannerState } from '@/hooks/use-local-scanner'
-
-function match(): void {
-  const { files: localFiles } = scanner.getState()
-  const { files: driveFiles } = driveScanner.getState()
-  const { deletedIds } = cleanup.getState()
-  const { trashedIds } = driveCleanup.getState()
-  const localScanId = scanner.getState().progress.scanId
-  const driveScanId = driveScanner.getState().progress.scanId
-  if (!localScanId || !driveScanId) return
-  void crossMatcher.match({
-    localScanId,
-    // Files that a cleanup has removed since the scan are not copies any more.
-    localFiles: localFiles.filter(({ id }) => !deletedIds.has(id)),
-    driveScanId,
-    driveFiles: driveFiles.filter(({ id }) => !trashedIds.has(id)),
-  })
-}
+import { useScannerState } from '@/hooks/use-local-scanner'
 
 export type SideStatus = 'missing' | 'busy' | 'needs-hashes' | 'ready'
 
@@ -36,12 +20,28 @@ export function useCrossMatches() {
   const isHashing = useIsHashing()
   const trashedIds = useTrashedIds()
   const drive = useSyncExternalStore(driveScanner.subscribe, driveScanner.getState)
-  const hashedCount = useMemo(() => files.filter(isEligible).length, [files])
+  const reading = useDeferredReading()
+  const isCleaningLocal = useIsCleaning()
+  const isCleaningDrive = useIsCleaningDrive()
+  /** Read, or known to need no reading for the folder itself. */
+  const readyCount = useMemo(
+    () => files.filter((file) => isEligible(file) || file.hashStatus === 'unique-size').length,
+    [files],
+  )
+  /** Without a size, nothing can be ruled out and nothing can be compared. */
+  const unknownDriveFiles = useMemo(
+    () =>
+      drive.files.filter(
+        ({ origin, sizeBytes }) =>
+          origin.kind === 'google-drive' && origin.support === 'no-checksum' && sizeBytes === null,
+      ).length,
+    [drive.files],
+  )
 
   function getLocalStatus(): SideStatus {
     if (progress.status === 'scanning' || isHashing) return 'busy'
     if (files.length === 0) return 'missing'
-    return hashedCount === 0 ? 'needs-hashes' : 'ready'
+    return readyCount === 0 ? 'needs-hashes' : 'ready'
   }
 
   function getDriveStatus(): SideStatus {
@@ -62,13 +62,17 @@ export function useCrossMatches() {
 
   return {
     state,
-    match,
+    match: () => void compareWithDrive(),
+    reading,
+    unknownDriveFiles,
+    /** Files are being removed, so nothing may change the lists now. */
+    isLocked: isCleaningLocal || isCleaningDrive,
     trashedCount,
     rootName,
     local: {
       status: getLocalStatus(),
       fileCount: files.length,
-      hashedCount,
+      readyCount,
       failure: localFailure,
       /** Whether files may be missing from the list. */
       isPartial: progress.status !== 'completed' || progress.errorCount > 0,
