@@ -25,6 +25,8 @@ Files that are both on this computer and in Google Drive can be found and planne
 | Scanned files list with search and sorting | Done |
 | MD5 and SHA-256 hashing in background workers | Done |
 | Exact duplicate detection in local files | Done |
+| Similar images on this computer (JPG, PNG, WebP), for comparison only | Done |
+| Similar documents, and similar files in Google Drive | Not started |
 | Master-copy recommendations with reasons | Done |
 | Google sign-in and Google Drive listing | Done, needs a client ID (see [Google Drive setup](#google-drive-setup)) |
 | Duplicate detection and review within Google Drive | Done |
@@ -170,6 +172,7 @@ src/
 │   ├── dashboard/  Home page
 │   ├── scanner/    Scan page, progress, results and storage source display
 │   ├── duplicates/ Duplicates page, summary and group list
+│   ├── similar/    Similar images and unverified pictures, for comparison only
 │   ├── review/     Review page: totals, list, selection bar, previews
 │   ├── staging/    Groups and copies in the review, plan export
 │   ├── cleanup/    Remove Duplicates page, confirmation, progress and report
@@ -189,6 +192,7 @@ src/
 │   ├── drive/      Drive scan lifecycle, file index and duplicate detection
 │   ├── cross-environment/ Matching of local files with Drive files
 │   ├── drive-cleanup/ Plan, verification, moving to the trash and report
+│   ├── similarity/ Similar images: header check, fingerprints, comparison and worker pool
 │   ├── staging/    Plans, validation rules, totals and the manifest
 │   ├── hashing/    Hashing sessions, worker pool and message protocol
 │   └── scanner/    Scan lifecycle, independent of any storage API
@@ -252,6 +256,21 @@ File names, types, locations and dates are never used to decide whether files ma
 **Previews.** Local pictures, PDFs, video, audio and plain text are shown from the file on disk. The app sets the type itself, so a web page with a changed name can't run. SVG and HTML are never shown. Text is read up to 64 KB, thumbnails are made for pictures up to 25 MB, and nothing is uploaded or saved.
 
 For Google Drive, the listing asks for `thumbnailLink`. Google sends it only to apps that may read file contents, and the permission for scans, `drive.metadata.readonly`, doesn't allow that. So most Drive files show an icon and a link that opens them in Google Drive. The wider permission for cleanup is deliberately not used for pictures.
+
+### How similar images are found
+
+This is a separate service in `src/core/similarity`. It uses the hashes of the exact comparison only to treat exact copies as one picture. ESLint rules and a test make sure that it imports nothing that stages or removes files, and that staging, cleanup and the exact comparison don't import it.
+
+1. `image-header.ts` reads the type and dimensions from the first bytes. Files over 100 MB or 64 megapixels, moving pictures and files that are something else are refused before they are decoded.
+2. A worker decodes the picture with the browser's own decoder, applies its orientation and scales it to 192 x 192 points. `image-worker-pool.ts` runs up to three workers with one picture each, replaces a worker that crashes or takes longer than 60 seconds, and ends all of them when the user selects Stop.
+3. `image-fingerprint.ts` computes a perceptual hash (pHash) and a difference hash (dHash) of 64 bits each. Pictures of almost one colour are left out.
+4. `image-matcher.ts` picks candidates: pictures of a similar shape with at most 10 different bits in one hash, or 36 in both together.
+5. `image-compare.ts` looks at each candidate pair in small squares, much like SSIM without its brightness part. Squares without detail hardly count, so slides with the same empty background are not called similar. It also searches for crops, and reports the changed area, brightness and colours.
+6. From a likeness of 0.80 a pair is similar. From 0.60 it is unverified. Each picture is compared with the largest one of its set itself, so there are no chains.
+
+The limits were set with 1,000 photos: of 499,500 pairs of different photos, none reached 0.55. Turned (by the picture itself, not by its orientation flag) and mirrored pictures are not found. Of pictures cut by 10% in width and height, 97% were found, but only 40% of those cut by 20%, and hardly any with 20% cut off one side.
+
+The database `cipherspan-similar/<owner>` holds fingerprints and the choices "keep both" and "not similar". Both refer to the SHA-256 of the content, so they survive a rename. No picture, file name or location is saved.
 
 ### How recommendations work
 

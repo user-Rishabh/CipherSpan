@@ -27,4 +27,71 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // Similar files are never the same file, so nothing here may reach what removes files.
+    files: [
+      'src/core/similarity/**/*.ts',
+      'src/components/similar/**/*.tsx',
+      'src/lib/similar-*.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            '@/core/staging/*',
+            '@/core/cleanup/*',
+            '@/core/drive-cleanup/*',
+            '@/hooks/use-staging',
+            '@/hooks/use-cleanup',
+            '@/hooks/use-drive-cleanup',
+            '@/hooks/use-review-plans',
+            '@/components/staging/*',
+            '@/components/cleanup/*',
+            '@/components/drive-cleanup/*',
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/core/similarity/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['react', 'react-dom', 'react-router'],
+          patterns: [
+            '@/components/*',
+            '@/hooks/*',
+            '@/core/staging/*',
+            '@/core/cleanup/*',
+            '@/core/drive-cleanup/*',
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // And what removes files may not know about similar ones.
+    files: ['src/core/{staging,cleanup,drive-cleanup,deduplication,hashing}/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['react', 'react-dom', 'react-router'],
+          patterns: ['@/components/*', '@/hooks/*', '@/core/similarity/*', '@/lib/similar-list'],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/components/{staging,cleanup,drive-cleanup,review}/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: ['@/core/similarity/*', '@/hooks/use-similar-images', '@/lib/similar-list'] },
+      ],
+    },
+  },
 ])

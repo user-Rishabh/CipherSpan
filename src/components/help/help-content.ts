@@ -92,6 +92,17 @@ export const TOPICS: readonly Topic[] = [
     ],
   },
   {
+    id: 'similar',
+    step: null,
+    title: 'Similar images',
+    points: [
+      'Under Duplicates, “Similar Images” finds JPG, PNG and WebP pictures that look alike: resized, saved again, cut or slightly edited.',
+      'Similar does not mean the same. CipherSpan shows both pictures next to each other and says what is different.',
+      "You can only compare them and note “Keep Both” or “Not Similar”. They never go to Review Files, and you can't delete them there.",
+      'This happens on your device. CipherSpan saves a few numbers about how each picture looks, but no picture.',
+    ],
+  },
+  {
     id: 'choose',
     step: 'review',
     title: 'Choosing which copy to keep',

@@ -3,13 +3,20 @@ export const DATABASE_NAME = 'cipherspan'
 export const DRIVE_DATABASE_NAME = 'cipherspan-drive'
 /** Plans for files on both sides. No cleanup opens this one. */
 export const CROSS_DATABASE_NAME = 'cipherspan-cross'
-const DATABASE_VERSION = 2
+/**
+ * What is known about how pictures look, and what the user said about pairs of them. Nothing
+ * that removes files opens this one.
+ */
+export const SIMILARITY_DATABASE_NAME = 'cipherspan-similar'
+const DATABASE_VERSION = 3
 
 export const STORES = {
   stagingSessions: 'staging-sessions',
   stagingDecisions: 'staging-decisions',
   cleanupSessions: 'cleanup-sessions',
   cleanupFiles: 'cleanup-files',
+  imageFingerprints: 'image-fingerprints',
+  pairDecisions: 'pair-decisions',
 } as const
 
 export type StoreName = (typeof STORES)[keyof typeof STORES]
@@ -87,6 +94,10 @@ export async function openDatabase(factory: IDBFactory, name: string): Promise<I
     if (oldVersion < 2) {
       database.createObjectStore(STORES.cleanupSessions, { keyPath: 'sessionId' })
       database.createObjectStore(STORES.cleanupFiles, { keyPath: ['sessionId', 'fileId'] })
+    }
+    if (oldVersion < 3) {
+      database.createObjectStore(STORES.imageFingerprints, { keyPath: 'sha256' })
+      database.createObjectStore(STORES.pairDecisions, { keyPath: 'pairKey' })
     }
   }
   return toPromise(request)

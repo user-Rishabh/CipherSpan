@@ -13,10 +13,16 @@ import {
   DATABASE_NAME,
   DRIVE_DATABASE_NAME,
   getDatabaseName,
+  SIMILARITY_DATABASE_NAME,
 } from '@/storage/database'
 import { deleteDatabase, moveRecords } from '@/storage/ownership'
 
-const DATABASES = [DATABASE_NAME, DRIVE_DATABASE_NAME, CROSS_DATABASE_NAME]
+const DATABASES = [
+  DATABASE_NAME,
+  DRIVE_DATABASE_NAME,
+  CROSS_DATABASE_NAME,
+  SIMILARITY_DATABASE_NAME,
+]
 /** Parameter of the sign-in page after another account was chosen. */
 export const SWITCHED_PARAMETER = 'switched'
 const WAIT_MS = 1_000

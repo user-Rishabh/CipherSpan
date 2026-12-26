@@ -7,6 +7,7 @@ import { DriveGroupCard } from '@/components/drive/drive-group-card'
 import { DriveUnverifiedFiles } from '@/components/drive/drive-unverified-files'
 import { DuplicateGroups } from '@/components/duplicates/duplicate-groups'
 import { PageHeader } from '@/components/layout/page-header'
+import { CategoryTabs } from '@/components/duplicates/category-tabs'
 import { SectionTabs } from '@/components/layout/section-tabs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -109,6 +110,7 @@ export function DriveDuplicatesPage() {
         documentTitle="Google Drive Duplicates"
         description="Files in your Google Drive that are exactly the same inside, even if their names differ."
       />
+      <CategoryTabs />
       <SectionTabs section="duplicates" />
       <div className="mt-8 space-y-8">{getContent()}</div>
     </>

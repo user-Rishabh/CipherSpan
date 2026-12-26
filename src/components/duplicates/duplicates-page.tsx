@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { DuplicateGroups } from '@/components/duplicates/duplicate-groups'
 import { DuplicateSummary } from '@/components/duplicates/duplicate-summary'
 import { PageHeader } from '@/components/layout/page-header'
+import { CategoryTabs } from '@/components/duplicates/category-tabs'
 import { SectionTabs } from '@/components/layout/section-tabs'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -94,6 +95,7 @@ export function DuplicatesPage() {
         title="Duplicates"
         description="Files on this computer that are exactly the same inside, even if their names differ."
       />
+      <CategoryTabs />
       <SectionTabs section="duplicates" />
       <div className="mt-8 space-y-8">
         {view.status === 'completed' ? (

@@ -34,6 +34,12 @@ const APP_PAGES = [
       (module) => module.CrossDuplicatesPage,
     ),
   ),
+  page(ROUTES.similarImages, () =>
+    import('@/components/similar/similar-images-page').then((module) => module.SimilarImagesPage),
+  ),
+  page(ROUTES.unverified, () =>
+    import('@/components/similar/unverified-page').then((module) => module.UnverifiedPage),
+  ),
   page(ROUTES.crossStaging, () =>
     import('@/components/cross-environment/cross-staging-page').then(
       (module) => module.CrossStagingPage,
