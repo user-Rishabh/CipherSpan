@@ -4,7 +4,7 @@ import { Illustration } from '@/components/help/illustrations'
 import { ROUTES } from '@/lib/routes'
 
 const POINTS = [
-  'Choose a folder where files pile up, such as Downloads or Pictures. Folders inside it are included.',
+  'Choose a folder with files you want to check. Folders inside it are included.',
   'Your browser asks if CipherSpan may view the folder. Your files stay on this device and are never uploaded.',
   'CipherSpan then finds the exact copies. You decide which ones to keep.',
 ] as const

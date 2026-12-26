@@ -42,7 +42,7 @@ Scanning uses the File System Access API, so it needs Chrome, Edge or another Ch
 
 Known limits:
 
-- Chromium refuses to open some folders, such as a whole drive, Windows system folders, and your main user, Desktop and Documents folders. Subfolders of those last three work.
+- Chromium refuses to open some folders, such as a whole drive, Windows system folders, and your main user, Desktop, Documents and Downloads folders. Subfolders of those last four work.
 - Links to other files or folders are not listed by Chromium, so they do not appear as skipped. This was checked with symbolic links on Linux, not with Windows junctions.
 - File types come from the file extension. Creation dates are not available.
 - A file edited after the scan is not hashed until you scan again, because its recorded details are out of date.

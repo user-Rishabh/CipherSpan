@@ -52,6 +52,22 @@ export function FolderSelector({
           </p>
         )}
       </div>
+      <details className="border-t px-5 py-4 text-sm">
+        <summary className="w-fit cursor-pointer rounded-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          Browser says it can't open your folder?
+        </summary>
+        <div className="mt-2 max-w-prose space-y-2 leading-relaxed text-muted-foreground">
+          <p>
+            For safety, Chrome and Edge don't let any website open the main Downloads, Documents or
+            Desktop folder, or a whole drive. Folders inside Downloads, Documents and Desktop do
+            work.
+          </p>
+          <p>
+            To check everything in Downloads at once, create a new folder inside it, move your files
+            and folders into the new one, and choose that.
+          </p>
+        </div>
+      </details>
     </Card>
   )
 }

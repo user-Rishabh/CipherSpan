@@ -68,6 +68,7 @@ export const TOPICS: readonly Topic[] = [
       'You pick a folder, and your browser asks if CipherSpan may view it.',
       'CipherSpan looks at the files in it, including those in folders inside it.',
       'This works in Chrome and Edge on a computer. Your files are never uploaded.',
+      "Browsers don't let websites open the main Downloads, Documents or Desktop folder. Choose a folder inside it instead.",
     ],
   },
   {
