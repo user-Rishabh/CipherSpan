@@ -1,26 +1,22 @@
-import { FolderOpen } from 'lucide-react'
-
 import { PageHeader } from '@/components/layout/page-header'
 import { CheckProgress, type CheckStep } from '@/components/scanner/check-progress'
+import { CheckResult } from '@/components/scanner/check-result'
 import { FileListSection } from '@/components/scanner/file-list-section'
-import { FindDuplicatesPanel } from '@/components/scanner/find-duplicates-panel'
 import { FolderSelector } from '@/components/scanner/folder-selector'
 import { ScanIntro } from '@/components/scanner/scan-intro'
 import { ScanSummary } from '@/components/scanner/scan-summary'
 import { ScannedFilesTable } from '@/components/scanner/scanned-files-table'
 import { UnsupportedBrowser } from '@/components/scanner/unsupported-browser'
-import { Card } from '@/components/ui/card'
-import { EmptyState } from '@/components/ui/empty-state'
 import { useFileSources } from '@/hooks/use-file-sources'
 import { useIsCleaning } from '@/hooks/use-cleanup'
 import { useDuplicateDetection } from '@/hooks/use-duplicate-detection'
-import { checkFolderAgain, chooseAndCheckFolder } from '@/hooks/use-find-duplicates'
+import { chooseAndCheckFolder } from '@/hooks/use-find-duplicates'
 import { useHashing, useIsHashing } from '@/hooks/use-hashing'
 import { useLocalScanner } from '@/hooks/use-local-scanner'
 import { useMinimumVisible } from '@/hooks/use-minimum-visible'
 
 /** Long enough to read what is going on, even if a small folder is checked in an instant. */
-const MINIMUM_PROGRESS_MS = 1200
+const MINIMUM_PROGRESS_MS = 2000
 
 export function ScanPage() {
   const { state, support, cancel } = useLocalScanner()
@@ -49,65 +45,60 @@ export function ScanPage() {
       (readingStatus === 'cancelled' || readingStatus === 'failed'))
   const isChecking = step !== null || (isShown && !wasInterrupted)
 
+  // One screen at a time: choose a folder, wait, see the answer.
+  if (root && isChecking) {
+    return (
+      <CheckProgress
+        step={step ?? 'comparing'}
+        rootName={root.name}
+        scan={progress}
+        reading={hashing.state.progress}
+        onStop={step === 'listing' ? cancel : step === 'reading' ? hashing.cancel : null}
+      />
+    )
+  }
+
+  if (root && outcome && progress.scanId) {
+    return (
+      <div className="space-y-8">
+        <CheckResult
+          key={progress.scanId}
+          scanId={progress.scanId}
+          scanStatus={outcome}
+          scannedFiles={state.files}
+          rootName={root.name}
+          locked={isCleaning || progress.status === 'requesting-permission'}
+          scanFailure={state.failureMessage}
+        />
+        <ScanSummary progress={progress} issues={state.issues} />
+        {state.files.length > 0 && (
+          <FileListSection count={state.files.length}>
+            <ScannedFilesTable key={progress.scanId} files={state.files} rootName={root.name} />
+          </FileListSection>
+        )}
+      </div>
+    )
+  }
+
   return (
     <>
       <PageHeader
         title="My Computer"
         description="Find duplicate files in a folder on this computer. Looking never moves, changes or uploads anything."
       />
-
       <div className="mt-8 space-y-8">
         {support.supported && localSource ? (
           <FolderSelector
             source={localSource}
             status={progress.status}
-            locked={isChecking || isCleaning}
+            locked={isCleaning}
             failureMessage={state.failureMessage}
             onSelect={() => void chooseAndCheckFolder()}
-            onRescan={() => void checkFolderAgain()}
           />
         ) : (
           !support.supported && <UnsupportedBrowser reason={support.reason} />
         )}
-
-        {root && isChecking && (
-          <CheckProgress
-            step={step ?? 'comparing'}
-            rootName={root.name}
-            scan={progress}
-            reading={hashing.state.progress}
-            onStop={step === 'listing' ? cancel : step === 'reading' ? hashing.cancel : null}
-          />
-        )}
-
-        {root && outcome && !isChecking && (
-          <>
-            {outcome === 'completed' && state.files.length === 0 && (
-              <Card>
-                <EmptyState
-                  icon={FolderOpen}
-                  title="No files to compare"
-                  description={`CipherSpan found no files it can check in ${root.name}. Choose another folder to look for duplicates.`}
-                />
-              </Card>
-            )}
-            {outcome === 'completed' && progress.scanId && state.files.length > 0 && (
-              <FindDuplicatesPanel
-                scanId={progress.scanId}
-                scannedFiles={state.files}
-                totalBytes={progress.bytesDiscovered}
-              />
-            )}
-            <ScanSummary status={outcome} progress={progress} issues={state.issues} />
-            {state.files.length > 0 && (
-              <FileListSection count={state.files.length}>
-                <ScannedFilesTable key={progress.scanId} files={state.files} rootName={root.name} />
-              </FileListSection>
-            )}
-          </>
-        )}
-
-        {!root && <ScanIntro />}
+        <ScanIntro />
       </div>
     </>
   )

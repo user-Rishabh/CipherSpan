@@ -138,7 +138,7 @@ The interface avoids technical words. The code, the saved data and this README k
 | --- | --- |
 | Hashing | Checking file contents |
 | Duplicate detection | Find duplicate files |
-| Hashing and detection together | Part of one check that starts when a folder is chosen (`src/lib/find-duplicates.ts`): finding files, looking inside them, comparing them, then the answer. Google Drive has one button, **Find Duplicate Files** |
+| Hashing and detection together | Part of one check that starts when a folder is chosen (`src/lib/find-duplicates.ts`): finding files, looking inside them, comparing them, then the answer. My Computer shows one screen at a time: choose, wait, result. Google Drive has one button, **Find Duplicate Files** |
 | Cross-environment matching | Compare Local & Drive |
 | Staging area, staging page, Smart Review | Review Files |
 | Staged | Selected, on the removal list |

@@ -1,50 +1,22 @@
-import { CircleAlert, CircleCheck, CircleSlash, type LucideIcon } from 'lucide-react'
-
 import { ScanIssues } from '@/components/scanner/scan-issues'
 import { StatList } from '@/components/scanner/stat-list'
 import { Card } from '@/components/ui/card'
 import { DetailList, TechnicalDetails } from '@/components/ui/technical-details'
 import { formatBytes, formatCount, formatDuration } from '@/lib/format'
-import { cn } from '@/lib/utils'
-import type { FinishedScanStatus, ScanIssue, ScanProgress } from '@/types'
-
-const OUTCOMES: Record<
-  FinishedScanStatus,
-  { title: string; note: string | null; icon: LucideIcon; tone: string }
-> = {
-  completed: { title: 'Scan finished', note: null, icon: CircleCheck, tone: 'text-success' },
-  cancelled: {
-    title: 'You stopped the scan',
-    note: 'These results cover only the files found before you stopped.',
-    icon: CircleSlash,
-    tone: 'text-muted-foreground',
-  },
-  failed: {
-    title: 'Scan stopped early',
-    note: 'These results cover only the files found before the problem.',
-    icon: CircleAlert,
-    tone: 'text-destructive',
-  },
-}
+import type { ScanIssue, ScanProgress } from '@/types'
 
 interface ScanSummaryProps {
-  status: FinishedScanStatus
   progress: ScanProgress
   issues: readonly ScanIssue[]
 }
 
-export function ScanSummary({ status, progress, issues }: ScanSummaryProps) {
+export function ScanSummary({ progress, issues }: ScanSummaryProps) {
   const issueCount = Math.max(progress.errorCount, progress.filesSkipped, issues.length)
-  const { title, note, icon: Icon, tone } = OUTCOMES[status]
 
   return (
     <Card>
       <div className="p-5">
-        <h2 role="status" className="flex items-center gap-2.5 font-semibold">
-          <Icon className={cn('size-5', tone)} aria-hidden />
-          {title}
-        </h2>
-        {note && <p className="mt-1 text-sm text-muted-foreground">{note}</p>}
+        <h2 className="font-semibold">What was scanned</h2>
         <div className="mt-5">
           <StatList
             stats={[
