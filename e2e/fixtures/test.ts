@@ -28,7 +28,10 @@ export const test = base.extend<Options & Fixtures>({
 
   context: async ({ context, isFirstVisit }, provide) => {
     if (!isFirstVisit) {
-      await context.addInitScript(() => localStorage.setItem('cipherspan-welcome-seen', '1'))
+      await context.addInitScript(() => {
+        // The empty page of a new tab has no storage.
+        if (location.protocol !== 'about:') localStorage.setItem('cipherspan-welcome-seen', '1')
+      })
     }
     await provide(context)
   },

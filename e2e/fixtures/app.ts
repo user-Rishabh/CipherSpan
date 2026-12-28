@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
-type Section = 'Home' | 'My Computer' | 'Google Drive' | 'Duplicates' | 'Review Files'
+type Section = 'Home' | 'My Computer' | 'Google Drive' | 'Duplicates' | 'Review Files' | 'Activity'
 
 /**
  * What a user does in CipherSpan, by the words on the screen. A reload ends a session, so tests
@@ -133,6 +133,60 @@ export class App {
   fileRow(name: string): Locator {
     const cell = this.page.getByRole('cell', { name, exact: true })
     return this.page.getByRole('row').filter({ has: cell })
+  }
+
+  /** One file with all its copies, on the page Review Files. */
+  reviewCard(name: string): Locator {
+    return this.page.getByRole('article').filter({ has: this.reviewTick(name) })
+  }
+
+  /** The two buttons for one copy, by its path. The card has to be open. */
+  copyChoice(path: string, choice: 'Keep' | 'Remove'): Locator {
+    return this.page
+      .getByRole('group', { name: `Keep or remove ${path}`, exact: true })
+      .getByRole('button', { name: choice })
+  }
+
+  /** Goes from Review Files to the files that would be removed. */
+  async continueToRemoval(): Promise<void> {
+    await this.goTo('Review Files')
+    await this.page.getByRole('link', { name: 'Continue' }).click()
+    await expect(this.title('Remove Duplicates')).toBeVisible()
+  }
+
+  /** The lines of a list, by the name that a screen reader says. */
+  lines(list: string): Locator {
+    return this.page.getByRole('list', { name: list }).locator('> li')
+  }
+
+  /** What became of one file, in a report or in Activity. */
+  result(name: string): Locator {
+    return this.lines('Results for each file').filter({ hasText: name })
+  }
+
+  /** Confirms a removal the way that the window asks for. Count such as `2 Files`. */
+  async confirmDeletion(count: string): Promise<void> {
+    await this.page.getByRole('button', { name: `Delete ${count}` }).click()
+    const dialog = this.page.getByRole('dialog')
+    await dialog.getByRole('checkbox', { name: /^I have checked this list/ }).check()
+    await dialog.getByRole('button', { name: `Delete ${count}` }).click()
+  }
+
+  async confirmTrash(count: string): Promise<void> {
+    await this.page.getByRole('button', { name: `Move ${count} to Trash` }).click()
+    const dialog = this.page.getByRole('dialog')
+    await dialog.getByRole('checkbox', { name: /^I have checked this list/ }).check()
+    await dialog.getByRole('button', { name: `Move ${count} to Trash` }).click()
+  }
+
+  /** The answer after a removal. */
+  outcome(text: string): Locator {
+    return this.page.getByRole('main').getByRole('status').filter({ hasText: text })
+  }
+
+  /** All that Activity says about removals in one of the places. */
+  history(place: 'Deleted from this computer' | 'Moved to Google Drive Trash'): Locator {
+    return this.page.getByRole('region', { name: place })
   }
 
   /** The tick for removing the extra copies of a file, on the page Review Files. */

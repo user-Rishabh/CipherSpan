@@ -17,6 +17,9 @@ export type FolderContent = Record<string, string | Buffer | Picture>
  */
 export type OpenedFor = 'listing' | 'reading'
 
+/** `remove-unnoticed` claims to have worked, although the file is still there. */
+export type BrokenChange = 'rename' | 'remove' | 'remove-unnoticed'
+
 /** What the page keeps about files, by name. Names have to be unique in a folder for this. */
 interface FileControl {
   opens: Map<string, number>
@@ -24,6 +27,10 @@ interface FileControl {
   holds: Map<string, { from: number; released: Promise<void>; release: () => void }>
   /** Files whose content never arrives. Known to workers that start later. */
   silent: Set<string>
+  /** What the browser fails to do with a file, although it was asked to. */
+  broken: Map<string, BrokenChange>
+  /** Whether the browser lets the app change the folder. */
+  mayChange: boolean
 }
 declare global {
   interface Window {
@@ -71,6 +78,27 @@ export class TestFolder {
     )
   }
 
+  /** Makes the browser refuse a file the next time it is opened, whatever for. */
+  async refuseFromNow(name: string): Promise<void> {
+    await this.#page.evaluate((file) => {
+      const from = (window.testFiles.opens.get(file) ?? 0) + 1
+      window.testFiles.faults.set(file, { from, error: 'NotAllowedError' })
+    }, name)
+  }
+
+  /** Makes a change of a file fail, as for one that another program is using. */
+  async breakChange(name: string, change: BrokenChange): Promise<void> {
+    await this.#page.evaluate(([file, kind]) => window.testFiles.broken.set(file, kind), [
+      name,
+      change,
+    ] as const)
+  }
+
+  /** Answers no when the browser asks whether the app may change the folder. */
+  async denyChanges(): Promise<void> {
+    await this.#page.evaluate(() => (window.testFiles.mayChange = false))
+  }
+
   async allow(name: string): Promise<void> {
     await this.#page.evaluate((file) => window.testFiles.faults.delete(file), name)
   }
@@ -85,6 +113,27 @@ export class TestFolder {
       },
       [name, FIRST_OPEN[when]] as const,
     )
+  }
+
+  /** Like `hold`, but from now on, after the file has been opened a number of times more. */
+  async holdAfter(name: string, opens: number): Promise<void> {
+    await this.#page.evaluate(
+      ([file, more]) => {
+        let release = () => {}
+        const released = new Promise<void>((resolve) => (release = resolve))
+        const from = (window.testFiles.opens.get(file) ?? 0) + more + 1
+        window.testFiles.holds.set(file, { from, released, release })
+      },
+      [name, opens] as const,
+    )
+  }
+
+  /** Waits until the app is waiting for a file that is held. */
+  async untilHeld(name: string): Promise<void> {
+    await this.#page.waitForFunction((file) => {
+      const { holds, opens } = window.testFiles
+      return (opens.get(file) ?? 0) >= (holds.get(file)?.from ?? Infinity)
+    }, name)
   }
 
   async release(name: string): Promise<void> {
@@ -155,11 +204,15 @@ export class TestFolder {
 
 /** Runs in the page before the app. Real files stay as they are: only opening them is controlled. */
 function controlFiles(): void {
+  // The empty page of a new tab has no files.
+  if (!('FileSystemFileHandle' in window)) return
   const control: FileControl = {
     opens: new Map(),
     faults: new Map(),
     holds: new Map(),
     silent: new Set(),
+    broken: new Map(),
+    mayChange: true,
   }
   window.testFiles = control
   const { getFile } = FileSystemFileHandle.prototype
@@ -171,6 +224,31 @@ function controlFiles(): void {
     const fault = control.faults.get(this.name)
     if (fault && count >= fault.from) throw new DOMException('Refused by the test', fault.error)
     return getFile.call(this)
+  }
+
+  // While a file is deleted it has a temporary name, which ends with its own.
+  const findBroken = (name: string) =>
+    [...control.broken].find(([file]) => name.endsWith(file))?.[1]
+  const { move, remove } = FileSystemFileHandle.prototype
+  FileSystemFileHandle.prototype.move = async function (this: FileSystemFileHandle, name: string) {
+    if (findBroken(this.name) === 'rename')
+      throw new DOMException('In use', 'NoModificationAllowedError')
+    return move?.call(this, name)
+  }
+  FileSystemFileHandle.prototype.remove = async function (this: FileSystemFileHandle) {
+    const broken = findBroken(this.name)
+    if (broken === 'remove') throw new DOMException('In use', 'NoModificationAllowedError')
+    if (broken !== 'remove-unnoticed') return remove?.call(this)
+  }
+
+  const { queryPermission, requestPermission } = FileSystemHandle.prototype
+  const isRefused = (options?: { mode?: string }) =>
+    options?.mode === 'readwrite' && !control.mayChange
+  FileSystemHandle.prototype.queryPermission = async function (this: FileSystemHandle, options) {
+    return isRefused(options) ? 'denied' : queryPermission.call(this, options)
+  }
+  FileSystemHandle.prototype.requestPermission = async function (this: FileSystemHandle, options) {
+    return isRefused(options) ? 'denied' : requestPermission.call(this, options)
   }
 
   window.Worker = class extends Worker {
