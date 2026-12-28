@@ -3,6 +3,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { useCrossMatches } from '@/hooks/use-cross-matches'
 import { cleanup } from '@/hooks/use-cleanup'
 import { driveCleanup } from '@/hooks/use-drive-cleanup'
+import { useLocalCoverage } from '@/hooks/use-coverage'
 import { useDriveDuplicates } from '@/hooks/use-drive-duplicates'
 import { useDuplicateDetection } from '@/hooks/use-duplicate-detection'
 import { useScannerState } from '@/hooks/use-local-scanner'
@@ -23,6 +24,7 @@ export function useOverview() {
   const { session: localSession, isLoaded: isLocalLoaded } = useStaging()
 
   const { scan, detection, coverage } = useDriveDuplicates()
+  const localCoverage = useLocalCoverage()
   const { session: driveSession, isLoaded: isDriveLoaded } = useStaging(driveStaging)
 
   const { pastReports: localReports, deletedIds } = useSyncExternalStore(
@@ -34,22 +36,35 @@ export function useOverview() {
     driveCleanup.getState,
   )
 
+  const wasLocalScanStopped = history.some(
+    ({ id, status }) => id === scanId && status !== 'completed',
+  )
   const hasLocalScan = !isScanningLocal && history.some(({ id }) => id === scanId)
   const result = view.status === 'completed' ? view.result : null
   const local = useMemo(() => {
     return getSourceFacts({
       kind: 'local',
       files: hasLocalScan ? localFiles : null,
+      wasStopped: wasLocalScanStopped,
       detection: result && {
         scanId: result.scanId,
         groupCount: result.totals.groupCount,
         extraCopies: result.totals.duplicateFiles - result.totals.groupCount,
         redundantBytes: result.totals.recoverableBytes,
+        isIncomplete: localCoverage?.isComplete === false,
       },
       session: localSession,
       removedIds: deletedIds,
     })
-  }, [hasLocalScan, localFiles, localSession, result, deletedIds])
+  }, [
+    hasLocalScan,
+    wasLocalScanStopped,
+    localFiles,
+    localSession,
+    localCoverage,
+    result,
+    deletedIds,
+  ])
 
   const isScanningDrive = scan.progress.status === 'scanning'
   const hasDriveScan = scan.finishedAt !== null

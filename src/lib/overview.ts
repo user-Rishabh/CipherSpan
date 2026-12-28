@@ -21,12 +21,15 @@ export interface SourceFacts {
   savedPlanDate: string | null
   /** Files may have copies that couldn't be found, so "no duplicates" would claim too much. */
   isIncomplete?: boolean
+  /** The scan ended early, and only a new one can lead to a result. */
+  wasStopped?: boolean
 }
 
 interface SourceInput {
   kind: FileSourceKind
   /** Null until a scan on this visit has finished. */
   files: readonly FileNode[] | null
+  wasStopped?: boolean
   detection: {
     scanId: string
     groupCount: number
@@ -43,6 +46,7 @@ interface SourceInput {
 export function getSourceFacts({
   kind,
   files,
+  wasStopped,
   detection,
   session,
   removedIds,
@@ -75,6 +79,7 @@ export function getSourceFacts({
     copiesToRemove: progress?.copiesToRemove ?? null,
     savedPlanDate: plan && !isCurrentPlan ? plan.detectedAt : null,
     isIncomplete: detection?.isIncomplete,
+    wasStopped,
   }
 }
 

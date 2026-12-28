@@ -57,7 +57,7 @@ export function getPlanProgress(
 
 export type NextStep =
   | { step: 'connect'; kind: 'connect'; source: null }
-  | { step: 'find'; kind: 'find' | 'scan-again'; source: PlanSource }
+  | { step: 'find'; kind: 'find' | 'scan-again' | 'scan-stopped'; source: PlanSource }
   /** No duplicates so far, but not every file could be compared. */
   | { step: 'find'; kind: 'incomplete'; source: null }
   | { step: 'review'; kind: 'review'; source: PlanSource }
@@ -84,7 +84,10 @@ export function getNextStep(sources: readonly SourceFacts[], cross: PlanProgress
   const toCompare = sources.find(
     ({ filesListed, duplicateGroups }) => (filesListed ?? 0) > 0 && duplicateGroups === null,
   )
-  if (toCompare) return { step: 'find', kind: 'find', source: toCompare.kind }
+  if (toCompare) {
+    const kind = toCompare.wasStopped ? 'scan-stopped' : 'find'
+    return { step: 'find', kind, source: toCompare.kind }
+  }
 
   // Files may have changed since an earlier visit, so nothing is removed before a new look.
   const saved = sources.find(({ savedPlanDate }) => savedPlanDate !== null)

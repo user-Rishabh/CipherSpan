@@ -16,6 +16,7 @@ import { ResultScreen, type Answer } from '@/components/scanner/result-screen'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { DetailList, TechnicalDetails } from '@/components/ui/technical-details'
+import { useLocalCoverage } from '@/hooks/use-coverage'
 import { useDuplicateDetection } from '@/hooks/use-duplicate-detection'
 import {
   checkFolderAgain,
@@ -31,6 +32,9 @@ import { ROUTES } from '@/lib/routes'
 import type { FileNode, FinishedScanStatus } from '@/types'
 
 const files = (count: number) => `${formatCount(count)} ${count === 1 ? 'file' : 'files'}`
+
+const LINK_BUTTON =
+  'cursor-pointer rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40'
 
 interface CheckResultProps {
   scanId: string
@@ -54,6 +58,7 @@ export function CheckResult({
 }: CheckResultProps) {
   const { progress, failures, failureMessage } = useHashing().state
   const { view } = useDuplicateDetection()
+  const coverage = useLocalCoverage()
   const { result: similar, status: similarStatus } = useSimilarImages()
   const uncheckedCount = useMemo(() => scannedFiles.filter(isUnsettled).length, [scannedFiles])
   const skipped = useMemo(
@@ -103,6 +108,19 @@ export function CheckResult({
           <Link to={ROUTES.duplicates}>{copies > 0 ? 'See Duplicates' : 'See Similar Files'}</Link>
         </Button>
       )
+      if (copies === 0 && alike === 0 && coverage && !coverage.isComplete) {
+        const { compared, notReached } = coverage
+        return {
+          icon: CircleAlert,
+          tone: 'neutral',
+          title: notReached > 0 ? 'No duplicates found so far' : "Some files couldn't be checked",
+          text:
+            compared > 0
+              ? `${files(compared)} ${compared === 1 ? 'was' : 'were'} compared, and no copies were found among them. The result is incomplete.${maybeText}`
+              : `No file in ${rootName} could be compared.`,
+          action: maybe > 0 ? resultsButton : undefined,
+        }
+      }
       if (copies === 0 && alike === 0) {
         return {
           icon: CircleCheck,
@@ -123,7 +141,9 @@ export function CheckResult({
         text:
           copies > 0
             ? `You could free up to ${formatBytes(recoverableBytes)} in ${rootName}. Nothing has been removed.${maybeText}`
-            : `There are no exact copies in ${rootName}, but some pictures look alike.${maybeText}`,
+            : coverage?.isComplete
+              ? `There are no exact copies in ${rootName}, but some pictures look alike.${maybeText}`
+              : `No exact copies were found so far in ${rootName}, but some pictures look alike.${maybeText}`,
         action: resultsButton,
       }
     }
@@ -199,7 +219,10 @@ export function CheckResult({
           <p className="mt-3 max-w-xl text-sm text-muted-foreground">
             {files(readCount)} {readCount === 1 ? 'was' : 'were'} read in full.{' '}
             {files(skipped.length)} {skipped.length === 1 ? 'was' : 'were'} not read, because no
-            other file in this folder has the same size, so there can't be an exact copy here.
+            other file{' '}
+            {coverage?.isComplete
+              ? "in this folder has the same size, so there can't be an exact copy here."
+              : 'that CipherSpan found has the same size.'}
           </p>
         )}
         {scanStatus === 'completed' && similarStatus === 'cancelled' && (
@@ -207,15 +230,27 @@ export function CheckResult({
             You stopped the check of your pictures, so similar ones may be missing.
           </p>
         )}
-        {hasChecked && progress.status === 'completed' && uncheckedCount > 0 && (
+        {view.status === 'completed' && coverage && coverage.unlisted > 0 && (
           <p className="mt-3 max-w-xl text-sm">
-            {files(uncheckedCount)} couldn't be checked, so{' '}
-            {uncheckedCount === 1 ? 'it was' : 'they were'} left out.{' '}
-            <button
-              type="button"
-              onClick={() => void findDuplicates()}
-              className="cursor-pointer rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
-            >
+            {formatCount(coverage.unlisted)}{' '}
+            {coverage.unlisted === 1 ? 'file or folder' : 'files or folders'} couldn't be opened, so
+            there may be copies that CipherSpan didn't see.
+          </p>
+        )}
+        {view.status === 'completed' && coverage && coverage.notReached > 0 && (
+          <p className="mt-3 max-w-xl text-sm">
+            {files(coverage.notReached)} {coverage.notReached === 1 ? "wasn't" : "weren't"} checked,
+            because the check stopped early. There may still be copies.{' '}
+            <button type="button" onClick={() => void findDuplicates()} className={LINK_BUTTON}>
+              Continue the check
+            </button>
+          </p>
+        )}
+        {view.status === 'completed' && coverage && coverage.failed > 0 && (
+          <p className="mt-3 max-w-xl text-sm">
+            {files(coverage.failed)} couldn't be checked, so{' '}
+            {coverage.failed === 1 ? 'it was' : 'they were'} left out. There may still be copies.{' '}
+            <button type="button" onClick={() => void findDuplicates()} className={LINK_BUTTON}>
               Try those again
             </button>
           </p>

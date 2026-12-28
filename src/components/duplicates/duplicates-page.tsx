@@ -11,10 +11,12 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { TechnicalDetails } from '@/components/ui/technical-details'
+import { useCoverageGaps } from '@/hooks/use-coverage'
 import { useDriveDuplicates } from '@/hooks/use-drive-duplicates'
 import { useDuplicateDetection } from '@/hooks/use-duplicate-detection'
 import { useReviewPlans } from '@/hooks/use-review-plans'
 import { useSimilarImages } from '@/hooks/use-similar-images'
+import { describeGaps } from '@/lib/coverage-gaps'
 import { formatBytes, formatCount } from '@/lib/format'
 import { mergeFound } from '@/lib/found-list'
 import { ROUTES } from '@/lib/routes'
@@ -22,8 +24,9 @@ import { ROUTES } from '@/lib/routes'
 /** Everything that the scans found, to look at. Choosing and removing comes after it. */
 export function DuplicatesPage() {
   const { view } = useDuplicateDetection()
-  const { detection, scan, coverage } = useDriveDuplicates()
+  const { detection, scan } = useDriveDuplicates()
   const { status: pictureStatus } = useSimilarImages()
+  const gaps = useCoverageGaps()
   const { rows: exactRows, extraCopies, bytes } = useExactRows()
   const compareRows = useCompareRows()
   const { local, 'google-drive': drive } = useReviewPlans()
@@ -66,13 +69,16 @@ export function DuplicatesPage() {
                 <p className="text-lg font-semibold">
                   {extraCopies > 0
                     ? `${formatCount(extraCopies)} duplicate ${extraCopies === 1 ? 'file' : 'files'} found`
-                    : 'No exact copies, but some pictures look alike'}
+                    : gaps.length > 0
+                      ? 'No exact copies so far, but some pictures look alike'
+                      : 'No exact copies, but some pictures look alike'}
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {extraCopies > 0
                     ? `You could free up to ${formatBytes(bytes)}. In Review Files, you choose what to remove.`
                     : 'They are not the same file, so CipherSpan only shows them.'}
                 </p>
+                {gaps.length > 0 && !isBusy && <p className="mt-2 text-sm">{describeGaps(gaps)}</p>}
               </div>
               {extraCopies > 0 && (
                 <Button asChild>
@@ -86,11 +92,22 @@ export function DuplicatesPage() {
 
         {rows.length === 0 && !isBusy && (
           <Card>
-            {coverage && !coverage.isComplete ? (
+            {gaps.length > 0 && (hasLocal || hasDrive) ? (
               <EmptyState
                 icon={CircleAlert}
                 title="No duplicates among the files that could be compared"
-                description="Not all files in Google Drive could be compared, so some may still have copies."
+                description={describeGaps(gaps)}
+              />
+            ) : gaps.length > 0 ? (
+              <EmptyState
+                icon={CircleAlert}
+                title="Your files haven't been compared yet"
+                description={`${describeGaps(gaps)} Finish the check to see the duplicates here.`}
+                action={
+                  <Button asChild>
+                    <Link to={ROUTES.scan}>Open My Computer</Link>
+                  </Button>
+                }
               />
             ) : hasLocal || hasDrive ? (
               <EmptyState
@@ -122,7 +139,7 @@ export function DuplicatesPage() {
           </Card>
         )}
 
-        {(hasLocal || hasDrive) && <UncheckedFiles />}
+        {(hasLocal || hasDrive) && <UncheckedFiles isComplete={gaps.length === 0} />}
         {hasLocal && hasDrive && (
           <p className="text-sm text-muted-foreground">
             Some files may be both on this computer and in Google Drive.{' '}

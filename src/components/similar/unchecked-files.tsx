@@ -11,7 +11,7 @@ import { formatCount } from '@/lib/format'
 const MAX_LISTED = 200
 
 /** Files that no check, or not every check, could look at. Nothing is left out silently. */
-export function UncheckedFiles() {
+export function UncheckedFiles({ isComplete }: { isComplete: boolean }) {
   const { status, result } = useSimilarImages()
   const { detection } = useDriveDuplicates()
   const files = useScannerState((scan) => scan.files)
@@ -60,9 +60,9 @@ export function UncheckedFiles() {
         </Card>
       )}
       <p className="text-sm text-muted-foreground">
-        Every file is checked for exact copies. If no other file has the same size, there can't be
-        one, so CipherSpan doesn't read the file. Pictures on this computer are also checked for
-        ones that look alike.
+        {isComplete ? 'Every file is' : 'All other files are'} checked for exact copies. If no other
+        file has the same size, there can't be one, so CipherSpan doesn't read the file. Pictures on
+        this computer are also checked for ones that look alike.
       </p>
     </>
   )

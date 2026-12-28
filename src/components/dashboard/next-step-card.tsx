@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import type { PlanSource } from '@/core/staging/staging-types'
 import { useActivity } from '@/hooks/use-activity'
+import { useCoverageGaps } from '@/hooks/use-coverage'
+import { describeGaps, type CoverageGap } from '@/lib/coverage-gaps'
 import type { NextStep } from '@/lib/journey'
 import { ROUTES } from '@/lib/routes'
 import { PLAN_ROUTES } from '@/lib/staging-list'
@@ -44,7 +46,10 @@ function ScanButtons({ isFirst }: { isFirst: boolean }) {
   )
 }
 
-function describe(next: NextStep): { title: string; text: string; action: ReactNode } {
+function describe(
+  next: NextStep,
+  gaps: readonly CoverageGap[],
+): { title: string; text: string; action: ReactNode } {
   switch (next.kind) {
     case 'connect':
       return {
@@ -57,6 +62,12 @@ function describe(next: NextStep): { title: string; text: string; action: ReactN
         title: 'Your files are ready to be compared',
         text: `Next, let CipherSpan find the duplicate files ${PLACES[next.source].name}.`,
         action: <StepButton to={PLACES[next.source].scan}>Find Duplicate Files</StepButton>,
+      }
+    case 'scan-stopped':
+      return {
+        title: 'The scan stopped early',
+        text: `CipherSpan had not seen all files ${PLACES[next.source].name} by then, so it can't say if there are duplicates. Scan again to check everything.`,
+        action: <StepButton to={PLACES[next.source].scan}>Scan Again</StepButton>,
       }
     case 'scan-again':
       return {
@@ -92,7 +103,7 @@ function describe(next: NextStep): { title: string; text: string; action: ReactN
     case 'incomplete':
       return {
         title: 'Not all files could be compared',
-        text: 'No duplicates were found so far, but some files in Google Drive may still have copies.',
+        text: `No duplicates were found so far. ${describeGaps(gaps)}`,
         action: <StepButton to={ROUTES.duplicates}>See Details</StepButton>,
       }
     case 'no-duplicates':
@@ -107,7 +118,7 @@ function describe(next: NextStep): { title: string; text: string; action: ReactN
 /** Says where the user is, and offers the one thing to do next. */
 export function NextStepCard({ next }: { next: NextStep }) {
   const activity = useActivity()
-  const { title, text, action } = describe(next)
+  const { title, text, action } = describe(next, useCoverageGaps())
   const isFinished = next.kind === 'done' || next.kind === 'no-duplicates'
 
   return (

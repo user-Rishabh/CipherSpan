@@ -100,7 +100,7 @@ test.describe('checking a folder', () => {
     await folder.write({ 'edited.txt': `${letter} And more.` })
     await folder.release('moved.txt')
     await folder.release('edited.txt')
-    await expect(app.title('No duplicate files found')).toBeVisible()
+    await expect(app.title("Some files couldn't be checked")).toBeVisible()
 
     await expect(
       page.getByText("3 files couldn't be checked, so they were left out."),

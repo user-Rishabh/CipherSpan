@@ -61,6 +61,15 @@ describe('getNextStep', () => {
     const local = facts({ filesListed: 5, duplicateGroups: 0, openGroups: 0 })
     const unsure = { filesListed: 5, duplicateGroups: 0, openGroups: 0, isIncomplete: true }
     expect(getNextStep([local, drive(unsure)], null).kind).toBe('incomplete')
+    expect(getNextStep([facts(unsure), drive()], null).kind).toBe('incomplete')
+  })
+
+  it('asks for a new scan if the scan of a folder stopped early', () => {
+    const stopped = facts({ filesListed: 5, wasStopped: true })
+    expect(getNextStep([stopped, drive()], null)).toMatchObject({
+      kind: 'scan-stopped',
+      source: 'local',
+    })
   })
 
   it('includes the comparison of both places', () => {
