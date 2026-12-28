@@ -66,7 +66,7 @@ Known limits:
 
 ## Getting started
 
-You need Node.js 22.13 or later (20.19 or later in the 20.x line also works).
+You need Node.js 22.18 or later in the 22.x line, 24, or 26 and later. `.nvmrc` names the version that the automatic checks use.
 
 ```bash
 git clone https://github.com/user-Rishabh/CipherSpan.git
@@ -84,7 +84,10 @@ Then open http://localhost:5173.
 | `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | Type-check only |
 | `npm run lint` | Run ESLint |
-| `npm test` | Run the unit tests |
+| `npm test` | Run all tests |
+| `npm run test:unit` | Run only the unit tests (`*.test.ts`) |
+| `npm run test:integration` | Run only the tests of several services together (`*.int.test.ts`) |
+| `npm run check` | Run lint, type check, all tests and the build, like GitHub Actions does |
 
 When you deploy, configure the host to serve `index.html` for unknown paths, because routing happens in the browser.
 

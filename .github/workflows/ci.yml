@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Nothing here writes to the repository, and no secrets are used.
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its older run. Runs of main are always finished.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    # Named explicitly, because GitHub then also fails a step if a command before a pipe fails.
+    shell: bash
+
+jobs:
+  checks:
+    name: Lint, types, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Made up. A real client ID is never needed here.
+      VITE_GOOGLE_CLIENT_ID: 000000000000-ci.apps.googleusercontent.com
+    steps:
+      # Actions are fixed to a commit, because a tag could be moved to other code.
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        id: install
+        run: |
+          mkdir -p ci-logs
+          npm ci 2>&1 | tee ci-logs/install.log
+
+      # The steps below all run even if one fails, so that one run shows every problem.
+      - name: Lint
+        run: npm run lint 2>&1 | tee ci-logs/lint.log
+
+      - name: Type check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck 2>&1 | tee ci-logs/typecheck.log
+
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:unit 2>&1 | tee ci-logs/unit.log
+
+      - name: Integration tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:integration 2>&1 | tee ci-logs/integration.log
+
+      - name: Production build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build 2>&1 | tee ci-logs/build.log
+
+      - name: Save logs of a failed run
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-logs
+          path: ci-logs/
+          if-no-files-found: ignore
+          retention-days: 7
