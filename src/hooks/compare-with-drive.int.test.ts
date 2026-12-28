@@ -193,7 +193,8 @@ describe('comparing with Google Drive', () => {
     const [set] = page.finder.getState().result?.sets ?? []
     if (!group?.files[0] || !set?.matches[0]) throw new Error('Nothing was found')
     page.staging.retain(group.id, group.files[0].id)
-    page.staging.stage(group.id)
+    // Nothing can be staged before the plans for Google Drive are read too.
+    await vi.waitFor(() => expect(page.staging.stage(group.id)).toBe(true))
     page.finder.decide(set.main, set.matches[0].item, 'keep-both')
     const read = () => ({
       groups: structuredClone(

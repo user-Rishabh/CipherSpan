@@ -4,6 +4,7 @@ node_modules/
 # Build output
 dist/
 dist-ssr/
+dist-e2e/
 *.tsbuildinfo
 
 # Environment and credentials
@@ -19,6 +20,8 @@ logs/
 
 # Test output
 coverage/
+playwright-report/
+test-results/
 
 # Editors
 .idea/

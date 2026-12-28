@@ -87,7 +87,10 @@ Then open http://localhost:5173.
 | `npm test` | Run all tests |
 | `npm run test:unit` | Run only the unit tests (`*.test.ts`) |
 | `npm run test:integration` | Run only the tests of several services together (`*.int.test.ts`) |
+| `npm run test:e2e` | Build the app and test it in Chromium |
 | `npm run check` | Run lint, type check, all tests and the build, like GitHub Actions does |
+
+The browser tests are in `e2e/`. They need Chromium once: `npx playwright install chromium`. They use a made-up Google account, made-up files in Chromium's own storage, and no other network. After a failure, `npx playwright show-report` shows screenshots and a trace of every step.
 
 When you deploy, configure the host to serve `index.html` for unknown paths, because routing happens in the browser.
 
