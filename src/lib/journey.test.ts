@@ -57,6 +57,12 @@ describe('getNextStep', () => {
     ).toBe('no-duplicates')
   })
 
+  it('does not say that there are no duplicates if not every file could be compared', () => {
+    const local = facts({ filesListed: 5, duplicateGroups: 0, openGroups: 0 })
+    const unsure = { filesListed: 5, duplicateGroups: 0, openGroups: 0, isIncomplete: true }
+    expect(getNextStep([local, drive(unsure)], null).kind).toBe('incomplete')
+  })
+
   it('includes the comparison of both places', () => {
     const done = [facts({ ...compared, openGroups: 0 }), drive({ ...compared, openGroups: 0 })]
     expect(getNextStep(done, { openGroups: 1, copiesToRemove: 0 })).toMatchObject({

@@ -89,6 +89,12 @@ function describe(next: NextStep): { title: string; text: string; action: ReactN
         text: 'You have gone through every duplicate that was found. You can scan another place.',
         action: <ScanButtons isFirst={false} />,
       }
+    case 'incomplete':
+      return {
+        title: 'Not all files could be compared',
+        text: 'No duplicates were found so far, but some files in Google Drive may still have copies.',
+        action: <StepButton to={ROUTES.duplicates}>See Details</StepButton>,
+      }
     case 'no-duplicates':
       return {
         title: 'No duplicate files found',

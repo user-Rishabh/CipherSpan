@@ -3,13 +3,19 @@ import { StatList } from '@/components/scanner/stat-list'
 import { Card } from '@/components/ui/card'
 import { DetailList, TechnicalDetails } from '@/components/ui/technical-details'
 import type { DriveScanProgress } from '@/core/drive/drive-types'
+import type { DriveCoverage } from '@/lib/drive-coverage'
 import { formatCount, formatDuration } from '@/lib/format'
 
 interface DriveScanSummaryProps {
   progress: DriveScanProgress
+  /** Files that turned out not to be comparable with the others of their size. */
+  unresolved?: DriveCoverage['unresolved']
 }
 
-export function DriveScanSummary({ progress }: DriveScanSummaryProps) {
+export function DriveScanSummary({ progress, unresolved }: DriveScanSummaryProps) {
+  const failed = [...(unresolved?.values() ?? [])].filter(
+    (reason) => reason === 'no-common-checksum' || reason === 'contradictory',
+  ).length
   return (
     <Card className="p-5">
       <h2 className="font-semibold">What was scanned</h2>
@@ -31,7 +37,7 @@ export function DriveScanSummary({ progress }: DriveScanSummaryProps) {
             { label: 'Files found', value: formatCount(progress.filesDiscovered) },
             {
               label: 'Files that can be compared',
-              value: formatCount(progress.filesByClass.comparable),
+              value: formatCount(progress.filesByClass.comparable - failed),
             },
           ]}
         />

@@ -19,6 +19,8 @@ export interface SourceFacts {
   copiesToRemove: number | null
   /** When the duplicates were found, if they come from a plan saved on an earlier visit. */
   savedPlanDate: string | null
+  /** Files may have copies that couldn't be found, so "no duplicates" would claim too much. */
+  isIncomplete?: boolean
 }
 
 interface SourceInput {
@@ -30,6 +32,7 @@ interface SourceInput {
     groupCount: number
     extraCopies: number
     redundantBytes: number
+    isIncomplete?: boolean
   } | null
   session: StagingSession | null
   /** Files that a cleanup has removed since. They are no longer extra copies. */
@@ -71,6 +74,7 @@ export function getSourceFacts({
     openGroups: progress?.openGroups ?? detection?.groupCount ?? null,
     copiesToRemove: progress?.copiesToRemove ?? null,
     savedPlanDate: plan && !isCurrentPlan ? plan.detectedAt : null,
+    isIncomplete: detection?.isIncomplete,
   }
 }
 

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 
 import { DriveDuplicateDetector } from '@/core/drive/drive-duplicate-detector'
 import {
@@ -8,6 +8,7 @@ import {
   startDriveScan,
 } from '@/hooks/use-google-drive'
 import { driveStaging } from '@/hooks/use-staging'
+import { getDriveCoverage } from '@/lib/drive-coverage'
 import { createScanThenFind } from '@/lib/find-duplicates'
 
 export const driveDetector = new DriveDuplicateDetector((result) => {
@@ -40,9 +41,14 @@ export const checkDrive = () => scanThenFind(startDriveScan)
 
 export function useDriveDuplicates() {
   const scan = useSyncExternalStore(driveScanner.subscribe, driveScanner.getState)
+  const detection = useSyncExternalStore(driveDetector.subscribe, driveDetector.getState)
+  const result = detection.status === 'completed' ? detection.result : null
+  const { progress } = scan
   return {
     scan,
-    detection: useSyncExternalStore(driveDetector.subscribe, driveDetector.getState),
+    detection,
+    /** What the result covers. Null as long as there is none. */
+    coverage: useMemo(() => result && getDriveCoverage(result, progress), [result, progress]),
     detect: () => void detect(),
   }
 }

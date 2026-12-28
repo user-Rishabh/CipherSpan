@@ -1,4 +1,4 @@
-import { CircleCheck, Copy, LoaderCircle } from 'lucide-react'
+import { CircleAlert, CircleCheck, Copy, LoaderCircle } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 
@@ -22,7 +22,7 @@ import { ROUTES } from '@/lib/routes'
 /** Everything that the scans found, to look at. Choosing and removing comes after it. */
 export function DuplicatesPage() {
   const { view } = useDuplicateDetection()
-  const { detection, scan } = useDriveDuplicates()
+  const { detection, scan, coverage } = useDriveDuplicates()
   const { status: pictureStatus } = useSimilarImages()
   const { rows: exactRows, extraCopies, bytes } = useExactRows()
   const compareRows = useCompareRows()
@@ -86,7 +86,13 @@ export function DuplicatesPage() {
 
         {rows.length === 0 && !isBusy && (
           <Card>
-            {hasLocal || hasDrive ? (
+            {coverage && !coverage.isComplete ? (
+              <EmptyState
+                icon={CircleAlert}
+                title="No duplicates among the files that could be compared"
+                description="Not all files in Google Drive could be compared, so some may still have copies."
+              />
+            ) : hasLocal || hasDrive ? (
               <EmptyState
                 icon={CircleCheck}
                 title="No duplicate files left"

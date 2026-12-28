@@ -13,7 +13,13 @@ export function AppLayout() {
   const hasSession = useHasSession()
   const { pathname } = useLocation()
   const [isWelcomeOpen, setIsWelcomeOpen] = useState(() => !hasSeenWelcome())
-  if (!hasSession) return <Navigate to={ROUTES.signIn} replace state={{ from: pathname }} />
+  const [hadSession] = useState(hasSession)
+  if (!hasSession) {
+    // After a sign-out, the next person must not land on the page of the previous one. Only
+    // somebody who opened this address without being signed in gets back to it.
+    const state = hadSession ? null : { from: pathname }
+    return <Navigate to={ROUTES.signIn} replace state={state} />
+  }
 
   return (
     <div className="min-h-svh lg:pl-62">

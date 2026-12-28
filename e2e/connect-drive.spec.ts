@@ -133,6 +133,28 @@ test.describe('another account', () => {
     await expect(app.foundAs('Similar')).toContainText('You have looked at this')
   })
 
+  test('lands on Home, not on the page that the previous one had open', async ({
+    app,
+    google,
+    page,
+  }) => {
+    await app.signIn()
+    await app.goTo('Review Files')
+    await expect(page).toHaveURL('/review')
+    await app.signOut(ACCOUNTS.anna.email)
+    google.account = ACCOUNTS.ben
+    await app.signInHere(ACCOUNTS.ben.email)
+    await expect(page).toHaveURL('/home')
+    await expect(app.title('Home')).toBeVisible()
+
+    // The same for somebody who goes on without an account.
+    await app.goTo('Duplicates')
+    await expect(page).toHaveURL('/duplicates')
+    await app.signOut(ACCOUNTS.ben.email)
+    await page.getByRole('button', { name: 'Use Without an Account' }).click()
+    await expect(page).toHaveURL('/home')
+  })
+
   test('that is chosen while connecting sees nothing of the previous one', async ({
     app,
     folder,
@@ -150,6 +172,16 @@ test.describe('another account', () => {
     await expect(page).toHaveURL(/\/sign-in/)
     await expect(page.getByText('You chose another Google account')).toBeVisible()
     await app.signInHere(ACCOUNTS.ben.email)
+    await expect(page).toHaveURL('/home')
     await expectNoTraces(app, ACCOUNTS.anna.email)
   })
+})
+
+test('an address that was opened before signing in is still opened afterwards', async ({
+  app,
+  page,
+}) => {
+  await page.goto('/review')
+  await app.signInHere(ACCOUNTS.anna.email)
+  await expect(page).toHaveURL('/review')
 })

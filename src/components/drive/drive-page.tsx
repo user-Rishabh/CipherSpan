@@ -18,7 +18,7 @@ const STEPS = ['Finding your files', 'Comparing them'] as const
 
 export function DrivePage() {
   const drive = useGoogleDrive()
-  const { detection } = useDriveDuplicates()
+  const { detection, coverage } = useDriveDuplicates()
   const { progress, files } = drive.scan
   const { status, scanId, waitingMs, filesDiscovered } = progress
   const isScanning = status === 'scanning'
@@ -54,10 +54,10 @@ export function DrivePage() {
           onCancelConnect={drive.cancelConnect}
           onDisconnect={drive.disconnect}
         />
-        <DriveScanSummary progress={progress} />
+        <DriveScanSummary progress={progress} unresolved={coverage?.unresolved} />
         {files.length > 0 && (
           <FileListSection count={files.length}>
-            <DriveFilesTable key={scanId} files={files} />
+            <DriveFilesTable key={scanId} files={files} unresolved={coverage?.unresolved} />
           </FileListSection>
         )}
       </div>

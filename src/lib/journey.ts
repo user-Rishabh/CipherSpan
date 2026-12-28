@@ -58,6 +58,8 @@ export function getPlanProgress(
 export type NextStep =
   | { step: 'connect'; kind: 'connect'; source: null }
   | { step: 'find'; kind: 'find' | 'scan-again'; source: PlanSource }
+  /** No duplicates so far, but not every file could be compared. */
+  | { step: 'find'; kind: 'incomplete'; source: null }
   | { step: 'review'; kind: 'review'; source: PlanSource }
   | { step: 'free'; kind: 'remove'; source: PlanSource }
   /** Everything found has been dealt with, or there was nothing to find. */
@@ -91,5 +93,8 @@ export function getNextStep(sources: readonly SourceFacts[], cross: PlanProgress
 
   if (current.length === 0) return { step: 'connect', kind: 'connect', source: null }
   const hasGroups = current.some(({ duplicateGroups }) => (duplicateGroups ?? 0) > 0)
-  return { step: 'free', kind: hasGroups ? 'done' : 'no-duplicates', source: null }
+  if (hasGroups) return { step: 'free', kind: 'done', source: null }
+  return current.some(({ isIncomplete }) => isIncomplete)
+    ? { step: 'find', kind: 'incomplete', source: null }
+    : { step: 'free', kind: 'no-duplicates', source: null }
 }

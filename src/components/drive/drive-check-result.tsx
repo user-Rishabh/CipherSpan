@@ -11,6 +11,10 @@ import { ROUTES } from '@/lib/routes'
 
 const files = (count: number) => `${formatCount(count)} ${count === 1 ? 'file' : 'files'}`
 
+/** Says neither that these files are duplicates nor that they are not. */
+const describeUncompared = (count: number) =>
+  `${files(count)} couldn't be compared, because the details from Google aren't enough. ${count === 1 ? 'It' : 'They'} may or may not have copies.`
+
 interface DriveCheckResultProps {
   auth: GoogleAuthState
   onCancelConnect: () => void
@@ -19,7 +23,7 @@ interface DriveCheckResultProps {
 
 /** The last screen for Google Drive: whether duplicates were found, or why not. */
 export function DriveCheckResult({ auth, onCancelConnect, onDisconnect }: DriveCheckResultProps) {
-  const { scan, detection, detect } = useDriveDuplicates()
+  const { scan, detection, coverage, detect } = useDriveDuplicates()
   const { progress, failure } = scan
   const { comparable } = progress.filesByClass
   const isComplete = progress.status === 'completed'
@@ -47,6 +51,33 @@ export function DriveCheckResult({ auth, onCancelConnect, onDisconnect }: DriveC
               <Link to={ROUTES.duplicates}>See Duplicates</Link>
             </Button>
           ),
+        }
+      }
+      if (comparable > 0 && coverage && !coverage.isComplete) {
+        const { compared, uncompared, unresolved } = coverage
+        const outcome =
+          compared > 0
+            ? `${files(compared)} ${compared === 1 ? 'was' : 'were'} compared, and no copies were found. `
+            : ''
+        if (uncompared === 0) {
+          return {
+            icon: CircleSlash,
+            tone: 'neutral',
+            title: 'No duplicates found so far',
+            text: outcome,
+          }
+        }
+        return {
+          icon: CircleAlert,
+          tone: 'neutral',
+          title: "Some files couldn't be compared",
+          text: `${outcome}${describeUncompared(uncompared)}`,
+          action:
+            unresolved.size > 0 ? (
+              <Button asChild>
+                <Link to={ROUTES.duplicates}>See Which Files</Link>
+              </Button>
+            ) : undefined,
         }
       }
       if (comparable > 0) {
@@ -98,7 +129,9 @@ export function DriveCheckResult({ auth, onCancelConnect, onDisconnect }: DriveC
   }
 
   const answer = getAnswer()
-  const notCompared = progress.filesDiscovered - comparable
+  const withoutContent = coverage?.withoutContent ?? 0
+  const hasDuplicates =
+    detection.status === 'completed' && detection.result.totals.redundantCopies > 0
   const scanIsMain = !answer.action || !isComplete
 
   return (
@@ -131,9 +164,12 @@ export function DriveCheckResult({ auth, onCancelConnect, onDisconnect }: DriveC
           The scan didn't finish, so there may be more. Scan again to check everything.
         </p>
       )}
-      {detection.status === 'completed' && comparable > 0 && notCompared > 0 && (
+      {hasDuplicates && coverage && coverage.uncompared > 0 && (
+        <p className="mt-3 max-w-xl text-sm">{describeUncompared(coverage.uncompared)}</p>
+      )}
+      {detection.status === 'completed' && comparable > 0 && withoutContent > 0 && (
         <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-          {files(notCompared)} couldn't be compared. This is normal for Google Docs, Sheets and
+          {files(withoutContent)} couldn't be compared. This is normal for Google Docs, Sheets and
           Slides.
         </p>
       )}

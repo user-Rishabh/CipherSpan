@@ -203,7 +203,7 @@ test.describe('comparing with Google Drive', () => {
     await app.signIn()
     await folder.write({ 'film.mp4': FILM, 'song.mp3': SONG })
     await app.checkFolder('No duplicate files found')
-    await app.checkDrive('No duplicate files found')
+    await app.checkDrive("Some files couldn't be compared")
     await expect(app.detail('Files that can be compared')).toHaveText('1')
 
     await app.startComparison()
@@ -246,7 +246,7 @@ test.describe('comparing with Google Drive', () => {
       'note.txt': NOTE,
     })
     await app.checkFolder('No duplicate files found')
-    await app.checkDrive('No duplicate files found')
+    await app.checkDrive("Some files couldn't be compared")
     await app.goTo('Duplicates')
     await expect(app.found).toHaveCount(0)
     await app.openDetails("2 files couldn't be fully checked")

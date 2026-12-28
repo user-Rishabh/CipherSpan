@@ -22,7 +22,7 @@ export function useOverview() {
   const { view } = useDuplicateDetection()
   const { session: localSession, isLoaded: isLocalLoaded } = useStaging()
 
-  const { scan, detection } = useDriveDuplicates()
+  const { scan, detection, coverage } = useDriveDuplicates()
   const { session: driveSession, isLoaded: isDriveLoaded } = useStaging(driveStaging)
 
   const { pastReports: localReports, deletedIds } = useSyncExternalStore(
@@ -63,11 +63,12 @@ export function useOverview() {
         groupCount: result.totals.groupCount,
         extraCopies: result.totals.redundantCopies,
         redundantBytes: result.totals.redundantBytes,
+        isIncomplete: coverage?.isComplete === false,
       },
       session: driveSession,
       removedIds: trashedIds,
     })
-  }, [hasDriveScan, scan.files, detection, driveSession, trashedIds])
+  }, [hasDriveScan, scan.files, detection, coverage, driveSession, trashedIds])
 
   const { session: crossSession, isLoaded: isCrossLoaded } = useStaging(crossStaging)
   const { state: crossState } = useCrossMatches()
