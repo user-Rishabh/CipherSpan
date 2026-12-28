@@ -77,6 +77,15 @@ export class App {
     await expect(this.title(answer)).toBeVisible()
   }
 
+  /** Starts a scan of Google Drive and stops it once the page says how far it is. */
+  async stopDriveScan(progress: string): Promise<void> {
+    await this.goTo('Google Drive')
+    await this.page.getByRole('button', { name: 'Scan Google Drive' }).click()
+    await expect(this.page.getByText(progress)).toBeVisible()
+    await this.page.getByRole('button', { name: 'Stop' }).click()
+    await expect(this.title('You stopped the scan')).toBeVisible()
+  }
+
   /** Opens the comparison of both places, from the page of all duplicates. */
   async startComparison(): Promise<void> {
     await this.goTo('Duplicates')

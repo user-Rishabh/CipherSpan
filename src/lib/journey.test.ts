@@ -72,6 +72,17 @@ describe('getNextStep', () => {
     })
   })
 
+  it('does not take a stopped Drive scan for a Drive without duplicates', () => {
+    const local = facts({ filesListed: 5, duplicateGroups: 0, openGroups: 0 })
+    for (const filesListed of [0, 5]) {
+      const stopped = drive({ filesListed, wasStopped: true, isIncomplete: true })
+      expect(getNextStep([local, stopped], null)).toMatchObject({
+        kind: 'scan-stopped',
+        source: 'google-drive',
+      })
+    }
+  })
+
   it('includes the comparison of both places', () => {
     const done = [facts({ ...compared, openGroups: 0 }), drive({ ...compared, openGroups: 0 })]
     expect(getNextStep(done, { openGroups: 1, copiesToRemove: 0 })).toMatchObject({

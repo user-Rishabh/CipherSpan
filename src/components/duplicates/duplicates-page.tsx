@@ -21,6 +21,14 @@ import { formatBytes, formatCount } from '@/lib/format'
 import { mergeFound } from '@/lib/found-list'
 import { ROUTES } from '@/lib/routes'
 
+function OpenDrive() {
+  return (
+    <Button asChild>
+      <Link to={ROUTES.drive}>Open Google Drive</Link>
+    </Button>
+  )
+}
+
 /** Everything that the scans found, to look at. Choosing and removing comes after it. */
 export function DuplicatesPage() {
   const { view } = useDuplicateDetection()
@@ -97,6 +105,7 @@ export function DuplicatesPage() {
                 icon={CircleAlert}
                 title="No duplicates among the files that could be compared"
                 description={describeGaps(gaps)}
+                action={gaps.some(({ isCompared }) => !isCompared) && <OpenDrive />}
               />
             ) : gaps.length > 0 ? (
               <EmptyState
@@ -104,9 +113,13 @@ export function DuplicatesPage() {
                 title="Your files haven't been compared yet"
                 description={`${describeGaps(gaps)} Finish the check to see the duplicates here.`}
                 action={
-                  <Button asChild>
-                    <Link to={ROUTES.scan}>Open My Computer</Link>
-                  </Button>
+                  gaps.some(({ source }) => source === 'local') ? (
+                    <Button asChild>
+                      <Link to={ROUTES.scan}>Open My Computer</Link>
+                    </Button>
+                  ) : (
+                    <OpenDrive />
+                  )
                 }
               />
             ) : hasLocal || hasDrive ? (

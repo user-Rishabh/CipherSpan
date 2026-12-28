@@ -82,7 +82,9 @@ export function getNextStep(sources: readonly SourceFacts[], cross: PlanProgress
   if (toReview) return { step: 'review', kind: 'review', source: toReview.kind }
 
   const toCompare = sources.find(
-    ({ filesListed, duplicateGroups }) => (filesListed ?? 0) > 0 && duplicateGroups === null,
+    ({ filesListed, duplicateGroups, wasStopped }) =>
+      // A scan can stop before it has found anything. That doesn't mean that nothing is there.
+      ((filesListed ?? 0) > 0 || wasStopped) && duplicateGroups === null,
   )
   if (toCompare) {
     const kind = toCompare.wasStopped ? 'scan-stopped' : 'find'
@@ -97,7 +99,7 @@ export function getNextStep(sources: readonly SourceFacts[], cross: PlanProgress
   if (current.length === 0) return { step: 'connect', kind: 'connect', source: null }
   const hasGroups = current.some(({ duplicateGroups }) => (duplicateGroups ?? 0) > 0)
   if (hasGroups) return { step: 'free', kind: 'done', source: null }
-  return current.some(({ isIncomplete }) => isIncomplete)
+  return sources.some(({ isIncomplete }) => isIncomplete)
     ? { step: 'find', kind: 'incomplete', source: null }
     : { step: 'free', kind: 'no-duplicates', source: null }
 }

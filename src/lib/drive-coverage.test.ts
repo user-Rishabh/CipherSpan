@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { readDriveEntry } from '@/adapters/google-drive/drive-metadata'
 import { detectDriveDuplicates } from '@/core/drive/drive-duplicates'
 import { DriveIndex } from '@/core/drive/drive-index'
-import { getDriveCoverage } from '@/lib/drive-coverage'
+import { describeGaps, listCoverageGaps } from '@/lib/coverage-gaps'
+import { getDriveCoverage, getUncomparedDriveCoverage } from '@/lib/drive-coverage'
 import { driveFile } from '@/test/fake-google'
 
 const MD5 = 'a'.repeat(32)
@@ -61,5 +62,43 @@ describe('getDriveCoverage', () => {
       uncompared: 2,
       isComplete: false,
     })
+  })
+})
+
+describe('a scan without a comparison', () => {
+  const byClass = {
+    comparable: 3,
+    'no-checksum': 1,
+    'google-workspace': 2,
+    'unsupported-type': 0,
+  }
+  const explain = (coverage: ReturnType<typeof getDriveCoverage>) =>
+    describeGaps(listCoverageGaps(null, coverage))
+
+  it('is never complete, whatever was found', () => {
+    const none = { comparable: 0, 'no-checksum': 0, 'google-workspace': 0, 'unsupported-type': 0 }
+    for (const filesByClass of [byClass, none]) {
+      expect(
+        getUncomparedDriveCoverage({ status: 'cancelled', unreadableEntries: 0, filesByClass }),
+      ).toMatchObject({ compared: 0, isCompared: false, isUnfinished: true, isComplete: false })
+    }
+  })
+
+  it('says that the files found so far are unverified', () => {
+    const stopped = getUncomparedDriveCoverage({
+      status: 'cancelled',
+      unreadableEntries: 0,
+      filesByClass: byClass,
+    })
+    expect(stopped).toMatchObject({ uncompared: 4, withoutContent: 2 })
+    expect(explain(stopped)).toBe(
+      "Your files in Google Drive haven't been compared, because the scan stopped early. 4 files found by then are still unverified. There may still be copies.",
+    )
+  })
+
+  it('differs from a comparison of what was found before the stop', () => {
+    expect(explain(cover({ a: both }, { status: 'cancelled', unreadableEntries: 0 }))).toBe(
+      "1 file in Google Drive was compared. The scan stopped early, so other files in Google Drive haven't been checked. There may still be copies.",
+    )
   })
 })

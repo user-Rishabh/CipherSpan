@@ -8,7 +8,7 @@ import {
   startDriveScan,
 } from '@/hooks/use-google-drive'
 import { driveStaging } from '@/hooks/use-staging'
-import { getDriveCoverage } from '@/lib/drive-coverage'
+import { getDriveCoverage, getUncomparedDriveCoverage } from '@/lib/drive-coverage'
 import { createScanThenFind } from '@/lib/find-duplicates'
 
 export const driveDetector = new DriveDuplicateDetector((result) => {
@@ -43,12 +43,16 @@ export function useDriveDuplicates() {
   const scan = useSyncExternalStore(driveScanner.subscribe, driveScanner.getState)
   const detection = useSyncExternalStore(driveDetector.subscribe, driveDetector.getState)
   const result = detection.status === 'completed' ? detection.result : null
-  const { progress } = scan
+  const { progress, finishedAt } = scan
+  const coverage = useMemo(() => {
+    if (finishedAt === null) return null
+    return result ? getDriveCoverage(result, progress) : getUncomparedDriveCoverage(progress)
+  }, [result, progress, finishedAt])
   return {
     scan,
     detection,
-    /** What the result covers. Null as long as there is none. */
-    coverage: useMemo(() => result && getDriveCoverage(result, progress), [result, progress]),
+    /** What the scan and the comparison cover. Null until a scan has ended. */
+    coverage,
     detect: () => void detect(),
   }
 }

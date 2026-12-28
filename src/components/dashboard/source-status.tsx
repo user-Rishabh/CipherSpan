@@ -17,7 +17,7 @@ interface SourceStatusProps {
 function describeScan(facts: SourceFacts | undefined, isScanning: boolean): string {
   if (isScanning) return 'Scanning now'
   if (!facts || facts.filesListed === null) return 'Not scanned since you opened CipherSpan'
-  return `Scanned: ${formatCount(facts.filesListed)} ${facts.filesListed === 1 ? 'file' : 'files'}, ${formatBytes(facts.bytesListed ?? 0)}`
+  return `${facts.wasStopped ? 'Scan stopped early after' : 'Scanned:'} ${formatCount(facts.filesListed)} ${facts.filesListed === 1 ? 'file' : 'files'}, ${formatBytes(facts.bytesListed ?? 0)}`
 }
 
 /** Where the user can scan, and what has been scanned already. */

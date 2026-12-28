@@ -30,12 +30,12 @@ interface SourceInput {
   /** Null until a scan on this visit has finished. */
   files: readonly FileNode[] | null
   wasStopped?: boolean
+  isIncomplete?: boolean
   detection: {
     scanId: string
     groupCount: number
     extraCopies: number
     redundantBytes: number
-    isIncomplete?: boolean
   } | null
   session: StagingSession | null
   /** Files that a cleanup has removed since. They are no longer extra copies. */
@@ -47,6 +47,7 @@ export function getSourceFacts({
   kind,
   files,
   wasStopped,
+  isIncomplete,
   detection,
   session,
   removedIds,
@@ -78,7 +79,7 @@ export function getSourceFacts({
     openGroups: progress?.openGroups ?? detection?.groupCount ?? null,
     copiesToRemove: progress?.copiesToRemove ?? null,
     savedPlanDate: plan && !isCurrentPlan ? plan.detectedAt : null,
-    isIncomplete: detection?.isIncomplete,
+    isIncomplete,
     wasStopped,
   }
 }

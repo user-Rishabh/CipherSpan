@@ -94,6 +94,8 @@ describe('describeGaps', () => {
       uncompared: 2,
       unresolved: new Map(),
       withoutContent: 0,
+      isCompared: true,
+      isUnfinished: false,
       isComplete: false,
     }
     expect(describeGaps(listCoverageGaps(local, drive))).toBe(

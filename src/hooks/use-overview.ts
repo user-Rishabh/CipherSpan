@@ -46,12 +46,12 @@ export function useOverview() {
       kind: 'local',
       files: hasLocalScan ? localFiles : null,
       wasStopped: wasLocalScanStopped,
+      isIncomplete: localCoverage?.isComplete === false,
       detection: result && {
         scanId: result.scanId,
         groupCount: result.totals.groupCount,
         extraCopies: result.totals.duplicateFiles - result.totals.groupCount,
         redundantBytes: result.totals.recoverableBytes,
-        isIncomplete: localCoverage?.isComplete === false,
       },
       session: localSession,
       removedIds: deletedIds,
@@ -73,12 +73,13 @@ export function useOverview() {
     return getSourceFacts({
       kind: 'google-drive',
       files: hasDriveScan ? scan.files : null,
+      wasStopped: coverage?.isUnfinished,
+      isIncomplete: coverage?.isComplete === false,
       detection: result && {
         scanId: result.scanId,
         groupCount: result.totals.groupCount,
         extraCopies: result.totals.redundantCopies,
         redundantBytes: result.totals.redundantBytes,
-        isIncomplete: coverage?.isComplete === false,
       },
       session: driveSession,
       removedIds: trashedIds,

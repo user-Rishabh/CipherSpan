@@ -104,7 +104,7 @@ export function DriveCheckResult({ auth, onCancelConnect, onDisconnect }: DriveC
         icon: wasStopped ? CircleSlash : CircleAlert,
         tone: wasStopped ? 'neutral' : 'problem',
         title: wasStopped ? 'You stopped the scan' : 'The scan stopped early',
-        text: `CipherSpan had found ${files(progress.filesDiscovered)} in Google Drive by then. Scan again to check all of them.`,
+        text: `CipherSpan had found ${files(progress.filesDiscovered)} in Google Drive by then. ${progress.filesDiscovered > 0 ? "They haven't been compared, so there may be copies. " : ''}Scan again to check everything.`,
         action: comparable > 0 && detection.status === 'idle' ? compareButton : undefined,
       }
     }

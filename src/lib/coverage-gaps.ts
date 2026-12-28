@@ -8,6 +8,8 @@ export interface CoverageGap {
   source: FileSourceKind
   compared: number
   uncompared: number
+  /** False if there is no comparison at all yet. */
+  isCompared: boolean
   isUnfinished: boolean
   /** Whether folders are among what was not compared. */
   hasFolders: boolean
@@ -20,27 +22,57 @@ export function listCoverageGaps(
   const gaps: CoverageGap[] = []
   if (local && !local.isComplete) {
     const { compared, uncompared, isUnfinished, unlisted } = local
-    gaps.push({ source: 'local', compared, uncompared, isUnfinished, hasFolders: unlisted > 0 })
+    gaps.push({
+      source: 'local',
+      compared,
+      uncompared,
+      isCompared: true,
+      isUnfinished,
+      hasFolders: unlisted > 0,
+    })
   }
   if (drive && !drive.isComplete) {
-    const { compared, uncompared } = drive
-    const isUnfinished = uncompared === 0
-    gaps.push({ source: 'google-drive', compared, uncompared, isUnfinished, hasFolders: false })
+    const { compared, uncompared, isCompared, isUnfinished } = drive
+    gaps.push({
+      source: 'google-drive',
+      compared,
+      uncompared,
+      isCompared,
+      isUnfinished,
+      hasFolders: false,
+    })
   }
   return gaps
 }
 
-const PLACES: Record<FileSourceKind, string> = {
-  local: 'on this computer',
-  'google-drive': 'in Google Drive',
+/** Drive files are only listed. If that stops early, the files found by then can be compared. */
+function describeDriveGap({ compared, uncompared, isCompared, isUnfinished }: CoverageGap) {
+  const filesOf = (count: number) => `${formatCount(count)} ${count === 1 ? 'file' : 'files'}`
+  if (!isCompared) {
+    const found =
+      uncompared > 0
+        ? ` ${filesOf(uncompared)} found by then ${uncompared === 1 ? 'is' : 'are'} still unverified.`
+        : ''
+    return isUnfinished
+      ? `Your files in Google Drive haven't been compared, because the scan stopped early.${found}`
+      : `Your files in Google Drive haven't been compared yet.`
+  }
+  return [
+    compared === 0
+      ? 'No file in Google Drive was compared.'
+      : `${filesOf(compared)} in Google Drive ${compared === 1 ? 'was' : 'were'} compared.`,
+    uncompared > 0 && `${filesOf(uncompared)} couldn't be compared.`,
+    isUnfinished && "The scan stopped early, so other files in Google Drive haven't been checked.",
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 
-function describeGap({ source, compared, uncompared, isUnfinished, hasFolders }: CoverageGap) {
-  const place = PLACES[source]
+function describeLocalGap({ compared, uncompared, isUnfinished, hasFolders }: CoverageGap) {
   const known =
     compared === 0
-      ? `No file ${place} was compared`
-      : `${formatCount(compared)} ${compared === 1 ? 'file' : 'files'} ${place} ${compared === 1 ? 'was' : 'were'} compared`
+      ? `No file on this computer was compared`
+      : `${formatCount(compared)} ${compared === 1 ? 'file' : 'files'} on this computer ${compared === 1 ? 'was' : 'were'} compared`
   if (uncompared === 0) return `${known}, and the scan stopped early.`
 
   const one = hasFolders ? 'file or folder' : 'file'
@@ -52,5 +84,8 @@ function describeGap({ source, compared, uncompared, isUnfinished, hasFolders }:
 
 /** Says how much is known, and that nothing is known about the rest. */
 export function describeGaps(gaps: readonly CoverageGap[]): string {
-  return [...gaps.map(describeGap), 'There may still be copies.'].join(' ')
+  const sentences = gaps.map((gap) =>
+    gap.source === 'local' ? describeLocalGap(gap) : describeDriveGap(gap),
+  )
+  return [...sentences, 'There may still be copies.'].join(' ')
 }

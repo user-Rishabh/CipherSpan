@@ -102,3 +102,162 @@ test('still says "no duplicates" if everything that has content was compared', a
   await app.goTo('Home')
   await expect(page.getByText('No duplicate files found')).toBeVisible()
 })
+
+test.describe('a Drive scan that did not finish', () => {
+  const REPORT = 'The same report, word for word.'
+  const LOCAL = { 'plan.txt': 'A plan', 'letter.txt': 'A longer letter' }
+  /** The copies are far apart, so that a stopped scan has seen only one of them. */
+  const DRIVE = [
+    driveFile('i1', 'invoice.pdf', 'An invoice'),
+    driveFile('n1', 'notes.txt', 'Some notes'),
+    driveFile('i2', 'invoice (1).pdf', 'An invoice'),
+  ]
+  const UNVERIFIED = "Your files in Google Drive haven't been compared"
+
+  test('is not taken for a Drive without duplicates after a stop', async ({
+    app,
+    folder,
+    google,
+    page,
+  }) => {
+    google.setDrive(DRIVE)
+    google.pageSize = 1
+    google.answeredPages = 2
+    await app.signIn()
+    await folder.write(LOCAL)
+    await app.checkFolder('No duplicate files found')
+    await app.stopDriveScan('2 files found')
+    await expect(
+      page.getByText("They haven't been compared, so there may be copies."),
+    ).toBeVisible()
+    await expectNoConclusion(app)
+
+    await app.goTo('Duplicates')
+    await expect(
+      page.getByText('No duplicates among the files that could be compared'),
+    ).toBeVisible()
+    await expect(page.getByText(UNVERIFIED)).toBeVisible()
+    await expect(page.getByText('2 files found by then are still unverified.')).toBeVisible()
+    await expectNoConclusion(app)
+
+    await app.goTo('Home')
+    await expect(page.getByText('The scan stopped early')).toBeVisible()
+    await expect(page.getByText('Scan stopped early after 2 files')).toBeVisible()
+    await expectNoConclusion(app)
+    await app.goTo('Review Files')
+    await expect(page.getByText('Nothing to review yet')).toBeVisible()
+
+    // The answer for the folder is still valid.
+    await app.goTo('My Computer')
+    await expect(app.title('No duplicate files found')).toBeVisible()
+
+    google.answeredPages = Infinity
+    await app.goTo('Duplicates')
+    await page.getByRole('main').getByRole('link', { name: 'Open Google Drive' }).click()
+    await page.getByRole('button', { name: 'Scan Again' }).click()
+    await expect(app.title('1 duplicate file found')).toBeVisible()
+    await app.goTo('Duplicates')
+    await expect(app.foundAs('Exact copy')).toHaveCount(1)
+    await expect(page.getByText(UNVERIFIED)).toHaveCount(0)
+  })
+
+  test('is not taken for an empty Drive if nothing had been found yet', async ({
+    app,
+    folder,
+    google,
+    page,
+  }) => {
+    google.setDrive(DRIVE)
+    google.answeredPages = 0
+    await app.signIn()
+    await folder.write(LOCAL)
+    await app.checkFolder('No duplicate files found')
+    await app.stopDriveScan('0 files found')
+    await app.goTo('Duplicates')
+    await expect(page.getByText(UNVERIFIED)).toBeVisible()
+    await expectNoConclusion(app)
+    await app.goTo('Home')
+    await expect(page.getByText('The scan stopped early')).toBeVisible()
+    await expectNoConclusion(app)
+  })
+
+  test('says that Drive is unverified if it was the only scan', async ({ app, google, page }) => {
+    google.setDrive(DRIVE)
+    google.answeredPages = 0
+    await app.signIn()
+    await app.stopDriveScan('0 files found')
+    await app.goTo('Duplicates')
+    await expect(page.getByText("Your files haven't been compared yet")).toBeVisible()
+    await expect(page.getByText(UNVERIFIED)).toBeVisible()
+    await expect(
+      page.getByRole('main').getByRole('link', { name: 'Open Google Drive' }),
+    ).toBeVisible()
+  })
+
+  test('keeps the results and choices for the folder if Google fails half-way', async ({
+    app,
+    folder,
+    google,
+    page,
+  }) => {
+    google.setDrive(DRIVE)
+    google.pageSize = 1
+    let pages = 0
+    google.fail = ({ path }) =>
+      path === 'files' && (pages += 1) > 2 ? { status: 401, reason: 'authError' } : null
+    await app.signIn()
+    await folder.write({ 'report.txt': REPORT, 'report copy.txt': REPORT })
+    await app.checkFolder('1 duplicate file found')
+    await app.goTo('Review Files')
+    await app.reviewTick('report').check()
+    await app.checkDrive('The scan stopped early')
+
+    await app.goTo('Duplicates')
+    await expect(app.foundAs('Exact copy')).toHaveCount(1)
+    await expect(page.getByText('1 duplicate file found')).toBeVisible()
+    await expect(page.getByText(UNVERIFIED)).toBeVisible()
+    await app.goTo('Review Files')
+    await expect(app.reviewTick('report')).toBeChecked()
+    await expect(page.getByText('invoice')).toHaveCount(0)
+  })
+
+  test('gives a partial answer if only the files found by then are compared', async ({
+    app,
+    google,
+    page,
+  }) => {
+    google.setDrive(DRIVE)
+    google.pageSize = 1
+    google.answeredPages = 2
+    await app.signIn()
+    await app.stopDriveScan('2 files found')
+    await page.getByRole('button', { name: 'Compare What Is Ready' }).click()
+    await expect(app.title('No duplicates found so far')).toBeVisible()
+    await expect(page.getByText("The scan didn't finish, so there may be more.")).toBeVisible()
+    await expectNoConclusion(app)
+    for (const section of ['Duplicates', 'Home'] as const) {
+      await app.goTo(section)
+      await expect(page.getByText('2 files in Google Drive were compared.')).toBeVisible()
+      await expect(
+        page.getByText(
+          "The scan stopped early, so other files in Google Drive haven't been checked.",
+        ),
+      ).toBeVisible()
+      await expectNoConclusion(app)
+    }
+  })
+
+  test('is told from a complete check of both places', async ({ app, folder, google, page }) => {
+    google.setDrive(DRIVE.slice(0, 2))
+    await app.signIn()
+    await folder.write(LOCAL)
+    await app.checkFolder('No duplicate files found')
+    await app.checkDrive('No duplicate files found')
+    await app.goTo('Duplicates')
+    await expect(page.getByText('No duplicate files left')).toBeVisible()
+    await expect(page.getByText('There may still be copies.')).toHaveCount(0)
+    await app.goTo('Home')
+    await expect(page.getByText('No duplicate files found')).toBeVisible()
+    await expect(page.getByText('Scan stopped early')).toHaveCount(0)
+  })
+})

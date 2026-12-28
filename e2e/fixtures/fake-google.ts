@@ -82,6 +82,8 @@ export class FakeGoogle {
   answer: SignInAnswer = 'allow'
   /** Entries of one page of a listing. */
   pageSize = 1000
+  /** Pages of the listing that Google answers. It keeps the app waiting for the next one. */
+  answeredPages = Infinity
   readonly requests: DriveRequest[] = []
   /** Answers instead of the fake if it returns an HTTP status and Google's reason. */
   fail: ((request: DriveRequest) => { status: number; reason: string } | null) | null = null
@@ -148,6 +150,8 @@ export class FakeGoogle {
     const entry = { method, path, body: readJson(request.postData()) }
     this.requests.push(entry)
 
+    const page = Number(url.searchParams.get('pageToken')?.replace('page-', '') ?? 0)
+    if (path === 'files' && page / this.pageSize >= this.answeredPages) return
     const failure = this.fail?.(entry)
     if (failure) return error(failure.status, failure.reason)
     const session = this.#tokens.get(request.headers().authorization?.replace('Bearer ', '') ?? '')
