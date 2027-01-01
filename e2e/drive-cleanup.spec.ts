@@ -139,8 +139,10 @@ test('never offers files that Google says too little about, or that belong to ot
   await app.signIn()
   await app.checkDrive('3 duplicate files found')
   await app.goTo('Review Files')
-  await page.getByRole('button', { name: 'Select All Extra Copies' }).click()
-  await expect(page.getByText('2 files selected. Nothing has been deleted.')).toBeVisible()
+  await page.getByRole('button', { name: 'Auto-Select Duplicates' }).click()
+  await expect(
+    page.getByText('2 duplicate files selected across 1 group. 1 recommended copy preserved.'),
+  ).toBeVisible()
   await app.expand(app.reviewCard('invoice.pdf'))
   await expect(page.getByText("Stays, it's someone else's file")).toBeVisible()
   await expect(page.getByText('unverified invoice')).toHaveCount(0)

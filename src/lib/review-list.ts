@@ -1,8 +1,14 @@
 import { calculateRecoverableBytes } from '@/core/deduplication/storage-calculator'
-import { getConfidentCopy, needsReview, type ReviewContext } from '@/core/staging/smart-review'
+import {
+  getConfidentCopy,
+  needsReview,
+  type BulkResult,
+  type ReviewContext,
+} from '@/core/staging/smart-review'
 import type { PlanSource } from '@/core/staging/staging-types'
 import { getStagingStatus } from '@/core/staging/staging-validator'
 import { collator, createPathMatcher } from '@/lib/file-list'
+import { formatCount } from '@/lib/format'
 import type { StagingGroup, StagingSession, StagingStatus } from '@/types'
 
 /** What a list needs to know about a plan. */
@@ -65,4 +71,23 @@ export function filterReviewItems<T extends ListedPlan>(
     if (filter === 'suggested') return getConfidentCopy(group, context) !== null
     return getStagingStatus(group, decision) === filter
   })
+}
+
+/** Concise status summary after auto-selecting verified duplicate copies. */
+export function formatAutoSelectSummary(results: readonly BulkResult[]): string {
+  const added = results.reduce((sum, { files }) => sum + files, 0)
+  const groups = results.reduce((sum, { groups }) => sum + groups, 0)
+  const conflicts = results.reduce((sum, { conflicts }) => sum + conflicts, 0)
+  const countOf = (n: number, singular: string, plural: string) =>
+    `${formatCount(n)} ${n === 1 ? singular : plural}`
+
+  return [
+    added === 0
+      ? 'There is nothing more to select at once.'
+      : `${countOf(added, 'duplicate file', 'duplicate files')} selected across ${countOf(groups, 'group', 'groups')}. ${countOf(groups, 'recommended copy', 'recommended copies')} preserved. Nothing has been deleted.`,
+    conflicts > 0 &&
+      `${countOf(conflicts, 'file', 'files')} left out, because another review already uses the same copies.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
 }

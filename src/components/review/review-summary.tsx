@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card'
 import { addReviewTotals } from '@/core/staging/smart-review'
 import type { ReviewPlan } from '@/hooks/use-review-plans'
 import { formatBytes, formatCount } from '@/lib/format'
+import { formatAutoSelectSummary } from '@/lib/review-list'
 import { ROUTES } from '@/lib/routes'
 
 const filesOf = (count: number) => `${formatCount(count)} ${count === 1 ? 'file' : 'files'}`
@@ -19,27 +20,22 @@ interface ReviewSummaryProps {
 /** What was found, and the one button that does most of the work. */
 export function ReviewSummary({ plans, onShowOpen }: ReviewSummaryProps) {
   const [message, setMessage] = useState<string | null>(null)
-  const { copies, groups, recoverableBytes, reviewGroups } = addReviewTotals(
+  const { copies, groups, recoverableBytes, reviewGroups, filesSelected } = addReviewTotals(
     plans.map(({ totals }) => totals),
   )
   // Files of an earlier visit can't be opened or checked any more.
   const current = plans.filter(({ isCurrent }) => isCurrent)
 
-  function selectAll() {
-    const results = current.map(({ staging, context }) => staging.stageAllEligible(context))
-    const added = results.reduce((sum, { files }) => sum + files, 0)
-    const conflicts = results.reduce((sum, result) => sum + result.conflicts, 0)
-    setMessage(
-      [
-        added === 0
-          ? 'There is nothing more to select at once.'
-          : `${filesOf(added)} selected. Nothing has been deleted.`,
-        conflicts > 0 &&
-          `${filesOf(conflicts)} left out, because another review already uses the same copies.`,
-      ]
-        .filter(Boolean)
-        .join(' '),
+  function autoSelect() {
+    const results = current.map(({ staging, context }) =>
+      staging.stageAllEligible(context, { includeTied: true }),
     )
+    setMessage(formatAutoSelectSummary(results))
+  }
+
+  function clearSelection() {
+    for (const { staging } of plans) staging.unstageAll()
+    setMessage('Selection cleared. Retention choices preserved.')
   }
 
   return (
@@ -58,10 +54,17 @@ export function ReviewSummary({ plans, onShowOpen }: ReviewSummaryProps) {
           </p>
         </div>
         {copies > 0 && (
-          <Button size="lg" disabled={current.length === 0} onClick={selectAll}>
-            <ListChecks aria-hidden />
-            Select All Extra Copies
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button size="lg" disabled={current.length === 0} onClick={autoSelect}>
+              <ListChecks aria-hidden />
+              Auto-Select Duplicates
+            </Button>
+            {filesSelected > 0 && (
+              <Button size="lg" variant="outline" onClick={clearSelection}>
+                Clear Selection
+              </Button>
+            )}
+          </div>
         )}
       </div>
       <p role="status" className="mt-3 text-sm empty:hidden">
@@ -102,7 +105,7 @@ export function SelectionBar({ plans }: { plans: readonly ReviewPlan[] }) {
             for (const { staging } of plans) staging.unstageAll()
           }}
         >
-          Clear
+          Clear Selection
         </Button>
         <Button asChild>
           <Link to={ROUTES.cleanup}>Continue</Link>

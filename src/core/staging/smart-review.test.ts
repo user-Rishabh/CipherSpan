@@ -261,6 +261,36 @@ describe('selecting all eligible duplicates', () => {
     write.mockRestore()
     expect(selected().every((id) => id.includes('Downloads/'))).toBe(true)
   })
+
+  it('skips unverified and excluded groups and never overrides existing staged selections', async () => {
+    const { manager, find, selected, status } = await setup()
+    const cat = find('cat.jpg')
+    manager.setFileStaged(cat.id, 's1:B/cat.jpg', true, LOCAL)
+    manager.setGroupExcluded(find('beach.jpg').id, true)
+    expect(manager.stageAllEligible(LOCAL)).toEqual({ groups: 0, files: 0, conflicts: 0 })
+    expect(status('beach.jpg')).toBe('excluded')
+    expect(selected()).toEqual(['s1:B/cat.jpg'])
+  })
+
+  it('auto-selects tied verified groups when includeTied is enabled while preserving one copy', async () => {
+    const { manager, find, selected, decision } = await setup()
+    expect(manager.stageAllEligible(LOCAL, { includeTied: true })).toEqual({
+      groups: 2,
+      files: 3,
+      conflicts: 0,
+    })
+    expect(selected()).toEqual(['s1:B/cat.jpg', ...EXTRA])
+    expect(decision('cat.jpg')?.retainedFileId).toBe('s1:A/cat.jpg')
+    expect(decision('cat.jpg')?.acceptedRecommendation).toBe(false)
+
+    manager.setGroupExcluded(find('cat.jpg').id, true)
+    manager.unstageAll()
+    expect(manager.stageAllEligible(LOCAL, { includeTied: true })).toEqual({
+      groups: 1,
+      files: 2,
+      conflicts: 0,
+    })
+  })
 })
 
 describe('Google Drive and both places', () => {

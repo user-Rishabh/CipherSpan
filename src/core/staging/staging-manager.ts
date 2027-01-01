@@ -148,11 +148,14 @@ export class StagingManager {
     this.#commitBulk((session) => planBulkAccept(session, context))
 
   /** Stages every eligible copy of the groups whose copy to keep is chosen or clear. */
-  readonly stageAllEligible = (context: ReviewContext): BulkResult => {
+  readonly stageAllEligible = (
+    context: ReviewContext,
+    options?: { includeTied?: boolean },
+  ): BulkResult => {
     const others = this.#getOtherPlans()
     // Conflicts can only be ruled out once the other plans have been read.
     if (others.some(({ isLoaded }) => !isLoaded)) return { groups: 0, files: 0, conflicts: 0 }
-    return this.#commitBulk((session) => planBulkSelect(session, context, others))
+    return this.#commitBulk((session) => planBulkSelect(session, context, others, options))
   }
 
   /** Withdraws approval from all groups but keeps the choices. */

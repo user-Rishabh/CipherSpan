@@ -140,7 +140,7 @@ test('shows results, selections and activity to their owner only', async ({
   await expect(page.getByRole('button', { name: 'Choose a Folder' })).toBeVisible()
   await app.goTo('Review Files')
   await expect(page.getByText('annas plan.txt').first()).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Select All Extra Copies' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Auto-Select Duplicates' })).toBeDisabled()
 })
 
 test('does not show anything of the previous user by going back', async ({

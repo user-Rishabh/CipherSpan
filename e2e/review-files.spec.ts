@@ -90,22 +90,20 @@ test('selects all clear copies at once, and nothing that is only alike', async (
   folder,
   page,
 }) => {
-  await page.getByRole('button', { name: 'Select All Extra Copies' }).click()
-  await expect(page.getByText('3 files selected. Nothing has been deleted.')).toBeVisible()
-  // Without a clear best copy, only the user can decide.
+  await page.getByRole('button', { name: 'Auto-Select Duplicates' }).click()
   await expect(
-    page.getByText("For 1 file, CipherSpan isn't sure which copy is best."),
+    page.getByText('4 duplicate files selected across 3 groups. 3 recommended copies preserved.'),
   ).toBeVisible()
-  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2)
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(3)
 
-  await page.getByRole('button', { name: 'Clear' }).click()
+  await page.getByRole('button', { name: 'Clear Selection' }).first().click()
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Select All Extra Copies' }).click()
+  await page.getByRole('button', { name: 'Auto-Select Duplicates' }).click()
 
   for (const name of NEVER_LISTED) await expect(page.getByText(name)).toHaveCount(0)
   await app.continueToRemoval()
   const lines = app.lines('Files to remove')
-  await expect(lines).toHaveCount(3)
+  await expect(lines).toHaveCount(4)
   for (const [file, kept] of [
     ['Test Folder/Backup/report copy.txt', 'Test Folder/Work/report.txt'],
     ['Test Folder/Downloads/report (1).txt', 'Test Folder/Work/report.txt'],

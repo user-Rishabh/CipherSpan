@@ -104,16 +104,48 @@ export function acceptAdvice(
   return listEligible(group, next, context).length > 0 ? next : null
 }
 
+/** Picks one copy to keep for verified groups without a high/medium recommendation. */
+function pickFallbackCopy(
+  group: StagingGroup,
+  decision: StagingDecision | undefined,
+  context: ReviewContext,
+): StagingDecision | null {
+  const status = getStagingStatus(group, decision)
+  if (status !== 'unreviewed' && status !== 'under-review') return null
+  if (checkGroup(group).length > 0) return null
+  const remaining = listRemaining(group, context)
+  if (remaining.length < 2) return null
+  const current = decision ?? OPEN_DECISION
+  const excluded = new Set(current.excludedFileIds)
+  const pool = remaining.filter(({ id }) => !excluded.has(id))
+  const candidates = pool.length > 0 ? pool : remaining
+  const recommended = group.recommendation?.fileId
+  const fileId =
+    recommended && candidates.some(({ id }) => id === recommended)
+      ? recommended
+      : pickRetained(group, current, candidates, context)
+  if (fileId === null) return null
+  const next: StagingDecision = {
+    ...current,
+    retainedFileId: fileId,
+    acceptedRecommendation: fileId === recommended,
+    excludedFileIds: current.excludedFileIds.filter((id) => id !== fileId),
+  }
+  return listEligible(group, next, context).length > 0 ? next : null
+}
+
 /** Marks every eligible copy. All other files of the group are protected explicitly. */
 export function markEligible(
   group: StagingGroup,
   decision: StagingDecision | undefined,
   context: ReviewContext,
+  includeTied = false,
 ): StagingDecision | null {
   const settled =
     getStagingStatus(group, decision) === 'ready'
       ? decision
-      : acceptAdvice(group, decision, context)
+      : (acceptAdvice(group, decision, context) ??
+        (includeTied ? pickFallbackCopy(group, decision, context) : null))
   if (!settled) return null
   const eligible = listEligible(group, settled, context)
   return eligible.length === 0 ? null : markOnly(group, settled, eligible, context)
@@ -261,12 +293,13 @@ export function planBulkSelect(
   session: StagingSession,
   context: ReviewContext,
   others: readonly OtherPlans[],
+  options: { includeTied?: boolean } = {},
 ): BulkChange {
   const changes: DecisionChange[] = []
   let files = 0
   let conflicts = 0
   for (const group of session.groups) {
-    const next = markEligible(group, session.decisions[group.id], context)
+    const next = markEligible(group, session.decisions[group.id], context, options.includeTied)
     if (!next || validateForStaging(group, next).length > 0) continue
     if (findStagingConflicts(group, next, others).length > 0) {
       conflicts += 1
