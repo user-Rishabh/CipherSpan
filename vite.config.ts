@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -40,7 +40,10 @@ function pwaServiceWorkerPlugin(): Plugin {
     apply: 'build',
     closeBundle() {
       const distDir = fileURLToPath(new URL('./dist', import.meta.url))
+      const indexPath = join(distDir, 'index.html')
       const swPath = join(distDir, 'sw.js')
+      // Worker sub-builds also invoke closeBundle before the main app and public/ assets exist.
+      if (!existsSync(indexPath) || !existsSync(swPath)) return
       const swSource = readFileSync(swPath, 'utf8')
       const assets = collectDistFiles(distDir)
         .filter((file) => file !== '/sw.js' && !file.endsWith('.map'))
@@ -48,7 +51,7 @@ function pwaServiceWorkerPlugin(): Plugin {
       const precacheUrls = ['/', ...assets]
       const version = createHash('sha256')
         .update(precacheUrls.join('\n'))
-        .update(readFileSync(join(distDir, 'index.html')))
+        .update(readFileSync(indexPath))
         .digest('hex')
         .slice(0, 12)
       const stamped = swSource
