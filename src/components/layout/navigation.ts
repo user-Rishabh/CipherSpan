@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Cloud,
   Copy,
   FileCheck,
@@ -17,13 +18,21 @@ export interface NavItem {
   icon: LucideIcon
   /** Other addresses whose pages belong to this section. */
   also?: readonly string[]
+  /** Addresses that belong to another section even though they start with `to`. */
+  exclude?: readonly string[]
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: ROUTES.overview, label: 'Home', icon: House },
   { to: ROUTES.scan, label: 'My Computer', icon: Monitor },
   { to: ROUTES.drive, label: 'Google Drive', icon: Cloud },
-  { to: ROUTES.duplicates, label: 'Duplicates', icon: Copy },
+  { to: ROUTES.crossDuplicates, label: 'Local & Drive', icon: ArrowLeftRight },
+  {
+    to: ROUTES.duplicates,
+    label: 'Duplicates',
+    icon: Copy,
+    exclude: [ROUTES.crossDuplicates],
+  },
   {
     to: ROUTES.smartReview,
     label: 'Review Files',
@@ -34,7 +43,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: ROUTES.settings, label: 'Settings', icon: Settings },
 ]
 
-export function isInSection({ to, also }: NavItem, pathname: string): boolean {
+export function isInSection({ to, also, exclude }: NavItem, pathname: string): boolean {
+  if (exclude?.some((base) => pathname === base || pathname.startsWith(`${base}/`))) {
+    return false
+  }
   return [to, ...(also ?? [])].some((base) => pathname === base || pathname.startsWith(`${base}/`))
 }
 

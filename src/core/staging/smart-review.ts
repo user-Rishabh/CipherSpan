@@ -183,7 +183,7 @@ function pickRetained(
   )
   const best = kept.toSorted(
     (a, b) =>
-      Number(isRemovable(b, source)) - Number(isRemovable(a, source)) ||
+      Number(isRemovable(a, source)) - Number(isRemovable(b, source)) ||
       (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0),
   )
   return best[0]?.id ?? null

@@ -317,6 +317,16 @@ describe('Google Drive and both places', () => {
     expect(plan.manager.setFileStaged(plan.find('beach.jpg').id, EXTRA[0], true, cross)).toBe(false)
   })
 
+  it('auto-selects Drive copies in tied cross-environment groups by keeping the local copy', async () => {
+    const plan = await setupMixed((node) =>
+      node.relativePath === 'A/cat.jpg' ? toDrive(node, 'My Drive/Archive/cat.jpg') : node,
+    )
+    const result = plan.manager.stageAllEligible(cross, { includeTied: true })
+    expect(result.files).toBe(1)
+    expect(plan.decision('cat.jpg')?.retainedFileId).toBe('s1:B/cat.jpg')
+    expect(plan.selected(cross)).toEqual(['s1:A/cat.jpg'])
+  })
+
   it('leaves out a Drive file that may be the synced twin of a local one', async () => {
     const plan = await setupMixed((node) =>
       node.id === EXTRA[1] ? toDrive(node, 'My Drive/Photos/Holiday/beach.jpg') : node,
