@@ -26,7 +26,7 @@ interface RowProps {
 
 /** Pictures that look alike, as one line of the list. */
 function SimilarRow({ set, type, expanded, onToggle }: RowProps) {
-  const { decisions, decide } = useSimilarImages()
+  const { decisions, decide, deleteSimilarImage, canDelete } = useSimilarImages()
   const rootName = useScannerState(({ root }) => root?.name ?? '')
   const pairs = listPairs([set], decisions)
   const [first] = pairs
@@ -46,12 +46,19 @@ function SimilarRow({ set, type, expanded, onToggle }: RowProps) {
       onToggle={onToggle}
     >
       <p className="px-5 pt-4 text-sm text-muted-foreground">
-        These are not the same file, so CipherSpan only shows them. It doesn't remove them.
+        CipherSpan never selects similar pictures automatically. You can inspect them and delete one
+        copy manually if you choose.
       </p>
       <ul className="divide-y">
         {pairs.map((pair) => (
           <li key={pair.key}>
-            <PairCard pair={pair} rootName={rootName} onDecide={decide} />
+            <PairCard
+              pair={pair}
+              rootName={rootName}
+              onDecide={decide}
+              onDeleteFile={deleteSimilarImage}
+              canDelete={canDelete}
+            />
           </li>
         ))}
       </ul>

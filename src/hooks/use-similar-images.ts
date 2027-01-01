@@ -1,14 +1,22 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
 import { openLocalFile } from '@/adapters/local/open-file'
+import { createFileHasher } from '@/core/cleanup/file-hasher'
+import { ObservableState } from '@/core/observable-state'
+import {
+  deleteSimilarFile,
+  type DeleteSimilarOutcome,
+} from '@/core/similarity/delete-similar-file'
 import { isComparablePicture } from '@/core/similarity/image-types'
 import { SimilarImageFinder } from '@/core/similarity/similar-image-finder'
-import { useDeletedIds } from '@/hooks/use-cleanup'
+import { useDeletedIds, useIsCleaning } from '@/hooks/use-cleanup'
+import { createHashingWorker, READING_OPTIONS } from '@/hooks/use-hashing'
 import { scanner } from '@/hooks/use-local-scanner'
 import { withoutDeletedFiles } from '@/lib/similar-list'
 import { followOwner, getOwnerId, isSamePerson } from '@/lib/owner'
 import { Database, SIMILARITY_DATABASE_NAME } from '@/storage/database'
 import { IndexedDbSimilarityStore } from '@/storage/indexed-db-similarity-store'
+import type { FileNode } from '@/types'
 
 /** Each worker holds one decoded picture, which can take 256 MB, so there are only a few. */
 const MAX_WORKERS = 3
@@ -22,10 +30,16 @@ export const finder = new SimilarImageFinder({
   ),
   concurrency: Math.min(MAX_WORKERS, Math.max(1, (navigator.hardwareConcurrency ?? 2) - 1)),
 })
+const manuallyDeleted = new ObservableState<ReadonlySet<string>>(new Set())
+
 followOwner((ownerId, previousId) => {
   // The scanned folder stays open when a guest connects Google Drive, and so do its results.
-  if (isSamePerson(ownerId, previousId)) finder.handOver()
-  else finder.forget()
+  if (isSamePerson(ownerId, previousId)) {
+    finder.handOver()
+  } else {
+    finder.forget()
+    manuallyDeleted.set(new Set())
+  }
   if (ownerId !== null) void finder.load()
 })
 
@@ -43,8 +57,37 @@ scanner.subscribe(() => {
     progress.scanId === before.progress.scanId &&
     compared.pictures.length === before.pictures.length &&
     compared.pictures.every((picture, index) => picture === before.pictures[index])
-  if (!isSame) finder.clear()
+  if (!isSame) {
+    finder.clear()
+    manuallyDeleted.set(new Set())
+  }
 })
+
+/** Manually deletes one user-selected file from a similar-image pair after confirmation. */
+export async function deleteSimilarImage(
+  file: FileNode,
+  other: FileNode,
+): Promise<DeleteSimilarOutcome> {
+  const access = scanner.getCleanupAccess()
+  if (!access) return { status: 'rejected', reason: 'unsupported' }
+  const hasher = createFileHasher(createHashingWorker, READING_OPTIONS.chunkSize)
+  try {
+    const outcome = await deleteSimilarFile({
+      file,
+      other,
+      access,
+      hashFile: hasher.hash,
+    })
+    if (outcome.status === 'deleted') {
+      const next = new Set(manuallyDeleted.get())
+      next.add(file.id)
+      manuallyDeleted.set(next)
+    }
+    return outcome
+  } finally {
+    hasher.close()
+  }
+}
 
 /** A part of every scan. Does nothing with files other than pictures. */
 export async function findSimilarImages(): Promise<void> {
@@ -55,14 +98,26 @@ export async function findSimilarImages(): Promise<void> {
 export function useSimilarImages() {
   const state = useSyncExternalStore(finder.subscribe, finder.getState)
   const deletedIds = useDeletedIds()
+  const isCleaning = useIsCleaning()
+  const manualIds = useSyncExternalStore(manuallyDeleted.subscribe, manuallyDeleted.get)
+  const allDeletedIds = useMemo(
+    () => new Set([...deletedIds, ...manualIds]),
+    [deletedIds, manualIds],
+  )
+  const canDelete = !isCleaning && Boolean(scanner.getCleanupAccess()?.getSupport().supported)
   const { result } = state
 
   return {
     ...state,
-    result: useMemo(() => result && withoutDeletedFiles(result, deletedIds), [result, deletedIds]),
+    result: useMemo(
+      () => result && withoutDeletedFiles(result, allDeletedIds),
+      [result, allDeletedIds],
+    ),
+    canDelete,
     cancel: finder.cancel,
     decide: finder.decide,
     deleteSaved: finder.deleteSaved,
+    deleteSimilarImage,
   }
 }
 
