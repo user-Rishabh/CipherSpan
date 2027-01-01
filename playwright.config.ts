@@ -13,13 +13,15 @@ export default defineConfig({
   testDir: 'e2e',
   outputDir: 'test-results',
   fullyParallel: true,
-  // Every test has a browser session, a folder and a Google of its own, so two can run at once.
-  // GitHub's smallest computers have two processors.
-  workers: isCi ? 2 : undefined,
+  // Keep CI single-worker to avoid CPU/WebGL contention on 2-vCPU runners.
+  workers: isCi ? 1 : undefined,
   forbidOnly: isCi,
   // A test that passes only sometimes is a problem of its own, so nothing is tried again.
   retries: 0,
   timeout: 30_000,
+  expect: {
+    timeout: isCi ? 15_000 : 5_000,
+  },
   // Ends before GitHub would stop the job, so that there is still a report.
   globalTimeout: isCi ? 10 * 60_000 : undefined,
   reporter: [

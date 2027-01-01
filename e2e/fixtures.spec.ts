@@ -41,14 +41,33 @@ test('sign-in and Drive answer without Google', async ({ page, google }) => {
 
 test('other addresses are refused and noted', async ({ page, network }) => {
   await page.goto('/sign-in')
-  const outcome = await page.evaluate(() =>
-    fetch('https://example.com/collect?name=secret').then(
+  const blocked = await page.evaluate(async () => {
+    let directive = ''
+    document.addEventListener(
+      'securitypolicyviolation',
+      (event) => {
+        directive = event.violatedDirective
+      },
+      { once: true },
+    )
+    const outcome = await fetch('https://example.com/collect?name=secret').then(
+      () => 'answered',
+      () => 'refused',
+    )
+    return { outcome, directive }
+  })
+  expect(blocked.outcome).toBe('refused')
+  expect(blocked.directive).toContain('connect-src')
+  expect(network.takeUnexpected()).toEqual([])
+
+  const guarded = await page.evaluate(() =>
+    fetch('https://accounts.google.com/gsi/other?name=secret').then(
       () => 'answered',
       () => 'refused',
     ),
   )
-  expect(outcome).toBe('refused')
-  expect(network.takeUnexpected()).toEqual(['GET https://example.com/collect'])
+  expect(guarded).toBe('refused')
+  expect(network.takeUnexpected()).toEqual(['GET https://accounts.google.com/gsi/other'])
 })
 
 test('Drive refuses everything but reading details and the trash', async ({ page, network }) => {
