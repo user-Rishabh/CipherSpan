@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { openLocalFile } from '@/adapters/local/open-file'
 import { HashManager, type HashManagerOptions } from '@/core/hashing/hash-manager'
 import { DEFAULT_CHUNK_SIZE, getDefaultConcurrency } from '@/core/hashing/hash-utils'
+import { prefilterByHeadTail } from '@/core/hashing/partial-prefilter'
 import { selectFilesToRead } from '@/core/hashing/reading-plan'
 import { isComparablePicture } from '@/core/similarity/image-types'
 import { getDriveSizes } from '@/hooks/drive-sizes'
@@ -36,8 +37,42 @@ export function planReading(): void {
 /** Hashes the files that need it and have no hashes yet, or all of those again. */
 export async function checkContents({ again }: { again: boolean }): Promise<void> {
   const { progress, files } = scanner.getState()
-  const needed = files.filter(({ hashStatus }) => hashStatus !== 'unique-size')
-  if (progress.scanId) await hashing.start(progress.scanId, needed, { includeHashed: again })
+  if (!progress.scanId) return
+  const needed = files.filter(
+    (file) => file.hashStatus !== 'unique-size' && (again || file.hashStatus !== 'hashed'),
+  )
+  if (needed.length === 0) return
+
+  let toHash = needed
+  if (await scanner.ensureAccess()) {
+    const result = await prefilterByHeadTail(needed, {
+      openFile: openLocalFile,
+      otherSizes: getDriveSizes(),
+      keepFull: isComparablePicture,
+      concurrency: READING_OPTIONS.concurrency,
+    })
+    if (result.failures.size > 0) {
+      scanner.recordHashes(progress.scanId, result.failures)
+    }
+    if (result.eliminatedIds.size > 0) {
+      const stillNeeded = new Set(
+        files
+          .filter(
+            (file) =>
+              file.hashStatus !== 'unique-size' &&
+              !result.eliminatedIds.has(file.id) &&
+              !result.failures.has(file.id),
+          )
+          .map(({ id }) => id),
+      )
+      scanner.recordReadingPlan(progress.scanId, stillNeeded)
+    }
+    toHash = [...result.candidates]
+  }
+
+  if (toHash.length > 0) {
+    await hashing.start(progress.scanId, toHash, { includeHashed: again })
+  }
 }
 
 export const getContentCheck = () => hashing.getState().progress

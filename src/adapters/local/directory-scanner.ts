@@ -3,8 +3,8 @@ import { classifyFileError } from '@/core/file-errors'
 import { ScanError, type ScanEvent, type ScanOptions } from '@/core/scanner/scan-types'
 import type { ScanIssue, ScanIssueReason } from '@/types'
 
-/** Metadata requests in flight at once. Large folders are slow one file at a time. */
-const METADATA_BATCH_SIZE = 32
+/** Metadata requests in flight at once across directories. Large folders are slow one file at a time. */
+const METADATA_BATCH_SIZE = 48
 
 /** The API does not mark links, so depth is the only sign of a link loop. */
 export const MAX_DEPTH = 100
@@ -30,6 +30,7 @@ export async function* scanDirectory(
   { scanId, signal }: ScanOptions,
 ): AsyncGenerator<ScanEvent, void, undefined> {
   const stack: PendingDirectory[] = [{ handle: root, path: '', depth: 0 }]
+  let batch: PendingFile[] = []
 
   for (let directory = stack.pop(); directory; directory = stack.pop()) {
     if (signal.aborted) return
@@ -38,7 +39,6 @@ export async function* scanDirectory(
     const subdirectories: PendingDirectory[] = []
     // Guards against an entry being listed twice while the folder is changing.
     const seenNames = new Set<string>()
-    let batch: PendingFile[] = []
 
     try {
       for await (const entry of directory.handle.values()) {
@@ -49,7 +49,7 @@ export async function* scanDirectory(
         const path = directory.path ? `${directory.path}/${entry.name}` : entry.name
         if (entry.kind === 'file') {
           batch.push({ handle: entry, path })
-          if (batch.length === METADATA_BATCH_SIZE) {
+          if (batch.length >= METADATA_BATCH_SIZE) {
             yield* readBatch(root, batch, scanId)
             batch = []
           }
@@ -75,10 +75,12 @@ export async function* scanDirectory(
       yield issueEvent(directory.path, 'directory', classifyFileError(error))
     }
 
-    // Files listed before an error are still valid, so finish them either way.
     if (signal.aborted) return
-    yield* readBatch(root, batch, scanId)
     stack.push(...subdirectories.reverse())
+  }
+
+  if (!signal.aborted && batch.length > 0) {
+    yield* readBatch(root, batch, scanId)
   }
 }
 

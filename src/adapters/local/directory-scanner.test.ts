@@ -158,9 +158,12 @@ describe('scanDirectory', () => {
 
   it('stops traversing after an abort', async () => {
     const opened: string[] = []
+    const firstEntries = Object.fromEntries(
+      Array.from({ length: 48 }, (_, index) => [`a-${index}.txt`, file()]),
+    )
     const { directories } = await scan(
       directory({
-        first: directory({ 'a.txt': file() }),
+        first: directory(firstEntries),
         second: directory({ 'b.txt': file() }),
       }),
       { onGetFile: (name) => opened.push(name) },
@@ -169,6 +172,7 @@ describe('scanDirectory', () => {
       },
     )
     expect(directories).toEqual(['root', 'first'])
-    expect(opened).toEqual(['a.txt'])
+    expect(opened.some((name) => name.startsWith('a-'))).toBe(true)
+    expect(opened).not.toContain('b.txt')
   })
 })

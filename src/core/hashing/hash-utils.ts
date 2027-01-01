@@ -38,9 +38,17 @@ export async function hashBlob(
   sha256.init()
 
   let offset = 0
-  while (offset < blob.size) {
+  let pendingRead: Promise<ArrayBuffer> | null =
+    blob.size > 0 ? blob.slice(0, Math.min(chunkSize, blob.size)).arrayBuffer() : null
+
+  while (offset < blob.size && pendingRead) {
     const end = Math.min(offset + chunkSize, blob.size)
-    const chunk = new Uint8Array(await blob.slice(offset, end).arrayBuffer())
+    const buffer = await pendingRead
+    const nextEnd = Math.min(end + chunkSize, blob.size)
+    // Overlap the next chunk's disk read with hashing the current chunk (at most 2 chunks in memory).
+    pendingRead = end < blob.size ? blob.slice(end, nextEnd).arrayBuffer() : null
+
+    const chunk = new Uint8Array(buffer)
     if (chunk.byteLength !== end - offset) {
       throw new DOMException('The file ended before its expected size', 'NotReadableError')
     }
@@ -51,6 +59,35 @@ export async function hashBlob(
   }
 
   return { md5: md5.digest('hex'), sha256: sha256.digest('hex') }
+}
+
+/**
+ * Computes a fast partial SHA-256 over the first and last `sliceBytes` of a blob.
+ * Used only to eliminate non-matching same-size candidates; never to declare duplicates.
+ */
+export async function hashPartialBlob(
+  blob: Blob,
+  sha256: IHasher,
+  sliceBytes: number,
+): Promise<string> {
+  sha256.init()
+  const headSize = Math.min(sliceBytes, blob.size)
+  const tailStart = Math.max(headSize, blob.size - sliceBytes)
+  const [headBuf, tailBuf] = await Promise.all([
+    blob.slice(0, headSize).arrayBuffer(),
+    tailStart < blob.size ? blob.slice(tailStart, blob.size).arrayBuffer() : Promise.resolve(null),
+  ])
+  if (headBuf.byteLength !== headSize) {
+    throw new DOMException('The file ended before its expected size', 'NotReadableError')
+  }
+  sha256.update(new Uint8Array(headBuf))
+  if (tailBuf !== null) {
+    if (tailBuf.byteLength !== blob.size - tailStart) {
+      throw new DOMException('The file ended before its expected size', 'NotReadableError')
+    }
+    sha256.update(new Uint8Array(tailBuf))
+  }
+  return sha256.digest('hex')
 }
 
 /** Leaves a core for the interface, and stays low because disks favour few readers. */

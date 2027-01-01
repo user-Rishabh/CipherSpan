@@ -58,14 +58,16 @@ export function CheckProgress({
 
   function getDetail(): string {
     if (isReading) {
-      return `${formatCount(checked)} of ${formatCount(reading.totalFiles)} files checked, ${formatDuration(reading.elapsedMs)} so far`
+      const skipped = Math.max(0, scan.filesDiscovered - reading.totalFiles)
+      const skippedNote = skipped > 0 ? ` (${formatCount(skipped)} skipped by unique size)` : ''
+      return `${formatCount(checked)} of ${formatCount(reading.totalFiles)} files checked${skippedNote}, ${formatDuration(reading.elapsedMs)} so far`
     }
     if (step === 'pictures' && pictures.total > 0) {
       return pictures.step === 'reading'
         ? `Exact copies are found. Now looking at your pictures, ${formatCount(pictures.done)} of ${formatCount(pictures.total)}`
         : 'Exact copies are found. Now comparing the pictures that look alike'
     }
-    return `${formatCount(scan.filesDiscovered)} ${scan.filesDiscovered === 1 ? 'file' : 'files'} found, ${formatBytes(scan.bytesDiscovered)}`
+    return `${formatCount(scan.filesDiscovered)} ${scan.filesDiscovered === 1 ? 'file' : 'files'} found, ${formatBytes(scan.bytesDiscovered)}, ${formatDuration(scan.elapsedMs)} so far`
   }
 
   function getPercent(): number | null {

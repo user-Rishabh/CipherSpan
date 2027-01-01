@@ -17,24 +17,26 @@ export function selectFilesToRead(
   files: readonly FileNode[],
   { otherSizes, isNeededAnyway }: ReadingNeeds = {},
 ): ReadonlySet<string> {
-  const idsBySize = new Map<number, Set<string>>()
+  // Value is the first file ID seen for that size, or null once 2+ distinct IDs share it.
+  const sizeOwner = new Map<number, string | null>()
   for (const { id, sizeBytes } of files) {
     if (sizeBytes === null) continue
-    const ids = idsBySize.get(sizeBytes)
-    if (ids) ids.add(id)
-    else idsBySize.set(sizeBytes, new Set([id]))
+    const prev = sizeOwner.get(sizeBytes)
+    if (prev === undefined) sizeOwner.set(sizeBytes, id)
+    else if (prev !== id && prev !== null) sizeOwner.set(sizeBytes, null)
   }
-  return new Set(
-    files
-      .filter(
-        (file) =>
-          file.sizeBytes === null ||
-          (idsBySize.get(file.sizeBytes)?.size ?? 0) > 1 ||
-          otherSizes?.has(file.sizeBytes) ||
-          isNeededAnyway?.(file),
-      )
-      .map(({ id }) => id),
-  )
+  const needed = new Set<string>()
+  for (const file of files) {
+    if (
+      file.sizeBytes === null ||
+      sizeOwner.get(file.sizeBytes) === null ||
+      otherSizes?.has(file.sizeBytes) ||
+      isNeededAnyway?.(file)
+    ) {
+      needed.add(file.id)
+    }
+  }
+  return needed
 }
 
 /** Whether nothing is known about the content yet, and nobody has said that it isn't needed. */
