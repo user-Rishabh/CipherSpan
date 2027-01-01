@@ -38,6 +38,11 @@ export function LandingPage() {
             </li>
           ))}
           <li>
+            <Link to={ROUTES.privacy} className={footerLink}>
+              Privacy Policy
+            </Link>
+          </li>
+          <li>
             <Link to={ROUTES.signIn} className={footerLink}>
               Sign In
             </Link>

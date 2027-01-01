@@ -124,6 +124,16 @@ export function SignInPage() {
               Find duplicates on this computer only. Your choices and activity are kept until you
               close the tab.
             </p>
+            <p className="mt-4 text-xs text-muted-foreground">
+              By continuing, you can review our{' '}
+              <Link
+                to={ROUTES.privacy}
+                className="font-medium text-primary-strong underline-offset-4 hover:underline"
+              >
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </div>
         </div>
       </div>

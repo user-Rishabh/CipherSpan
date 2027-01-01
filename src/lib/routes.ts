@@ -2,6 +2,7 @@ export const ROUTES = {
   /** The first page a visitor sees. */
   landing: '/',
   signIn: '/sign-in',
+  privacy: '/privacy',
 
   overview: '/home',
   scan: '/my-computer',

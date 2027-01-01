@@ -63,6 +63,11 @@ const router = createBrowserRouter([
       page(ROUTES.landing, () =>
         import('@/components/landing/landing-page').then((module) => module.LandingPage),
       ),
+      page(ROUTES.privacy, () =>
+        import('@/components/legal/privacy-policy-page').then(
+          (module) => module.PrivacyPolicyPage,
+        ),
+      ),
       {
         path: OLD_LANDING_ROUTE,
         element: <Navigate to={ROUTES.landing} replace />,
