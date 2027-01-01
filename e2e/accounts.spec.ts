@@ -202,7 +202,7 @@ test.describe('a guest', () => {
     await app.checkFolder('1 duplicate file found')
     await app.goTo('Review Files')
     await app.reviewTick('annas plan.txt').check()
-    await app.signOut('No account')
+    await Promise.all([page.waitForEvent('load'), app.signOut('No account')])
     await expect(page).toHaveURL(/\/sign-in/)
     const { databases, sessionStorage } = await readStoredData(page)
     expect(databases).toEqual({})
