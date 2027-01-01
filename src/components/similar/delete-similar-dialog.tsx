@@ -1,4 +1,4 @@
-import { AlertTriangle, Trash2, X } from 'lucide-react'
+import { AlertTriangle, FileX, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -9,9 +9,22 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog'
-import type { DeleteSimilarOutcome } from '@/core/similarity/delete-similar-file'
 import { formatBytes } from '@/lib/format'
 import type { FileNode } from '@/types'
+
+export type DeleteSimilarOutcome =
+  | { status: 'deleted'; fileId: string }
+  | {
+      status: 'rejected'
+      reason:
+        | 'same-file'
+        | 'unsupported'
+        | 'permission-denied'
+        | 'outside-folder'
+        | 'changed'
+        | 'unreadable'
+        | 'delete-failed'
+    }
 
 const REJECTION_MESSAGES: Record<
   Extract<DeleteSimilarOutcome, { status: 'rejected' }>['reason'],
@@ -74,7 +87,7 @@ export function DeleteSimilarButton({
         onClick={() => setOpen(true)}
         className="mt-3 text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
       >
-        <Trash2 aria-hidden />
+        <FileX aria-hidden />
         Delete This Copy
       </Button>
       <DialogContent className="max-w-lg">

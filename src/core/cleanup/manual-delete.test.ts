@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createLocalCleanupAccess } from '@/adapters/local/local-cleanup-access'
-import { deleteSimilarFile } from '@/core/similarity/delete-similar-file'
+import { deleteSingleVerifiedFile } from '@/core/cleanup/manual-delete'
 import { FakeDisk, stubFileHandleApi } from '@/test/fake-disk'
 import { hashedFiles } from '@/test/staging-fixtures'
 
@@ -14,12 +14,12 @@ function hashOf(content: string) {
   }
 }
 
-describe('deleteSimilarFile', () => {
+describe('deleteSingleVerifiedFile', () => {
   beforeEach(() => {
     stubFileHandleApi(['move', 'remove'])
   })
 
-  it('deletes the chosen similar image after verifying identity and SHA-256 while keeping the other', async () => {
+  it('deletes the chosen file after verifying identity and SHA-256 while keeping the other', async () => {
     const contents = {
       'Photos/a.png': 'image-a-bytes',
       'Photos/a.jpg': 'image-b-bytes',
@@ -28,7 +28,7 @@ describe('deleteSimilarFile', () => {
     const [fileA, fileB] = disk.attach(hashedFiles(contents))
     if (!fileA || !fileB) throw new Error('Missing test files')
 
-    const result = await deleteSimilarFile({
+    const result = await deleteSingleVerifiedFile({
       file: fileB,
       other: fileA,
       access: createLocalCleanupAccess(disk.root()),
@@ -51,7 +51,7 @@ describe('deleteSimilarFile', () => {
 
     disk.write('Photos/a.jpg', 'EDITED-BYTES!')
 
-    const result = await deleteSimilarFile({
+    const result = await deleteSingleVerifiedFile({
       file: fileB,
       other: fileA,
       access: createLocalCleanupAccess(disk.root()),
@@ -68,7 +68,7 @@ describe('deleteSimilarFile', () => {
     const [fileA] = disk.attach(hashedFiles(contents))
     if (!fileA) throw new Error('Missing test file')
 
-    const result = await deleteSimilarFile({
+    const result = await deleteSingleVerifiedFile({
       file: fileA,
       other: fileA,
       access: createLocalCleanupAccess(disk.root()),

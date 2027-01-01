@@ -1,10 +1,12 @@
 import { FileThumbnail } from '@/components/review/file-thumbnail'
 import { CompareButton } from '@/components/similar/compare-dialog'
-import { DeleteSimilarButton } from '@/components/similar/delete-similar-dialog'
+import {
+  DeleteSimilarButton,
+  type DeleteSimilarOutcome,
+} from '@/components/similar/delete-similar-dialog'
 import { PictureDetails } from '@/components/similar/picture-details'
 import { DECISION_LABELS } from '@/components/similar/similar-labels'
 import { Button } from '@/components/ui/button'
-import type { DeleteSimilarOutcome } from '@/core/similarity/delete-similar-file'
 import type { ImageItem, PairDecision } from '@/core/similarity/similarity-types'
 import { describePair, getPercent, type SimilarPair } from '@/lib/similar-list'
 import type { FileNode } from '@/types'

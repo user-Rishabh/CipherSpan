@@ -4,9 +4,9 @@ import { openLocalFile } from '@/adapters/local/open-file'
 import { createFileHasher } from '@/core/cleanup/file-hasher'
 import { ObservableState } from '@/core/observable-state'
 import {
-  deleteSimilarFile,
-  type DeleteSimilarOutcome,
-} from '@/core/similarity/delete-similar-file'
+  deleteSingleVerifiedFile,
+  type ManualDeleteOutcome,
+} from '@/core/cleanup/manual-delete'
 import { isComparablePicture } from '@/core/similarity/image-types'
 import { SimilarImageFinder } from '@/core/similarity/similar-image-finder'
 import { useDeletedIds, useIsCleaning } from '@/hooks/use-cleanup'
@@ -67,12 +67,12 @@ scanner.subscribe(() => {
 export async function deleteSimilarImage(
   file: FileNode,
   other: FileNode,
-): Promise<DeleteSimilarOutcome> {
+): Promise<ManualDeleteOutcome> {
   const access = scanner.getCleanupAccess()
   if (!access) return { status: 'rejected', reason: 'unsupported' }
   const hasher = createFileHasher(createHashingWorker, READING_OPTIONS.chunkSize)
   try {
-    const outcome = await deleteSimilarFile({
+    const outcome = await deleteSingleVerifiedFile({
       file,
       other,
       access,

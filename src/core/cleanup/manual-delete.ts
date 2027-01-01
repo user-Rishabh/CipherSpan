@@ -1,18 +1,9 @@
+import type { HashFile } from '@/core/cleanup/cleanup-executor'
+import type { CleanupAccess } from '@/core/cleanup/cleanup-types'
 import { classifyFileError } from '@/core/file-errors'
-import type { ContentHashes, FileNode } from '@/types'
+import type { FileNode } from '@/types'
 
-export interface SimilarFileAccess {
-  getSupport: () => { supported: boolean }
-  requestAccess: () => Promise<boolean>
-  isInScannedPlace: (file: FileNode) => Promise<boolean>
-  isSameEntry: (first: FileNode, second: FileNode) => Promise<boolean>
-  open: (file: FileNode) => Promise<File>
-  setAside: (file: FileNode, temporaryName: string) => Promise<void>
-  restore: (file: FileNode) => Promise<void>
-  remove: (file: FileNode) => Promise<void>
-}
-
-export type DeleteSimilarOutcome =
+export type ManualDeleteOutcome =
   | { status: 'deleted'; fileId: string }
   | {
       status: 'rejected'
@@ -26,23 +17,23 @@ export type DeleteSimilarOutcome =
         | 'delete-failed'
     }
 
-export interface DeleteSimilarOptions {
+export interface ManualDeleteOptions {
   file: FileNode
   other: FileNode
-  access: SimilarFileAccess
-  hashFile: (file: File) => Promise<Pick<ContentHashes, 'sha256'>>
+  access: CleanupAccess
+  hashFile: HashFile
 }
 
 /**
- * Safely deletes a single user-selected local file from a similar-image pair after explicit
- * confirmation. Revalidates folder containment, identity, size, and SHA-256 before removal.
+ * Safely deletes a single user-selected local file after explicit confirmation.
+ * Revalidates folder containment, entry identity, size, and SHA-256 before removal.
  */
-export async function deleteSimilarFile({
+export async function deleteSingleVerifiedFile({
   file,
   other,
   access,
   hashFile,
-}: DeleteSimilarOptions): Promise<DeleteSimilarOutcome> {
+}: ManualDeleteOptions): Promise<ManualDeleteOutcome> {
   if (file.id === other.id || file.relativePath === other.relativePath) {
     return { status: 'rejected', reason: 'same-file' }
   }
@@ -88,8 +79,8 @@ export async function deleteSimilarFile({
   }
 
   const restore = async (
-    reason: Extract<DeleteSimilarOutcome, { status: 'rejected' }>['reason'],
-  ): Promise<DeleteSimilarOutcome> => {
+    reason: Extract<ManualDeleteOutcome, { status: 'rejected' }>['reason'],
+  ): Promise<ManualDeleteOutcome> => {
     try {
       await access.restore(file)
     } catch {
@@ -98,7 +89,7 @@ export async function deleteSimilarFile({
     return { status: 'rejected', reason }
   }
 
-  // Ensure the other similar image wasn't a hardlink/junction to the moved file.
+  // Ensure the kept entry was not a hardlink or junction to the moved file.
   const otherStillThere = await access.open(other).then(
     () => true,
     () => false,
