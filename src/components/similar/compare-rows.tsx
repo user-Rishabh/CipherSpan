@@ -46,8 +46,8 @@ function SimilarRow({ set, type, expanded, onToggle }: RowProps) {
       onToggle={onToggle}
     >
       <p className="px-5 pt-4 text-sm text-muted-foreground">
-        CipherSpan never selects similar pictures automatically. You can inspect them and delete one
-        copy manually if you choose.
+        These are not the same file, so CipherSpan never selects them automatically. You can
+        inspect them and delete one copy manually if you choose.
       </p>
       <ul className="divide-y">
         {pairs.map((pair) => (
