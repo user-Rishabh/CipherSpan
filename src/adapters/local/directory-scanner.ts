@@ -1,10 +1,8 @@
 import { readFileMetadata } from '@/adapters/local/file-metadata'
 import { classifyFileError } from '@/core/file-errors'
+import { getDeviceReadingProfile } from '@/core/hashing/hash-utils'
 import { ScanError, type ScanEvent, type ScanOptions } from '@/core/scanner/scan-types'
 import type { ScanIssue, ScanIssueReason } from '@/types'
-
-/** Metadata requests in flight at once across directories. Large folders are slow one file at a time. */
-const METADATA_BATCH_SIZE = 48
 
 /** The API does not mark links, so depth is the only sign of a link loop. */
 export const MAX_DEPTH = 100
@@ -27,8 +25,12 @@ interface PendingFile {
  */
 export async function* scanDirectory(
   root: FileSystemDirectoryHandle,
-  { scanId, signal }: ScanOptions,
+  { scanId, signal, batchSize }: ScanOptions,
 ): AsyncGenerator<ScanEvent, void, undefined> {
+  const effectiveBatchSize =
+    batchSize ??
+    getDeviceReadingProfile(typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 4)
+      .metadataBatchSize
   const stack: PendingDirectory[] = [{ handle: root, path: '', depth: 0 }]
   let batch: PendingFile[] = []
 
@@ -49,7 +51,7 @@ export async function* scanDirectory(
         const path = directory.path ? `${directory.path}/${entry.name}` : entry.name
         if (entry.kind === 'file') {
           batch.push({ handle: entry, path })
-          if (batch.length >= METADATA_BATCH_SIZE) {
+          if (batch.length >= effectiveBatchSize) {
             yield* readBatch(root, batch, scanId)
             batch = []
           }

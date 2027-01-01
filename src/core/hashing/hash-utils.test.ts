@@ -6,7 +6,9 @@ import {
   createHashers,
   DEFAULT_CHUNK_SIZE,
   getDefaultConcurrency,
+  getDeviceReadingProfile,
   hashBlob,
+  MOBILE_CHUNK_SIZE,
   type Hashers,
 } from '@/core/hashing/hash-utils'
 
@@ -119,5 +121,33 @@ describe('getDefaultConcurrency', () => {
     [32, 4],
   ])('uses the right number of workers for %s cores', (cores, expected) => {
     expect(getDefaultConcurrency(cores)).toBe(expected)
+  })
+})
+
+describe('getDeviceReadingProfile', () => {
+  it('caps workers, chunk size, and metadata batching on Android Chrome', () => {
+    expect(
+      getDeviceReadingProfile(8, {
+        userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/126.0',
+        deviceMemory: 8,
+      }),
+    ).toEqual({
+      concurrency: 2,
+      chunkSize: MOBILE_CHUNK_SIZE,
+      metadataBatchSize: 16,
+    })
+  })
+
+  it('uses desktop profile on high-RAM desktop browsers', () => {
+    expect(
+      getDeviceReadingProfile(8, {
+        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0',
+        deviceMemory: 16,
+      }),
+    ).toEqual({
+      concurrency: 4,
+      chunkSize: DEFAULT_CHUNK_SIZE,
+      metadataBatchSize: 48,
+    })
   })
 })

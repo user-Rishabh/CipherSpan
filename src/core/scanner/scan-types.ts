@@ -16,6 +16,8 @@ export type ScanEvent =
 export interface ScanOptions {
   scanId: string
   signal: AbortSignal
+  /** Overrides the adaptive metadata batch size (mainly for testing/benchmarking). */
+  batchSize?: number
 }
 
 /**

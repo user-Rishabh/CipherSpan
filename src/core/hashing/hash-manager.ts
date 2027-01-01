@@ -1,5 +1,5 @@
 import { HashQueue, type HashQueueOptions } from '@/core/hashing/hash-queue'
-import { HashSessionError, type HashingState } from '@/core/hashing/hash-types'
+import { HashSessionError, type HashingState, type OpenFile } from '@/core/hashing/hash-types'
 import { ObservableState } from '@/core/observable-state'
 import type { ActiveHashJob, FileNode, HashFailure, HashingProgress, HashOutcome } from '@/types'
 
@@ -37,6 +37,8 @@ export interface HashManagerOptions extends HashQueueOptions {
 export interface StartHashingOptions {
   /** Hashes files again that already have hashes. */
   includeHashed?: boolean
+  /** Optional per-session file opener (e.g., to reuse handles opened during pre-filtering). */
+  openFile?: OpenFile
 }
 
 type FinalStatus = Extract<HashingProgress['status'], 'completed' | 'cancelled' | 'failed'>
@@ -84,7 +86,7 @@ export class HashManager {
   readonly start = async (
     scanId: string,
     files: readonly FileNode[],
-    { includeHashed = false }: StartHashingOptions = {},
+    { includeHashed = false, openFile }: StartHashingOptions = {},
   ): Promise<void> => {
     if (this.#session) return
 
@@ -104,7 +106,7 @@ export class HashManager {
       if (!granted) throw new HashSessionError(ACCESS_DENIED)
 
       session.startedTick = performance.now()
-      session.queue = this.#createQueue(session)
+      session.queue = this.#createQueue(session, openFile)
       session.timer = setInterval(() => this.#publish(session, 'hashing'), HASH_PUBLISH_INTERVAL_MS)
       this.#publish(session, 'hashing')
       await Promise.race([session.queue.run(), session.stopped])
@@ -130,8 +132,9 @@ export class HashManager {
     session.stop()
   }
 
-  #createQueue(session: Session): HashQueue {
-    return new HashQueue(session.files, this.#options, {
+  #createQueue(session: Session, openFile?: OpenFile): HashQueue {
+    const queueOptions = openFile ? { ...this.#options, openFile } : this.#options
+    return new HashQueue(session.files, queueOptions, {
       onStart: (file) => {
         session.active.set(file.id, {
           fileId: file.id,

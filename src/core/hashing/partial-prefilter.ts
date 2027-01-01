@@ -29,6 +29,8 @@ export interface PrefilterResult {
   eliminatedIds: ReadonlySet<string>
   /** Outcomes for files that could not be read during pre-filtering. */
   failures: ReadonlyMap<string, HashOutcome>
+  /** Already-opened File handles for candidates so full hashing avoids a redundant getFile(). */
+  openedFiles: Map<string, File>
 }
 
 /**
@@ -68,16 +70,19 @@ export async function prefilterByHeadTail(
       candidates: [...passthrough, ...eligible],
       eliminatedIds: new Set(),
       failures: new Map(),
+      openedFiles: new Map(),
     }
   }
 
   const buckets = new Map<string, FileNode[]>()
   const failures = new Map<string, HashOutcome>()
+  const openedById = new Map<string, File>()
   const lanes = Math.min(Math.max(1, concurrency), eligible.length)
   let next = 0
 
   async function runLane(): Promise<void> {
     const hasher = await createSha256()
+    let processedInLane = 0
     while (!signal?.aborted && next < eligible.length) {
       const file = eligible[next]
       next += 1
@@ -93,8 +98,14 @@ export async function prefilterByHeadTail(
         const group = buckets.get(key)
         if (group) group.push(file)
         else buckets.set(key, [file])
+        openedById.set(file.id, blob)
       } catch (error) {
         failures.set(file.id, { status: 'failed', reason: toFailureReason(error) })
+      }
+      processedInLane += 1
+      // Yield periodically so the UI remains responsive on mobile devices.
+      if (processedInLane % 8 === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 0))
       }
     }
   }
@@ -103,15 +114,20 @@ export async function prefilterByHeadTail(
 
   const candidates = [...passthrough]
   const eliminatedIds = new Set<string>()
+  const openedFiles = new Map<string, File>()
   for (const group of buckets.values()) {
     if (group.length > 1) {
       candidates.push(...group)
+      for (const file of group) {
+        const opened = openedById.get(file.id)
+        if (opened) openedFiles.set(file.id, opened)
+      }
     } else if (group[0]) {
       eliminatedIds.add(group[0].id)
     }
   }
 
-  return { candidates, eliminatedIds, failures }
+  return { candidates, eliminatedIds, failures, openedFiles }
 }
 
 function toFailureReason(error: unknown): HashFailureReason {

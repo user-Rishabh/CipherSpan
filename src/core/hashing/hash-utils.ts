@@ -5,7 +5,53 @@ import type { ContentHashes, FileNode } from '@/types'
 /** Larger chunks mean fewer reads but more memory per worker. */
 export const DEFAULT_CHUNK_SIZE = 4 * 1024 * 1024
 
+/** Smaller chunks on mobile/Android limit peak ArrayBuffer pressure across workers. */
+export const MOBILE_CHUNK_SIZE = 2 * 1024 * 1024
+
 const MAX_WORKERS = 4
+const MAX_MOBILE_WORKERS = 2
+
+export interface DeviceReadingProfile {
+  concurrency: number
+  chunkSize: number
+  metadataBatchSize: number
+}
+
+export function isConstrainedDevice(
+  env: { userAgent?: string; deviceMemory?: number } = typeof navigator !== 'undefined'
+    ? {
+        userAgent: navigator.userAgent,
+        deviceMemory: (navigator as { deviceMemory?: number }).deviceMemory,
+      }
+    : {},
+): boolean {
+  const isMobile = /Android|Mobile|iPhone|iPad/i.test(env.userAgent ?? '')
+  const lowMemory = typeof env.deviceMemory === 'number' && env.deviceMemory <= 4
+  return isMobile || lowMemory
+}
+
+/**
+ * Selects worker concurrency, chunk size, and metadata batch size for the current device.
+ * Android Chrome and low-RAM devices use fewer workers and smaller batches to avoid SAF
+ * Binder contention and GC/OOM pressure.
+ */
+export function getDeviceReadingProfile(
+  cores: number | undefined,
+  env?: { userAgent?: string; deviceMemory?: number },
+): DeviceReadingProfile {
+  if (isConstrainedDevice(env)) {
+    return {
+      concurrency: Math.min(MAX_MOBILE_WORKERS, Math.max(1, (cores ?? 2) - 1)),
+      chunkSize: MOBILE_CHUNK_SIZE,
+      metadataBatchSize: 16,
+    }
+  }
+  return {
+    concurrency: getDefaultConcurrency(cores),
+    chunkSize: DEFAULT_CHUNK_SIZE,
+    metadataBatchSize: 48,
+  }
+}
 
 export interface Hashers {
   md5: IHasher
