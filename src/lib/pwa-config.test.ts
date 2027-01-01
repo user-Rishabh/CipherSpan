@@ -87,8 +87,11 @@ describe('Service Worker privacy, caching, and offline behavior', () => {
     const claim = vi.fn(() => Promise.resolve())
 
     const openCache = (name: string) => {
-      if (!storedCaches.has(name)) storedCaches.set(name, new Map())
-      const map = storedCaches.get(name)!
+      let map = storedCaches.get(name)
+      if (!map) {
+        map = new Map()
+        storedCaches.set(name, map)
+      }
       return {
         addAll: vi.fn(async (urls: string[]) => {
           for (const url of urls) map.set(url, new Response(`cached:${url}`, { status: 200 }))
@@ -104,9 +107,10 @@ describe('Service Worker privacy, caching, and offline behavior', () => {
     }
 
     const fetchMock = vi.fn()
-    const context = {
+    const context: Record<string, unknown> = {
       URL,
       Response,
+      Headers,
       Promise,
       Set,
       location: { origin: 'https://cipherspan.app' },
@@ -122,6 +126,7 @@ describe('Service Worker privacy, caching, and offline behavior', () => {
         listeners.set(type, cb)
       },
     }
+    context.self = context
 
     const source = readFileSync(join(ROOT, 'public/sw.js'), 'utf8')
     vm.runInNewContext(source, context)
@@ -224,9 +229,9 @@ describe('Service Worker privacy, caching, and offline behavior', () => {
         fallbackPromise = p
       },
     })
-    const fallbackRes = await fallbackPromise!
-    expect(fallbackRes.status).toBe(503)
-    expect(await fallbackRes.text()).toContain('CipherSpan is offline')
+    const fallbackRes = await fallbackPromise
+    expect(fallbackRes?.status).toBe(503)
+    expect(await fallbackRes?.text()).toContain('CipherSpan is offline')
 
     // Case 2: with precache -> cached /index.html
     storedCaches.set(
@@ -245,8 +250,8 @@ describe('Service Worker privacy, caching, and offline behavior', () => {
         shellPromise = p
       },
     })
-    const shellRes = await shellPromise!
-    expect(shellRes.status).toBe(200)
-    expect(await shellRes.text()).toBe('<html>app shell</html>')
+    const shellRes = await shellPromise
+    expect(shellRes?.status).toBe(200)
+    expect(await shellRes?.text()).toBe('<html>app shell</html>')
   })
 })
