@@ -42,19 +42,22 @@ test('sign-in and Drive answer without Google', async ({ page, google }) => {
 test('other addresses are refused and noted', async ({ page, network }) => {
   await page.goto('/sign-in')
   const blocked = await page.evaluate(async () => {
-    let directive = ''
-    document.addEventListener(
-      'securitypolicyviolation',
-      (event) => {
-        directive = event.violatedDirective
-      },
-      { once: true },
-    )
+    const violation = new Promise<string>((resolve) => {
+      const timer = setTimeout(() => resolve(''), 2_000)
+      document.addEventListener(
+        'securitypolicyviolation',
+        (event) => {
+          clearTimeout(timer)
+          resolve(event.violatedDirective)
+        },
+        { once: true },
+      )
+    })
     const outcome = await fetch('https://example.com/collect?name=secret').then(
       () => 'answered',
       () => 'refused',
     )
-    return { outcome, directive }
+    return { outcome, directive: await violation }
   })
   expect(blocked.outcome).toBe('refused')
   expect(blocked.directive).toContain('connect-src')
