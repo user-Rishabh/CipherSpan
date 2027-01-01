@@ -1,9 +1,11 @@
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { defineConfig, type Plugin } from 'vitest/config'
 
 /** Tests that run several of the app's services together. */
 const INTEGRATION_TESTS = 'src/**/*.int.test.ts'
@@ -18,8 +20,47 @@ function readPreviewHeaders(): Record<string, string> {
   return Object.fromEntries(entries.map(({ key, value }) => [key, value]))
 }
 
+function collectDistFiles(dir: string, base = ''): string[] {
+  const files: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = base ? `${base}/${entry.name}` : entry.name
+    if (entry.isDirectory()) {
+      files.push(...collectDistFiles(join(dir, entry.name), rel))
+    } else if (entry.isFile()) {
+      files.push(`/${rel}`)
+    }
+  }
+  return files
+}
+
+/** Stamps `dist/sw.js` with a content-hashed cache version and the built app-shell asset list. */
+function pwaServiceWorkerPlugin(): Plugin {
+  return {
+    name: 'cipherspan-pwa-sw',
+    apply: 'build',
+    closeBundle() {
+      const distDir = fileURLToPath(new URL('./dist', import.meta.url))
+      const swPath = join(distDir, 'sw.js')
+      const swSource = readFileSync(swPath, 'utf8')
+      const assets = collectDistFiles(distDir)
+        .filter((file) => file !== '/sw.js' && !file.endsWith('.map'))
+        .sort()
+      const precacheUrls = ['/', ...assets]
+      const version = createHash('sha256')
+        .update(precacheUrls.join('\n'))
+        .update(readFileSync(join(distDir, 'index.html')))
+        .digest('hex')
+        .slice(0, 12)
+      const stamped = swSource
+        .replace("const CACHE_VERSION = 'dev-v1'", `const CACHE_VERSION = '${version}'`)
+        .replace(/const PRECACHE_URLS = \[[\s\S]*?\]/, `const PRECACHE_URLS = ${JSON.stringify(precacheUrls)}`)
+      writeFileSync(swPath, stamped, 'utf8')
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), pwaServiceWorkerPlugin()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

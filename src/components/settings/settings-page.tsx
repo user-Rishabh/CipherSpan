@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -7,6 +8,7 @@ import { UnownedRecords } from '@/components/settings/unowned-records'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { useFileSources } from '@/hooks/use-file-sources'
+import { usePwa } from '@/hooks/use-pwa'
 import { ROUTES } from '@/lib/routes'
 
 const PRIVACY_COMMITMENTS = [
@@ -57,6 +59,7 @@ function SettingsSection({
 
 export function SettingsPage() {
   const sources = useFileSources()
+  const { canInstall, isInstalled, isDismissed, installApp, dismissInstall } = usePwa()
 
   return (
     <>
@@ -85,6 +88,28 @@ export function SettingsPage() {
           </dl>
           <UnownedRecords />
         </SettingsSection>
+        {canInstall && !isInstalled && !isDismissed && (
+          <SettingsSection id="install-heading" title="Install app">
+            <div className="flex flex-wrap items-center justify-between gap-4 p-5 text-sm">
+              <div className="max-w-lg">
+                <p className="font-medium text-foreground">Install CipherSpan on this device</p>
+                <p className="mt-1 text-muted-foreground">
+                  Open CipherSpan in its own window from your desktop or home screen. Local file
+                  scanning works in supported browsers; Google Drive requires an internet connection.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="ghost" onClick={dismissInstall}>
+                  Not now
+                </Button>
+                <Button onClick={() => void installApp()}>
+                  <Download aria-hidden />
+                  Install App
+                </Button>
+              </div>
+            </div>
+          </SettingsSection>
+        )}
         <SettingsSection id="help-heading" title="Help">
           <div className="flex flex-wrap items-center justify-between gap-4 p-5 text-sm">
             <p className="text-muted-foreground">

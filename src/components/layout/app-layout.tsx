@@ -4,6 +4,7 @@ import { Navigate, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { WelcomeGuide } from '@/components/help/welcome-guide'
 import { Sidebar } from '@/components/layout/sidebar'
 import { TopBar } from '@/components/layout/top-bar'
+import { PwaBanners } from '@/components/pwa/pwa-banners'
 import { useHasSession } from '@/hooks/use-session'
 import { ROUTES } from '@/lib/routes'
 import { hasSeenWelcome, markWelcomeSeen } from '@/lib/welcome'
@@ -38,6 +39,7 @@ export function AppLayout() {
         tabIndex={-1}
         className="mx-auto max-w-[76rem] px-4 pt-8 pb-16 outline-none sm:px-8 lg:pt-10"
       >
+        <PwaBanners />
         <Outlet />
       </main>
       <ScrollRestoration />
