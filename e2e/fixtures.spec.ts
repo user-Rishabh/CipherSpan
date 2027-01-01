@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
+
 import { ACCOUNTS, driveFile } from './fixtures/fake-google.ts'
 import { expect, test } from './fixtures/test.ts'
+import { GROUPS } from './groups.ts'
 
 /*
  * Checks the tools that the other tests rely on, not the app. A guard that lets everything
@@ -69,4 +72,10 @@ test('Drive refuses everything but reading details and the trash', async ({ page
     'Google Drive: PATCH files/f1',
     'Google Drive: GET files/f1?alt',
   ])
+})
+
+test('GitHub runs every group of tests', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+  const groups = /^ +group: \[(.+)\]$/m.exec(workflow)?.[1]?.split(', ')
+  expect(groups).toEqual(Object.keys(GROUPS))
 })

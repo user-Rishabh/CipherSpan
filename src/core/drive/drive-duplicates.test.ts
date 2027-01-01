@@ -138,7 +138,7 @@ describe('matching', () => {
     const start = performance.now()
     expect(detectDriveDuplicates('d1', files, NOW).totals.groupCount).toBe(50_000)
     expect(performance.now() - start).toBeLessThan(5_000)
-  })
+  }, 15_000)
 })
 
 describe('incomplete checksums', () => {

@@ -84,13 +84,32 @@ Then open http://localhost:5173.
 | `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | Type-check only |
 | `npm run lint` | Run ESLint |
-| `npm test` | Run all tests |
+| `npm test` | Run all unit and integration tests |
 | `npm run test:unit` | Run only the unit tests (`*.test.ts`) |
 | `npm run test:integration` | Run only the tests of several services together (`*.int.test.ts`) |
-| `npm run test:e2e` | Build the app and test it in Chromium |
-| `npm run check` | Run lint, type check, all tests and the build, like GitHub Actions does |
+| `npm run test:e2e` | Build the app and run all browser tests in Chromium |
+| `npm run test:e2e -- --project=cleanup` | Run one group of browser tests |
+| `npm run check` | Run lint, type check, `npm test` and the build |
 
-The browser tests are in `e2e/`. They need Chromium once: `npx playwright install chromium`. They use a made-up Google account, made-up files in Chromium's own storage, and no other network. After a failure, `npx playwright show-report` shows screenshots and a trace of every step.
+`npm run check && npm run test:e2e` runs everything that GitHub Actions runs.
+
+### Browser tests
+
+They are in `e2e/`, and need Chromium once: `npx playwright install --no-shell chromium`. They use made-up Google accounts, made-up files in Chromium's own storage, and no other network. Each one starts with an empty browser, so they can run in any order and at the same time.
+
+| Group | What it covers |
+| --- | --- |
+| `smoke` | Whether the app opens, and whether the tools of the tests work |
+| `scanning` | Checking a folder, and which files are read |
+| `drive` | Similar pictures, connecting Google Drive, and incomplete scans of it |
+| `cleanup` | Review Files, and removing files on this computer and in Google Drive |
+| `accounts` | Separate accounts, activity, sign-in and privacy |
+
+`e2e/groups.ts` says which file belongs to which group. A new file has to be added there, or no browser test starts. A new group also has to be added to `.github/workflows/ci.yml`.
+
+To run a single file or test: `npm run test:e2e -- e2e/privacy.spec.ts` or `npm run test:e2e -- -g "stops when the user says so"`.
+
+After a failure, `npx playwright show-report` shows screenshots and a trace of every step. GitHub keeps the same for 7 days: open the failed run, download `browser-…` under **Artifacts**, unpack it, and run `npx playwright show-report playwright-report` in that folder.
 
 When you deploy, configure the host to serve `index.html` for unknown paths, because routing happens in the browser.
 

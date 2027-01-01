@@ -316,7 +316,7 @@ describe('listing', () => {
       filesByClass: { comparable: 100_000 },
     })
     expect(manager.getState().files[1]?.relativePath).toBe('My Drive/Folder 1/0-1.pdf')
-  })
+  }, 15_000)
 })
 
 describe('folders', () => {

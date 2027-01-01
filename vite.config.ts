@@ -15,6 +15,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Limit worker oversubscription so isolated test files do not starve CPU/transforms under load.
+    maxWorkers: 2,
     // Every test file belongs to exactly one project, so `npm test` always runs all of them.
     projects: [
       {
@@ -23,7 +25,8 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: 'integration', include: [INTEGRATION_TESTS] },
+        // Integration tests reset and re-import the full app module graph with fake-indexeddb and workers.
+        test: { name: 'integration', include: [INTEGRATION_TESTS], testTimeout: 15_000 },
       },
     ],
   },

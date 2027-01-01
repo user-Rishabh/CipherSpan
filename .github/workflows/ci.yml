@@ -74,3 +74,87 @@ jobs:
           path: ci-logs/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Independent of the job above, so that one run shows every problem and nobody has to wait.
+  browser:
+    name: Browser tests (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # The other groups go on after a failure, so that one run shows every problem.
+      fail-fast: false
+      matrix:
+        # The names in e2e/groups.ts. A test makes sure that none is missing here.
+        group: [smoke, scanning, drive, cleanup, accounts]
+    env:
+      GROUP: ${{ matrix.group }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          mkdir -p ci-logs
+          npm ci 2>&1 | tee ci-logs/install.log
+
+      - name: Find the version of Playwright
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # Each version of Playwright needs exactly one Chromium, so its version is enough as a key.
+      - name: Restore Chromium
+        id: chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
+      # Without the second, smaller Chromium, which these tests don't use.
+      - name: Download Chromium
+        if: ${{ steps.chromium.outputs.cache-hit != 'true' }}
+        run: npx playwright install --no-shell chromium 2>&1 | tee ci-logs/chromium.log
+
+      # These belong to the system and can't be restored. Most are there already.
+      - name: Install what Chromium needs
+        run: npx playwright install-deps chromium 2>&1 | tee ci-logs/system.log
+
+      # Builds the app and serves it, with a made-up client ID. See playwright.config.ts.
+      - name: Browser tests
+        run: npm run test:e2e -- --project="$GROUP" 2>&1 | tee ci-logs/browser.log
+
+      - name: Save the report of a failed run
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # The attempt keeps the reports apart if somebody runs a failed job again.
+          name: browser-${{ matrix.group }}-${{ github.run_attempt }}
+          # The report to look at, the screenshots and traces as files, and what was printed.
+          path: |
+            playwright-report/
+            test-results/
+            ci-logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # One result for all groups, which a rule for the main branch can ask for.
+  browser-result:
+    name: Browser tests
+    needs: browser
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every group has passed
+        env:
+          RESULT: ${{ needs.browser.result }}
+        run: |
+          echo "Browser tests: $RESULT"
+          test "$RESULT" = success
