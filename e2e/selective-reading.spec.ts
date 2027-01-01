@@ -55,10 +55,10 @@ test.describe('checking a folder', () => {
   })
 
   test('reads files of the same size to the very last byte', async ({ app, folder }) => {
-    // More than one part of 4 MB, and different only at the end.
+    // More than one part of 4 MB, and different only in the middle (past the 16 KB head/tail pre-filter).
     const film = Buffer.alloc(5 * 1024 * 1024, 'film')
     const other = Buffer.from(film)
-    other[other.length - 1] = 0
+    other[Math.floor(other.length / 2)] = 0
     await app.openAsGuest()
     await folder.write({ 'film.mp4': film, 'film copy.mp4': film, 'other film.mp4': other })
     await app.checkFolder('1 duplicate file found')

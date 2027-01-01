@@ -91,16 +91,31 @@ async function* readBatch(
   batch: readonly PendingFile[],
   scanId: string,
 ): AsyncGenerator<ScanEvent, void, undefined> {
-  const results = await Promise.allSettled(
-    batch.map(({ handle, path }) => readFileMetadata(handle, path, scanId)),
-  )
-  for (const [index, result] of results.entries()) {
-    if (result.status === 'fulfilled') {
-      yield { type: 'file', file: result.value }
+  type SettledEntry =
+    | { index: number; ok: true; file: Awaited<ReturnType<typeof readFileMetadata>> }
+    | { index: number; ok: false; reason: unknown }
+
+  const inFlight = new Set<Promise<SettledEntry>>()
+  const byIndex = new Array<Promise<SettledEntry>>(batch.length)
+  for (const [index, { handle, path }] of batch.entries()) {
+    const task: Promise<SettledEntry> = readFileMetadata(handle, path, scanId).then(
+      (file): SettledEntry => ({ index, ok: true, file }),
+      (reason): SettledEntry => ({ index, ok: false, reason }),
+    )
+    byIndex[index] = task
+    inFlight.add(task)
+  }
+
+  while (inFlight.size > 0) {
+    const result = await Promise.race(inFlight)
+    const done = byIndex[result.index]
+    if (done) inFlight.delete(done)
+    if (result.ok) {
+      yield { type: 'file', file: result.file }
       continue
     }
     await assertRootReadable(root, result.reason)
-    const pending = batch[index]
+    const pending = batch[result.index]
     if (pending) yield issueEvent(pending.path, 'file', classifyFileError(result.reason))
   }
 }
