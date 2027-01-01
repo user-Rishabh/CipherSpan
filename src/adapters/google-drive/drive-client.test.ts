@@ -134,4 +134,28 @@ describe('DriveClient', () => {
     await vi.advanceTimersByTimeAsync(60_000)
     expect(drive.requests).toHaveLength(1)
   })
+
+  it.each(['files', 'about', 'files/root', 'files/abc-123_XYZ'] as const)(
+    'allows valid Drive API path %s',
+    async (path) => {
+      const { drive, client } = setup()
+      await client.get(path, { fields: 'id' })
+      expect(drive.requests).toHaveLength(1)
+    },
+  )
+
+  it.each([
+    'files/',
+    'files/../about',
+    'files/a/b',
+    'files/id?alt=media',
+    'files/id#fragment',
+    'files/%2e%2e',
+    'files/bad id',
+  ] as const)('rejects malformed path %s before any network request', async (path) => {
+    const { drive, client, tokens } = setup()
+    await expect(client.get(path, {})).rejects.toMatchObject({ kind: 'unexpected' })
+    expect(drive.requests).toHaveLength(0)
+    expect(tokens.getAccessToken).not.toHaveBeenCalled()
+  })
 })

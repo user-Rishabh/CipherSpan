@@ -11,6 +11,7 @@ export const MAX_RETRIES = 5
 const BASE_DELAY_MS = 1_000
 const MAX_DELAY_MS = 60_000
 
+const FILE_ID_PATTERN = /^[\w-]+$/
 const RATE_LIMIT_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded'])
 const API_DISABLED_REASONS = new Set(['accessNotConfigured', 'SERVICE_DISABLED'])
 
@@ -45,6 +46,9 @@ export class DriveClient {
     parameters: Record<string, string>,
     { signal, onWait }: DriveRequestOptions = {},
   ): Promise<unknown> {
+    if (path.startsWith('files/') && !FILE_ID_PATTERN.test(path.slice('files/'.length))) {
+      throw new DriveError('unexpected')
+    }
     const url = `${API_URL}${path}?${new URLSearchParams(parameters)}`
 
     for (let attempt = 0; ; attempt += 1) {
