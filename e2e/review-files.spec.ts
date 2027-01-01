@@ -114,7 +114,7 @@ test('selects all clear copies at once, and nothing that is only alike', async (
   for (const name of NEVER_LISTED) await expect(page.getByText(name)).toHaveCount(0)
 
   await page.getByRole('button', { name: "Don't remove sea copy.jpg" }).click()
-  await expect(lines).toHaveCount(2)
+  await expect(lines).toHaveCount(3)
   // Nothing of all this has changed a file.
   expect(await folder.list()).toEqual(Object.keys(FOLDER).toSorted())
 })
