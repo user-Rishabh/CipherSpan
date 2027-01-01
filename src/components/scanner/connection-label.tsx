@@ -14,7 +14,7 @@ const CONNECTION: Record<ConnectionStatus, { label: string; dot: string }> = {
 export function ConnectionLabel({ status }: { status: ConnectionStatus }) {
   const { label, dot } = CONNECTION[status]
   return (
-    <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+    <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
       <span className={cn('size-2 rounded-full', dot)} aria-hidden />
       {label}
     </span>

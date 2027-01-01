@@ -2,6 +2,7 @@ import { Cloud, FolderOpen, LoaderCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { HeroVisual } from '@/components/dashboard/hero-visual'
 import { JourneySteps } from '@/components/dashboard/journey-steps'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -122,32 +123,43 @@ export function NextStepCard({ next }: { next: NextStep }) {
   const isFinished = next.kind === 'done' || next.kind === 'no-duplicates'
 
   return (
-    <Card>
-      <div className="p-6 sm:p-8">
-        {activity ? (
-          <>
-            <h2 className="flex items-center gap-3 text-xl font-semibold tracking-[-0.015em]">
-              <LoaderCircle className="size-5 shrink-0 animate-spin text-primary" aria-hidden />
-              {activity.label}
-            </h2>
-            <p className="mt-2 max-w-xl leading-relaxed text-pretty text-muted-foreground">
-              This may take a while. You can look at other pages, but keep this tab open.
-            </p>
-            <div className="mt-6">
-              <StepButton to={activity.to}>See Progress</StepButton>
-            </div>
-          </>
-        ) : (
-          <>
-            <h2 className="text-xl font-semibold tracking-[-0.015em]">{title}</h2>
-            <p className="mt-2 max-w-xl leading-relaxed text-pretty text-muted-foreground">
-              {text}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">{action}</div>
-          </>
-        )}
+    <Card className="overflow-hidden">
+      <div className="grid lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="flex flex-col justify-center p-6 sm:p-8">
+          <div className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-border bg-surface-warm px-3 py-1 text-xs font-medium text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-primary-strong" aria-hidden />
+            Client-side hashing · Zero file uploads
+          </div>
+          {activity ? (
+            <>
+              <h2 className="flex items-center gap-3 text-[1.375rem] leading-snug font-semibold tracking-[-0.025em] sm:text-[1.625rem]">
+                <LoaderCircle className="size-5 shrink-0 animate-spin text-primary" aria-hidden />
+                {activity.label}
+              </h2>
+              <p className="mt-2.5 max-w-xl text-[0.9375rem] leading-relaxed text-pretty text-muted-foreground">
+                This may take a while. You can look at other pages, but keep this tab open.
+              </p>
+              <div className="mt-6">
+                <StepButton to={activity.to}>See Progress</StepButton>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 className="text-[1.375rem] leading-snug font-semibold tracking-[-0.025em] sm:text-[1.625rem]">
+                {title}
+              </h2>
+              <p className="mt-2.5 max-w-xl text-[0.9375rem] leading-relaxed text-pretty text-muted-foreground">
+                {text}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">{action}</div>
+            </>
+          )}
+        </div>
+        <div className="hidden items-center justify-center border-t border-border bg-surface-warm/80 p-6 sm:flex lg:border-t-0 lg:border-l">
+          <HeroVisual />
+        </div>
       </div>
-      <div className="rounded-b-lg border-t bg-muted/40 px-6 py-5 sm:px-8">
+      <div className="border-t border-border bg-surface-warm px-6 py-5 sm:px-8">
         <JourneySteps current={next.step} isFinished={isFinished} />
       </div>
     </Card>

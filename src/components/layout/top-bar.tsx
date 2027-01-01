@@ -80,7 +80,7 @@ export function TopBar() {
   const drive = useFileSources().find((source) => source.kind === 'google-drive')
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-background">
+    <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
       <div className="flex h-14 items-center gap-2 px-4 sm:px-8">
         <MobileMenu />
         <div className="min-w-0 flex-1 text-sm font-medium text-muted-foreground" role="status">
@@ -102,9 +102,9 @@ export function TopBar() {
           <Link
             to={ROUTES.drive}
             aria-label="Google Drive connection"
-            className="flex h-9 items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:hidden"
+            className="flex h-8 items-center gap-2 rounded-full border border-border bg-card px-3 text-xs font-medium shadow-[0_1px_1px_rgb(36_41_35/0.03)] transition-colors outline-none hover:bg-muted/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 max-md:hidden"
           >
-            <Cloud className="size-4 text-subtle" aria-hidden />
+            <Cloud className="size-3.5 text-subtle" aria-hidden />
             <ConnectionLabel status={drive.connection.status} />
           </Link>
         )}

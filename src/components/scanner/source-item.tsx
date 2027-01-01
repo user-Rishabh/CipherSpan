@@ -25,14 +25,18 @@ function describeSource(source: FileSource): string {
 export function SourceItem({ source, className }: { source: FileSource; className?: string }) {
   const Icon = SOURCE_ICONS[source.kind]
   return (
-    <div className={cn('flex min-w-0 gap-4', className)}>
-      <Icon className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+    <div className={cn('flex min-w-0 items-start gap-3.5', className)}>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-warm text-foreground">
+        <Icon className="size-[1.125rem]" strokeWidth={1.75} aria-hidden />
+      </span>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <h3 className="font-medium">{source.label}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h3 className="font-semibold tracking-[-0.01em]">{source.label}</h3>
           {source.kind === 'local' ? (
             source.rootName === null && (
-              <span className="text-sm text-muted-foreground">No folder chosen</span>
+              <span className="inline-flex items-center rounded-full border border-border bg-surface-warm px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                No folder chosen
+              </span>
             )
           ) : (
             <ConnectionLabel status={source.connection.status} />

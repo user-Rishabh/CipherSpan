@@ -19,6 +19,7 @@
   --secondary: #efece3;
   --secondary-foreground: #242923;
   --muted: #f0ede5;
+  --surface-warm: #faf9f5;
   /* Secondary text that has to be read. Meets 4.5:1 on cards and on the background. */
   --muted-foreground: #5e645a;
   /* Secondary text and icons that only accompany something else. */
@@ -35,13 +36,16 @@
   --ink: #242923;
   --ink-foreground: #f7f5ef;
   --ink-shadow: 0 1px 2px rgb(36 41 35 / 0.12), 0 8px 20px -8px rgb(36 41 35 / 0.25);
-  --sidebar: #ffffff;
-  --sidebar-foreground: #5e645a;
-  --sidebar-accent: #eaefe7;
-  --sidebar-border: #e8e6de;
-  --sidebar-primary: #71866b;
-  --shadow-card: 0 1px 2px rgb(36 41 35 / 0.04), 0 6px 16px -8px rgb(36 41 35 / 0.08);
-  --shadow-lift: 0 4px 12px rgb(36 41 35 / 0.06), 0 24px 48px -16px rgb(36 41 35 / 0.12);
+  --sidebar: #222923;
+  --sidebar-foreground: #b5beb2;
+  --sidebar-accent: #2e372f;
+  --sidebar-border: #313b32;
+  --sidebar-primary: #9ccf8b;
+  --shadow-card:
+    0 1px 2px rgb(36 41 35 / 0.04), 0 4px 12px -4px rgb(36 41 35 / 0.05),
+    0 0 0 1px rgb(36 41 35 / 0.02);
+  --shadow-lift:
+    0 6px 16px -4px rgb(36 41 35 / 0.08), 0 24px 48px -16px rgb(36 41 35 / 0.14);
   --overlay: rgb(36 41 35 / 0.45);
   --edge-light-bg: linear-gradient(to bottom, rgb(255 255 255 / 0.9), transparent 9rem);
   --edge-light-shadow: 0 1px 3px rgb(36 41 35 / 0.06), 0 20px 44px -20px rgb(36 41 35 / 0.14);
@@ -64,6 +68,7 @@
   --secondary: #1b201d;
   --secondary-foreground: #f2f5f0;
   --muted: #171b19;
+  --surface-warm: #121614;
   --muted-foreground: #a1a99f;
   --subtle: #7f887d;
   --accent: #1a241a;
@@ -107,6 +112,7 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
+  --color-surface-warm: var(--surface-warm);
   --color-muted-foreground: var(--muted-foreground);
   --color-subtle: var(--subtle);
   --color-accent: var(--accent);
@@ -140,6 +146,8 @@
   --animate-sheet-in: sheet-in 180ms ease-out;
   --animate-fade-in: fade-in 180ms ease-out;
   --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
+  --animate-scan-sweep: scan-sweep 4.5s ease-in-out infinite;
+  --animate-pulse-soft: pulse-soft 3.2s ease-in-out infinite;
 
   @keyframes sheet-in {
     from {
@@ -157,6 +165,28 @@
   @keyframes fade-in {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes scan-sweep {
+    0%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.35;
+    }
+    50% {
+      transform: translateY(84px);
+      opacity: 0.9;
+    }
+  }
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 0.55;
+      transform: scale(0.98);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.02);
     }
   }
 }

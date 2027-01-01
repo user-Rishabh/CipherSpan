@@ -13,7 +13,7 @@ export function PageHeader({ title, description, documentTitle, action }: PageHe
     <header className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
       <title>{`${documentTitle ?? title} | CipherSpan`}</title>
       <div>
-        <h1 className="text-[1.625rem] leading-tight font-semibold tracking-[-0.02em] sm:text-[1.875rem]">
+        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.025em] sm:text-[2rem]">
           {title}
         </h1>
         <p className="mt-1.5 max-w-2xl text-[0.9375rem] leading-relaxed text-pretty text-muted-foreground">

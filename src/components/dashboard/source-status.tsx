@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { SourceItem } from '@/components/scanner/source-item'
@@ -24,17 +25,21 @@ function describeScan(facts: SourceFacts | undefined, isScanning: boolean): stri
 export function SourceStatus({ sources, facts, scanning }: SourceStatusProps) {
   const areBothScanned = facts.every(({ filesListed }) => (filesListed ?? 0) > 0)
   return (
-    <section aria-labelledby="places-heading">
-      <h2 id="places-heading" className="font-semibold">
-        Places you can scan
-      </h2>
-      <Card className="mt-3">
-        <ul className="grid divide-y md:grid-cols-2 md:divide-x md:divide-y-0">
-          {sources.map((source) => (
-            <li key={source.id} className="flex flex-col gap-4 p-5">
-              <SourceItem source={source} />
-              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pl-9 text-sm">
-                <span className="text-muted-foreground tabular-nums">
+    <section aria-labelledby="places-heading" className="space-y-3.5">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="places-heading" className="text-[1.0625rem] font-semibold tracking-[-0.015em]">
+          Places you can scan
+        </h2>
+      </div>
+      <ul className="grid gap-4 md:grid-cols-2">
+        {sources.map((source) => (
+          <li key={source.id}>
+            <Card className="flex h-full flex-col overflow-hidden transition-shadow duration-150 hover:shadow-lifted">
+              <div className="p-5">
+                <SourceItem source={source} />
+              </div>
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border/80 bg-surface-warm/70 px-5 py-3.5 text-sm">
+                <span className="text-[0.8125rem] text-muted-foreground tabular-nums">
                   {describeScan(
                     facts.find(({ kind }) => kind === source.kind),
                     scanning[source.kind],
@@ -46,23 +51,26 @@ export function SourceStatus({ sources, facts, scanning }: SourceStatusProps) {
                   </Link>
                 </Button>
               </div>
-            </li>
-          ))}
-        </ul>
-        {areBothScanned && (
-          <p className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4 text-sm">
-            <span className="text-muted-foreground">
-              You can also find files that are both on this computer and in Google Drive.
+            </Card>
+          </li>
+        ))}
+      </ul>
+      {areBothScanned && (
+        <Card className="flex flex-wrap items-center justify-between gap-4 border-primary/25 bg-accent/45 px-5 py-4 text-sm">
+          <div className="flex items-center gap-3">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-card text-primary-strong shadow-sheet">
+              <ArrowLeftRight className="size-4" aria-hidden />
             </span>
-            <Link
-              to={ROUTES.crossDuplicates}
-              className="rounded-sm font-medium text-primary-strong underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              Compare Local & Drive
-            </Link>
-          </p>
-        )}
-      </Card>
+            <p className="text-foreground">
+              Both storage places are scanned. Find files that exist on this computer and in Google
+              Drive.
+            </p>
+          </div>
+          <Button asChild variant="outline">
+            <Link to={ROUTES.crossDuplicates}>Compare Local & Drive</Link>
+          </Button>
+        </Card>
+      )}
     </section>
   )
 }
