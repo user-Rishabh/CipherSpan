@@ -42,6 +42,7 @@ export function loadGoogleIdentity(): Promise<GoogleOAuth> {
     }
     script.src = SCRIPT_URL
     script.async = true
+    script.referrerPolicy = 'no-referrer'
     script.onerror = fail
     script.onload = () => {
       const { google } = window as { google?: { accounts?: { oauth2?: GoogleOAuth } } }
