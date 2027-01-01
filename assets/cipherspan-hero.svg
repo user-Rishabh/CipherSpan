@@ -1,0 +1,293 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="100%" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">CipherSpan — Find duplicates. Keep what matters.</title>
+  <desc id="hero-desc">Animated illustration showing local and Google Drive files being scanned, fingerprinted with SHA-256, grouped by exact match, with one recommended copy marked KEEP and extra copies placed in a review queue.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+      .card-1 { animation: floatCard1 10s ease-in-out infinite; }
+      .card-2 { animation: floatCard2 10s ease-in-out infinite; }
+      .card-3 { animation: floatCard3 10s ease-in-out infinite; }
+      .card-4 { animation: floatCard4 10s ease-in-out infinite; }
+
+      .scan-beam { animation: scanSweep 10s ease-in-out infinite; }
+      .radar-1 { transform-origin: 430px 315px; animation: radarPulse 10s ease-out infinite; }
+      .radar-2 { transform-origin: 430px 315px; animation: radarPulse2 10s ease-out infinite; }
+
+      .match-line {
+        stroke-dasharray: 260;
+        stroke-dashoffset: 260;
+        animation: drawLinks 10s ease-in-out infinite;
+      }
+      .hash-badge { animation: showHash 10s ease-in-out infinite; }
+      .keep-badge { animation: showKeep 10s ease-in-out infinite; }
+      .keep-border { animation: showKeepBorder 10s ease-in-out infinite; }
+      .review-queue { animation: showQueue 10s ease-in-out infinite; }
+      .queue-item-1 { animation: slideQueue1 10s ease-in-out infinite; }
+      .queue-item-2 { animation: slideQueue2 10s ease-in-out infinite; }
+
+      @keyframes floatCard1 {
+        0%, 100% { opacity: 0.45; transform: translateY(8px); }
+        10%, 88% { opacity: 1; transform: translateY(0px); }
+        96% { opacity: 0.45; transform: translateY(8px); }
+      }
+      @keyframes floatCard2 {
+        0%, 4% { opacity: 0.45; transform: translateY(10px); }
+        14%, 88% { opacity: 1; transform: translateY(0px); }
+        96%, 100% { opacity: 0.45; transform: translateY(10px); }
+      }
+      @keyframes floatCard3 {
+        0%, 8% { opacity: 0.45; transform: translateY(12px); }
+        18%, 88% { opacity: 1; transform: translateY(0px); }
+        96%, 100% { opacity: 0.45; transform: translateY(12px); }
+      }
+      @keyframes floatCard4 {
+        0%, 10% { opacity: 0.4; transform: translateY(8px); }
+        18%, 45% { opacity: 0.95; transform: translateY(0px); }
+        55%, 88% { opacity: 0.45; transform: translateY(0px); }
+        96%, 100% { opacity: 0.4; transform: translateY(8px); }
+      }
+
+      @keyframes scanSweep {
+        0%, 12% { opacity: 0; transform: translateX(0px); }
+        18% { opacity: 0.95; transform: translateX(0px); }
+        42% { opacity: 0.95; transform: translateX(350px); }
+        48%, 100% { opacity: 0; transform: translateX(350px); }
+      }
+
+      @keyframes radarPulse {
+        0%, 18% { opacity: 0; transform: scale(0.7); }
+        28% { opacity: 0.45; transform: scale(1); }
+        46%, 100% { opacity: 0; transform: scale(1.35); }
+      }
+      @keyframes radarPulse2 {
+        0%, 24% { opacity: 0; transform: scale(0.7); }
+        34% { opacity: 0.35; transform: scale(1.1); }
+        52%, 100% { opacity: 0; transform: scale(1.5); }
+      }
+
+      @keyframes showHash {
+        0%, 24% { opacity: 0; }
+        32%, 88% { opacity: 1; }
+        96%, 100% { opacity: 0; }
+      }
+
+      @keyframes drawLinks {
+        0%, 36% { stroke-dashoffset: 260; opacity: 0; }
+        42% { opacity: 1; }
+        56%, 88% { stroke-dashoffset: 0; opacity: 1; }
+        96%, 100% { stroke-dashoffset: 260; opacity: 0; }
+      }
+
+      @keyframes showKeep {
+        0%, 54% { opacity: 0; transform: scale(0.92); }
+        62%, 88% { opacity: 1; transform: scale(1); }
+        96%, 100% { opacity: 0; transform: scale(0.92); }
+      }
+      @keyframes showKeepBorder {
+        0%, 54% { stroke: #E2DFD5; stroke-width: 1; }
+        62%, 88% { stroke: #71866B; stroke-width: 2; }
+        96%, 100% { stroke: #E2DFD5; stroke-width: 1; }
+      }
+
+      @keyframes showQueue {
+        0%, 58% { opacity: 0.35; }
+        66%, 88% { opacity: 1; }
+        96%, 100% { opacity: 0.35; }
+      }
+      @keyframes slideQueue1 {
+        0%, 60% { opacity: 0; transform: translateX(-14px); }
+        68%, 88% { opacity: 1; transform: translateX(0px); }
+        96%, 100% { opacity: 0; transform: translateX(-14px); }
+      }
+      @keyframes slideQueue2 {
+        0%, 65% { opacity: 0; transform: translateX(-14px); }
+        73%, 88% { opacity: 1; transform: translateX(0px); }
+        96%, 100% { opacity: 0; transform: translateX(-14px); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .card-1, .card-2, .card-3, .card-4, .hash-badge, .keep-badge, .review-queue, .queue-item-1, .queue-item-2 {
+          animation: none !important;
+          opacity: 1 !important;
+          transform: none !important;
+        }
+        .match-line {
+          animation: none !important;
+          stroke-dashoffset: 0 !important;
+          opacity: 1 !important;
+        }
+        .keep-border {
+          animation: none !important;
+          stroke: #71866B !important;
+          stroke-width: 2 !important;
+        }
+        .scan-beam, .radar-1, .radar-2 {
+          animation: none !important;
+          opacity: 0 !important;
+        }
+      }
+    </style>
+
+    <filter id="cardShadow" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#242923" flood-opacity="0.06" />
+    </filter>
+    <linearGradient id="beamGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#71866B" stop-opacity="0" />
+      <stop offset="50%" stop-color="#71866B" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#71866B" stop-opacity="0.02" />
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#EAE6DA" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="560" rx="20" fill="#F7F5EF" />
+  <rect width="1200" height="560" rx="20" fill="url(#grid)" opacity="0.65" />
+  <rect x="0.5" y="0.5" width="1199" height="559" rx="19.5" fill="none" stroke="#E2DFD5" />
+
+  <!-- Top Brand Header -->
+  <g transform="translate(56, 44)">
+    <!-- CipherSpan Mark -->
+    <rect x="0" y="0" width="38" height="38" rx="10" fill="#242923" />
+    <rect x="9" y="10" width="13" height="18" rx="3" fill="none" stroke="#F7F5EF" stroke-width="2" />
+    <rect x="16" y="10" width="13" height="18" rx="3" fill="none" stroke="#71866B" stroke-width="2" />
+
+    <text x="52" y="18" class="sans" font-size="22" font-weight="700" fill="#242923" letter-spacing="-0.02em">CipherSpan</text>
+    <text x="52" y="36" class="sans" font-size="13" font-weight="500" fill="#858A80">Find duplicates. Keep what matters.</text>
+
+    <!-- Status Pill -->
+    <g transform="translate(822, 4)">
+      <rect width="266" height="30" rx="15" fill="#FFFFFF" stroke="#E2DFD5" />
+      <circle cx="18" cy="15" r="4" fill="#71866B" />
+      <text x="30" y="19" class="mono" font-size="11" font-weight="500" fill="#242923">CLIENT-SIDE HASHING · LOCAL &amp; DRIVE</text>
+    </g>
+  </g>
+
+  <!-- Subtle Divider -->
+  <line x1="56" y1="104" x2="1144" y2="104" stroke="#E5E1D6" stroke-width="1" />
+
+  <!-- Stage Labels -->
+  <text x="56" y="138" class="mono" font-size="11" font-weight="600" fill="#858A80" letter-spacing="0.06em">01 · STORAGE SCAN &amp; FINGERPRINTING</text>
+  <text x="742" y="138" class="mono" font-size="11" font-weight="600" fill="#858A80" letter-spacing="0.06em">02 · REVIEW QUEUE (NO AUTO-DELETE)</text>
+
+  <!-- Radar / Fingerprint Rings -->
+  <g fill="none" stroke="#71866B">
+    <circle cx="430" cy="315" r="78" stroke-width="1" stroke-dasharray="4 5" class="radar-1" />
+    <circle cx="430" cy="315" r="118" stroke-width="1" stroke-dasharray="3 6" class="radar-2" />
+  </g>
+
+  <!-- Match Connection Paths -->
+  <g fill="none" stroke="#71866B" stroke-width="1.75" stroke-linecap="round">
+    <path d="M 380 212 C 455 212, 455 292, 380 292" class="match-line" />
+    <path d="M 380 292 C 470 292, 470 374, 380 374" class="match-line" />
+    <path d="M 442 292 C 565 292, 620 262, 742 262" class="match-line" />
+    <path d="M 442 374 C 565 374, 620 356, 742 356" class="match-line" />
+  </g>
+
+  <!-- File Card 1 (Recommended KEEP) -->
+  <g class="card-1" transform="translate(56, 168)" filter="url(#cardShadow)">
+    <rect width="324" height="72" rx="12" fill="#FFFFFF" class="keep-border" />
+    <rect x="14" y="16" width="38" height="40" rx="8" fill="#EEF2EC" />
+    <path d="M26 26h10l6 6v14H26V26z" fill="none" stroke="#71866B" stroke-width="1.8" stroke-linejoin="round" />
+    <text x="64" y="32" class="sans" font-size="14" font-weight="600" fill="#242923">report.pdf</text>
+    <text x="64" y="50" class="sans" font-size="12" fill="#858A80">Work/ · 2.4 MB</text>
+    <g class="hash-badge" transform="translate(174, 40)">
+      <rect width="74" height="18" rx="4" fill="#F7F5EF" />
+      <text x="8" y="12.5" class="mono" font-size="10" fill="#858A80">sha256:e3b0</text>
+    </g>
+    <!-- KEEP badge -->
+    <g class="keep-badge" transform="translate(256, 22)">
+      <rect width="54" height="24" rx="12" fill="#71866B" />
+      <text x="27" y="16" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#FFFFFF">KEEP</text>
+    </g>
+  </g>
+
+  <!-- File Card 2 (Duplicate) -->
+  <g class="card-2" transform="translate(56, 256)" filter="url(#cardShadow)">
+    <rect width="324" height="72" rx="12" fill="#FFFFFF" stroke="#E2DFD5" />
+    <rect x="14" y="16" width="38" height="40" rx="8" fill="#F7F5EF" />
+    <path d="M26 26h10l6 6v14H26V26z" fill="none" stroke="#858A80" stroke-width="1.8" stroke-linejoin="round" />
+    <text x="64" y="32" class="sans" font-size="14" font-weight="600" fill="#242923">report copy.pdf</text>
+    <text x="64" y="50" class="sans" font-size="12" fill="#858A80">Backup/ · 2.4 MB</text>
+    <g class="hash-badge" transform="translate(174, 40)">
+      <rect width="74" height="18" rx="4" fill="#EEF2EC" />
+      <text x="8" y="12.5" class="mono" font-size="10" fill="#71866B">sha256:e3b0</text>
+    </g>
+  </g>
+
+  <!-- File Card 3 (Duplicate in Drive) -->
+  <g class="card-3" transform="translate(56, 344)" filter="url(#cardShadow)">
+    <rect width="324" height="72" rx="12" fill="#FFFFFF" stroke="#E2DFD5" />
+    <rect x="14" y="16" width="38" height="40" rx="8" fill="#F7F5EF" />
+    <path d="M26 26h10l6 6v14H26V26z" fill="none" stroke="#858A80" stroke-width="1.8" stroke-linejoin="round" />
+    <text x="64" y="32" class="sans" font-size="14" font-weight="600" fill="#242923">report (1).pdf</text>
+    <text x="64" y="50" class="sans" font-size="12" fill="#858A80">Google Drive · 2.4 MB</text>
+    <g class="hash-badge" transform="translate(174, 40)">
+      <rect width="74" height="18" rx="4" fill="#EEF2EC" />
+      <text x="8" y="12.5" class="mono" font-size="10" fill="#71866B">sha256:e3b0</text>
+    </g>
+  </g>
+
+  <!-- File Card 4 (Unique file, untouched) -->
+  <g class="card-4" transform="translate(56, 432)">
+    <rect width="324" height="66" rx="12" fill="#FFFFFF" stroke="#E2DFD5" />
+    <rect x="14" y="14" width="38" height="38" rx="8" fill="#F7F5EF" />
+    <path d="M26 23h14M26 31h14M26 39h9" stroke="#858A80" stroke-width="1.8" stroke-linecap="round" />
+    <text x="64" y="30" class="sans" font-size="13.5" font-weight="600" fill="#242923">notes.txt</text>
+    <text x="64" y="47" class="sans" font-size="11.5" fill="#858A80">Docs/ · Unique file · Untouched</text>
+  </g>
+
+  <!-- Scanning Beam -->
+  <g class="scan-beam">
+    <rect x="44" y="156" width="44" height="352" rx="8" fill="url(#beamGrad)" />
+    <line x1="88" y1="156" x2="88" y2="508" stroke="#71866B" stroke-width="1.5" opacity="0.75" />
+  </g>
+
+  <!-- Right Panel: Review Queue -->
+  <g class="review-queue" transform="translate(742, 168)" filter="url(#cardShadow)">
+    <rect width="402" height="330" rx="14" fill="#FFFFFF" stroke="#E2DFD5" />
+
+    <!-- Queue Header -->
+    <rect x="0" y="0" width="402" height="52" rx="14" fill="#FBF9F5" />
+    <line x1="0" y1="52" x2="402" y2="52" stroke="#EAE6DA" />
+    <text x="22" y="25" class="sans" font-size="14" font-weight="600" fill="#242923">Exact Duplicate Group</text>
+    <text x="22" y="41" class="mono" font-size="11" fill="#71866B">VERIFIED SHA-256 MATCH · 1 KEPT</text>
+    <rect x="296" y="14" width="86" height="24" rx="12" fill="#EEF2EC" />
+    <text x="339" y="29.5" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#71866B">4.8 MB FREE</text>
+
+    <!-- Queue Item 1 -->
+    <g class="queue-item-1" transform="translate(20, 72)">
+      <rect width="362" height="72" rx="10" fill="#F7F5EF" stroke="#E2DFD5" />
+      <rect x="14" y="24" width="18" height="18" rx="4" fill="#242923" />
+      <path d="M18.5 33l3 3 6-6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="44" y="31" class="sans" font-size="13.5" font-weight="600" fill="#242923">Backup/report copy.pdf</text>
+      <text x="44" y="49" class="sans" font-size="11.5" fill="#858A80">Keeps Work/report.pdf · Local</text>
+      <rect x="272" y="24" width="76" height="22" rx="6" fill="#FFFFFF" stroke="#E2DFD5" />
+      <text x="310" y="38.5" text-anchor="middle" class="mono" font-size="10" fill="#242923">STAGED</text>
+    </g>
+
+    <!-- Queue Item 2 -->
+    <g class="queue-item-2" transform="translate(20, 158)">
+      <rect width="362" height="72" rx="10" fill="#F7F5EF" stroke="#E2DFD5" />
+      <rect x="14" y="24" width="18" height="18" rx="4" fill="#242923" />
+      <path d="M18.5 33l3 3 6-6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="44" y="31" class="sans" font-size="13.5" font-weight="600" fill="#242923">report (1).pdf</text>
+      <text x="44" y="49" class="sans" font-size="11.5" fill="#858A80">Keeps Work/report.pdf · Drive Trash</text>
+      <rect x="272" y="24" width="76" height="22" rx="6" fill="#FFFFFF" stroke="#E2DFD5" />
+      <text x="310" y="38.5" text-anchor="middle" class="mono" font-size="10" fill="#242923">STAGED</text>
+    </g>
+
+    <!-- Explicit Approval Footer -->
+    <g transform="translate(20, 254)">
+      <rect width="362" height="54" rx="10" fill="#242923" />
+      <text x="20" y="25" class="sans" font-size="13" font-weight="600" fill="#FFFFFF">Explicit User Approval Required</text>
+      <text x="20" y="41" class="sans" font-size="11" fill="#B6BAB2">Files are re-verified before cleanup</text>
+      <rect x="252" y="13" width="94" height="28" rx="7" fill="#71866B" />
+      <text x="299" y="31" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#FFFFFF">Review &amp; Clean</text>
+    </g>
+  </g>
+</svg>
