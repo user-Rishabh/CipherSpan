@@ -34,7 +34,7 @@ describe('vercel.json and vite.config.ts security hardening', () => {
     expect(byKey.get('Referrer-Policy')).toBe('no-referrer')
     expect(byKey.get('Cross-Origin-Opener-Policy')).toBe('same-origin-allow-popups')
     expect(byKey.get('Permissions-Policy')).toContain('camera=()')
-    expect(byKey.get('Strict-Transport-Security')).toContain('max-age=63072000')
+    expect(byKey.get('Strict-Transport-Security')).toBe('max-age=63072000')
 
     const csp = byKey.get('Content-Security-Policy') ?? ''
     expect(csp).toContain("default-src 'self'")
