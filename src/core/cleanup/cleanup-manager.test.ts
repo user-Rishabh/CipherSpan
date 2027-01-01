@@ -623,4 +623,66 @@ describe('report and audit record', () => {
     expect(restored?.scanId).toBe('s1')
     expect(await new IndexedDbCleanupStore(database).load()).toEqual([])
   })
+
+  it('deletes an unchanged exact duplicate even if setAside (move) updates lastModified', async () => {
+    const filmCopy = 'Copies/film.mp4'
+    const { disk, clean } = setup()
+    disk.before = (operation, path) => {
+      if (operation === 'move' && path === filmCopy) {
+        const entry = disk.files.get(path)
+        if (entry) entry.modified += 1000
+      }
+    }
+    const report = await clean(filmCopy)
+    expect(report.files.map((f) => [f.relativePath, f.outcome, f.reason])).toEqual([
+      [filmCopy, 'deleted', null],
+    ])
+    expect(disk.files.has(filmCopy)).toBe(false)
+    expect(disk.files.has(KEEP.film)).toBe(true)
+  })
+
+  it('rejects a file whose content is replaced with same-size bytes even if lastModified changes', async () => {
+    const filmCopy = 'Copies/film.mp4'
+    const { disk, clean } = setup()
+    disk.before = (operation, path) => {
+      if (operation === 'move' && path === filmCopy) {
+        // Same length as 'film content' (12 bytes) but different content.
+        disk.write(path, 'FILM CONTENT')
+      }
+    }
+    const report = await clean(filmCopy)
+    expect(report.files.map((f) => [f.relativePath, f.outcome, f.reason])).toEqual([
+      [filmCopy, 'skipped', 'changed-during-check'],
+    ])
+    expect(disk.files.get(filmCopy)?.content).toBe('FILM CONTENT')
+    expect(disk.log.some((entry) => entry.startsWith('remove'))).toBe(false)
+  })
+
+  it.each(['txt', 'json', 'csv', 'pdf', 'docx', 'xlsx', 'pptx', 'png'])(
+    'revalidates and deletes unchanged .%s duplicate when move updates lastModified',
+    async (ext) => {
+      const masterPath = `Keep/demo.${ext}`
+      const copyPath = `Copies/demo.${ext}`
+      const content = `demo-payload-${ext}`
+      const { disk, decide, clean } = setup({
+        contents: {
+          [masterPath]: content,
+          [copyPath]: content,
+        },
+      })
+      decide(masterPath)
+      disk.before = (operation, path) => {
+        if (operation === 'move' && path === copyPath) {
+          const entry = disk.files.get(path)
+          if (entry) entry.modified += 2500
+        }
+      }
+      const report = await clean(copyPath)
+      expect(report.files.map((f) => [f.relativePath, f.outcome, f.reason])).toEqual([
+        [copyPath, 'deleted', null],
+      ])
+      expect(disk.files.has(copyPath)).toBe(false)
+      expect(disk.files.has(masterPath)).toBe(true)
+    },
+  )
 })

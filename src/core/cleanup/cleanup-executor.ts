@@ -5,6 +5,16 @@ import type { CleanupReason, ContentHashes, FileNode } from '@/types'
 
 export type HashFile = (file: File) => Promise<ContentHashes>
 
+export interface CleanupDiagnostic {
+  stage:
+    | 'pre-move-retained'
+    | 'pre-move-candidate'
+    | 'post-move-retained'
+    | 'post-move-candidate'
+  condition: 'missing-or-unreadable' | 'size-mismatch' | 'last-modified-drift' | 'hash-mismatch'
+  recoveredByHash: boolean
+}
+
 export interface CleanupStep {
   access: CleanupAccess
   hashFile: HashFile
@@ -14,6 +24,8 @@ export interface CleanupStep {
   onVerified: () => void
   /** Records the intention. Deletion does not begin unless this succeeds. */
   beforeDelete: (temporaryName: string) => Promise<void>
+  /** Optional privacy-safe diagnostic callback (no filenames or file contents). */
+  onDiagnostic?: (diagnostic: CleanupDiagnostic) => void
 }
 
 export type CleanupResult =
@@ -86,10 +98,26 @@ async function verify({ group, file }: CleanupItem, step: CleanupStep): Promise<
   stopIfCancelled(step)
 
   // Hashing can take minutes, so make sure nothing moved on in the meantime.
-  if (!isUnchanged(await openRetained(retained, access), retainedFile)) {
+  if (
+    !(await isSameVerifiedFile(
+      await openRetained(retained, access),
+      retainedFile,
+      group.sha256,
+      step,
+      'pre-move-retained',
+    ))
+  ) {
     throw skip('changed-during-check')
   }
-  if (!isUnchanged(await openCandidate(file, access), candidate)) {
+  if (
+    !(await isSameVerifiedFile(
+      await openCandidate(file, access),
+      candidate,
+      group.sha256,
+      step,
+      'pre-move-candidate',
+    ))
+  ) {
     throw skip('changed-during-check')
   }
   if (!step.isApproved()) throw skip('not-approved')
@@ -128,14 +156,42 @@ async function deleteVerified(
   }
 
   const isRetainedSeparate = await access.open(group.retained).then(
-    (current) => isUnchanged(current, verified.retained),
-    () => false,
+    (current) =>
+      isSameVerifiedFile(
+        current,
+        verified.retained,
+        group.sha256,
+        step,
+        'post-move-retained',
+      ),
+    () => {
+      step.onDiagnostic?.({
+        stage: 'post-move-retained',
+        condition: 'missing-or-unreadable',
+        recoveredByHash: false,
+      })
+      return false
+    },
   )
   if (!isRetainedSeparate) throw await giveUp(skip('same-file'))
 
   const isSameCandidate = await access.open(file).then(
-    (current) => isUnchanged(current, verified.candidate),
-    () => false,
+    (current) =>
+      isSameVerifiedFile(
+        current,
+        verified.candidate,
+        group.sha256,
+        step,
+        'post-move-candidate',
+      ),
+    () => {
+      step.onDiagnostic?.({
+        stage: 'post-move-candidate',
+        condition: 'missing-or-unreadable',
+        recoveredByHash: false,
+      })
+      return false
+    },
   )
   if (!isSameCandidate) throw await giveUp(skip('changed-during-check'))
 
@@ -180,8 +236,34 @@ async function hash(file: File, step: CleanupStep, unreadable: CleanupReason): P
   }
 }
 
-function isUnchanged(current: File, before: File): boolean {
-  return current.size === before.size && current.lastModified === before.lastModified
+async function isSameVerifiedFile(
+  current: File,
+  before: File,
+  expectedSha256: string,
+  step: CleanupStep,
+  stage: CleanupDiagnostic['stage'],
+): Promise<boolean> {
+  if (current.size !== before.size) {
+    step.onDiagnostic?.({ stage, condition: 'size-mismatch', recoveredByHash: false })
+    return false
+  }
+  if (current.lastModified === before.lastModified) return true
+
+  // OS file operations (such as FileSystemFileHandle.move on Windows) can update lastModified
+  // without altering contents; re-verify full SHA-256 before accepting or rejecting.
+  try {
+    const actualSha256 = (await step.hashFile(current)).sha256
+    const matches = actualSha256 === expectedSha256
+    step.onDiagnostic?.({
+      stage,
+      condition: matches ? 'last-modified-drift' : 'hash-mismatch',
+      recoveredByHash: matches,
+    })
+    return matches
+  } catch {
+    step.onDiagnostic?.({ stage, condition: 'missing-or-unreadable', recoveredByHash: false })
+    return false
+  }
 }
 
 function stopIfCancelled(step: CleanupStep): void {
