@@ -5,7 +5,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createLocalCleanupAccess } from '@/adapters/local/local-cleanup-access'
 import { CleanupManager } from '@/core/cleanup/cleanup-manager'
-import { buildCleanupPlan } from '@/core/cleanup/cleanup-plan'
+import { buildCleanupPlan, findApproved } from '@/core/cleanup/cleanup-plan'
 import { calculateCleanupTotals } from '@/core/cleanup/cleanup-report'
 import type { CleanupApproval, CleanupStore } from '@/core/cleanup/cleanup-types'
 import { createFileHasher } from '@/core/cleanup/file-hasher'
@@ -222,6 +222,34 @@ describe('approval', () => {
     })
     const tampered = world.files.map((file): FileNode => ({ ...file, hashes: hashOf('other') }))
     expect(buildCleanupPlan(plan, tampered, new Set()).groups).toEqual([])
+  })
+
+  it('refuses the retained file in findApproved even if upstream filtering is bypassed', () => {
+    const { world, plan } = setup()
+    if (!plan) throw new Error('No plan')
+    const built = buildCleanupPlan(plan, world.files, new Set())
+    const [group] = built.groups
+    if (!group) throw new Error('No group')
+    const bypassedPlan = {
+      ...built,
+      groups: [{ ...group, candidates: [group.retained, ...group.candidates] }],
+    }
+    expect(
+      findApproved(bypassedPlan, {
+        groupId: group.id,
+        fileId: group.retained.id,
+        approvalKey: group.approvalKey,
+      }),
+    ).toBeNull()
+    const [candidate] = group.candidates
+    if (!candidate) throw new Error('No candidate')
+    expect(
+      findApproved(bypassedPlan, {
+        groupId: group.id,
+        fileId: candidate.id,
+        approvalKey: group.approvalKey,
+      }),
+    ).toMatchObject({ file: candidate })
   })
 })
 
