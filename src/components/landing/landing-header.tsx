@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import { Brand } from '@/components/layout/brand-mark'
+import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { ROUTES } from '@/lib/routes'
 
@@ -16,7 +17,7 @@ const linkClass =
 export function LandingHeader() {
   return (
     <header className="pointer-events-none sticky top-0 z-40 -mb-20 h-20 px-3 pt-3 sm:px-5">
-      <div className="edge-light pointer-events-auto mx-auto flex h-15 max-w-[76rem] items-center gap-6 rounded-lg border border-white/8 bg-card pr-3 pl-4 sm:pl-5">
+      <div className="edge-light pointer-events-auto mx-auto flex h-15 max-w-[76rem] items-center gap-6 rounded-lg border border-border bg-card pr-3 pl-4 sm:pl-5">
         <Link
           to={ROUTES.landing}
           className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -35,6 +36,7 @@ export function LandingHeader() {
           </ul>
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
           <Link to={ROUTES.signIn} className={linkClass}>
             Sign In
           </Link>

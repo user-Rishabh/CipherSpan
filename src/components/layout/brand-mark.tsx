@@ -21,7 +21,10 @@ export function BrandMark({ className, onDark = false }: BrandProps) {
         strokeWidth="2"
         className={onDark ? 'fill-sidebar stroke-white' : 'fill-card stroke-foreground'}
       />
-      <path d="M12 12h9v4.5a4.5 4.5 0 0 1-4.5 4.5H12z" className="fill-primary" />
+      <path
+        d="M12 12h9v4.5a4.5 4.5 0 0 1-4.5 4.5H12z"
+        className={onDark ? 'fill-sidebar-primary' : 'fill-primary'}
+      />
     </svg>
   )
 }

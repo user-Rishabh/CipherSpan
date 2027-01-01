@@ -19,6 +19,7 @@ import { useIsCleaningDrive } from '@/hooks/use-drive-cleanup'
 import { useFileSources } from '@/hooks/use-file-sources'
 import { signOut } from '@/hooks/account'
 import { useOwner } from '@/hooks/use-session'
+import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { ROUTES } from '@/lib/routes'
 
 const itemClass =
@@ -107,6 +108,7 @@ export function TopBar() {
             <ConnectionLabel status={drive.connection.status} />
           </Link>
         )}
+        <ThemeToggle />
         <Link
           to={ROUTES.help}
           className="flex h-9 items-center gap-2 rounded-md px-2.5 text-sm text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"

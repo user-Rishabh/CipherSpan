@@ -93,7 +93,7 @@ export function SelectionBar({ plans }: { plans: readonly ReviewPlan[] }) {
   const { filesSelected, selectedBytes } = addReviewTotals(plans.map(({ totals }) => totals))
   if (filesSelected === 0) return null
   return (
-    <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-input bg-popover p-4 shadow-2xl shadow-black/60 sm:px-5">
+    <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-input bg-popover p-4 shadow-lifted sm:px-5">
       <p className="text-sm">
         <span className="font-semibold tabular-nums">{filesOf(filesSelected)} selected</span>
         <span className="text-muted-foreground tabular-nums">, {formatBytes(selectedBytes)}</span>
